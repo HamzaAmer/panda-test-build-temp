@@ -5,6 +5,7 @@ import '../data/demo_data.dart';
 import '../theme/panda_theme.dart';
 import '../widgets/common.dart';
 import 'additions.dart';
+import 'gaps.dart';
 import 'product_screen.dart';
 
 /// Store page: verified badge explains itself, real trust numbers,
@@ -96,9 +97,8 @@ class _StoreScreenState extends State<StoreScreen> {
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.white),
-                        onPressed: () {
-                          // TODO(codex): open in-app conversation with store.
-                        },
+                        // TODO(codex): open in-app conversation with store.
+                        onPressed: () => openChat(context, s.name),
                         icon: Icon(PhosphorIcons.chatCircle()),
                         label: const Text('كلم المتجر'),
                       ),

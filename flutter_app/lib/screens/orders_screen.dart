@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../data/demo_data.dart';
 import '../theme/panda_theme.dart';
-import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import 'additions.dart';
+import 'gaps.dart';
 
 /// Orders + tracking: normal-language status steps (receive → prepare →
 /// store preparation & packaging → courier pickup from store → delivered),
@@ -12,6 +13,8 @@ import 'additions.dart';
 /// complaint entry. No internal vocabulary reaches the customer.
 /// TODO(codex): orders + custody_events; live map only if courier
 /// assignment/tracking decision allows promising it.
+Product get reorderProduct => DemoData.products.first;
+
 class OrdersScreen extends StatelessWidget {
   const OrdersScreen({super.key});
 
@@ -36,7 +39,7 @@ class OrdersScreen extends StatelessWidget {
               title: const Text('طلب #P-1042 — تم التسليم'),
               subtitle: const Text('ساعة ذكية · ليبيا ستور'),
               trailing: TextButton(
-                onPressed: () => _rateSheet(context),
+                onPressed: () => ratingFormSheet(context, subject: 'طلب #P-1042'),
                 child: const Text('قيّم'),
               ),
             ),
@@ -151,7 +154,7 @@ class OrdersScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _complaintSheet(context),
+                    onPressed: () => complaintFormSheet(context),
                     icon: Icon(PhosphorIcons.warning()),
                     label: const Text('عندي مشكلة'),
                   ),
@@ -159,9 +162,40 @@ class OrdersScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: () {},
+                    onPressed: () => openChat(context, 'دعم PANDA'),
                     icon: Icon(PhosphorIcons.chatCircle()),
                     label: const Text('كلم الدعم'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const InvoiceScreen(
+                                orderId: '#P-1057',
+                                store: 'متجر التقنية',
+                                lines: [('سماعات لاسلكية', 1, 145)]))),
+                    icon: Icon(PhosphorIcons.clipboardText()),
+                    label: const Text('الفاتورة'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: HoldToConfirmButton(
+                    label: 'إعادة الطلب — اضغط مطولاً',
+                    height: 44,
+                    onConfirmed: () => addToCartSheet(
+                        context,
+                        // demo product for reorder
+                        reorderProduct,
+                        quantity: 1,
+                        color: 'أسود',
+                        total: 145),
                   ),
                 ),
               ],
@@ -172,107 +206,4 @@ class OrdersScreen extends StatelessWidget {
     );
   }
 
-  void _rateSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(12),
-        child: GlassSurface(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('قيّم تجربتك',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 6),
-              const Text('تقييم منفصل للمنتج والمتجر والتوصيل.'),
-              const SizedBox(height: 14),
-              for (final label in ['المنتج', 'المتجر', 'التوصيل'])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    children: [
-                      SizedBox(width: 70, child: Text(label)),
-                      ...List.generate(
-                        5,
-                        (i) => Icon(
-                          PhosphorIcons.star(PhosphorIconsStyle.fill),
-                          color: i < 4
-                              ? PandaColors.amber
-                              : PandaColors.border,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 8),
-              HoldToConfirmButton(
-                label: 'ابعت التقييم — اضغط مطولاً',
-                icon: PhosphorIcons.star(PhosphorIconsStyle.fill),
-                // TODO(codex): separate product/store/delivery ratings.
-                onConfirmed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _complaintSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.all(12),
-        child: GlassSurface(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('افتح شكوى',
-                  style: Theme.of(sheetContext).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              const Text(
-                'احكيلنا شن صار، وارفع صورة لو تقدر. فريق PANDA يراجع '
-                'ويرد عليك هنا، وحقك في الاسترجاع محفوظ لو ثبتت المشكلة.',
-              ),
-              const SizedBox(height: 14),
-              const TextField(
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: 'شن المشكلة؟',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 14),
-              HoldToConfirmButton(
-                label: 'ابعت الشكوى — اضغط مطولاً',
-                icon: PhosphorIcons.warning(),
-                // TODO(codex): complaints + evidence + mediation.
-                onConfirmed: () {
-                  Navigator.of(sheetContext).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('وصلت شكواك — بيانات معاينة')),
-                  );
-                },
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('إلغاء'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -7,6 +7,7 @@ import '../data/demo_data.dart';
 import '../theme/panda_theme.dart';
 import '../widgets/common.dart';
 import 'additions.dart';
+import 'gaps.dart';
 import 'product_screen.dart';
 import 'store_screen.dart';
 
@@ -57,6 +58,8 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Product> get _feed {
     final list = [...DemoData.products];
     switch (_sortTab) {
+      case 1:
+        list.sort((a, b) => b.id.compareTo(a.id));
       case 2:
         list.sort((a, b) => b.sold.compareTo(a.sold));
       case 3:
@@ -84,7 +87,9 @@ class _HomeScreenState extends State<HomeScreen> {
         SectionHeader(
           title: 'مورّدون موثّقون',
           actionLabel: 'شوف الكل',
-          onAction: () {},
+          onAction: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                  builder: (_) => const SuppliersScreen())),
         ),
         ...DemoData.stores.map((s) => _supplierCard(context, s)),
         SectionHeader(title: 'مختار ليك'),
@@ -155,13 +160,9 @@ class _HomeScreenState extends State<HomeScreen> {
           prefixIcon: Icon(PhosphorIcons.magnifyingGlass()),
           suffixIcon: IconButton(
             tooltip: 'ابحث بالصورة',
-            onPressed: () {
-              // TODO(codex): image search — own in-platform model,
-              // customer image never leaves to a third party.
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('البحث بالصورة — قريباً في النسخة الأولى')),
-              );
-            },
+            // TODO(codex): image search — own in-platform model,
+            // customer image never leaves to a third party.
+            onPressed: () => imageSearchSheet(context),
             icon: Icon(PhosphorIcons.camera()),
           ),
         ),
@@ -186,7 +187,23 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           ...DemoData.trendingSearches.map(
-            (t) => Chip(label: Text(t), visualDensity: VisualDensity.compact),
+            (t) => ActionChip(
+              label: Text(t),
+              visualDensity: VisualDensity.compact,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ProductListScreen(
+                    title: t,
+                    note: 'نتائج «$t» من متاجر موثقة — بيانات معاينة',
+                    products: DemoData.products
+                        .where((p) => p.name.contains(t))
+                        .toList()
+                      ..addAll(DemoData.products
+                          .where((p) => !p.name.contains(t))),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -196,7 +213,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _promoCarousel(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Container(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PandaRadius.lg),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => ProductListScreen(
+                title: 'تخفيضات كبرى',
+                note: 'عروض موسومة إعلان — بيانات معاينة',
+                products: DemoData.products))),
+        child: Container(
         height: 128,
         decoration: BoxDecoration(
           color: PandaColors.ink,
@@ -235,6 +259,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 size: 64, color: PandaColors.sky),
           ],
         ),
+        ),
       ),
     );
   }
@@ -250,11 +275,36 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Row(children: [
         for (final (icon, label) in items)
-          Expanded(child: Column(children: [
-            Icon(icon, size: 28, color: PandaColors.deep),
-            const SizedBox(height: 4),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-          ])),
+          Expanded(
+              child: InkWell(
+            borderRadius: BorderRadius.circular(PandaRadius.md),
+            onTap: () => demoSheet(
+                context,
+                Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      sheetTitle(context, label,
+                          'الدفع والكلام داخل التطبيق بس، وعندك حق الشكوى والاسترجاع لو صارت مشكلة — بيانات معاينة'),
+                      SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                              onPressed: () =>
+                                  Navigator.of(context).pop(),
+                              child: const Text('تمام'))),
+                    ])),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(children: [
+                Icon(icon, size: 28, color: PandaColors.deep),
+                const SizedBox(height: 4),
+                Text(label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          )),
       ]),
     );
   }
@@ -298,30 +348,33 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         SizedBox(
-          height: 168,
+          height: 196,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: DemoData.products.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 12),
+            separatorBuilder: (a, b) => const SizedBox(width: 12),
             itemBuilder: (context, i) {
               final p = DemoData.products[i];
               return SizedBox(
-                width: 128,
+                width: 140,
                 child: Card(
-                  child: Padding(
+                  child: InkWell(
+                    onTap: () => openProduct(context, p),
+                    borderRadius: BorderRadius.circular(PandaRadius.card),
+                    child: Padding(
                     padding: const EdgeInsets.all(10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Image.network(p.imageUrl, height: 54, width: double.infinity, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => Icon(p.icon, size: 40, color: PandaColors.deep)),
+                        Image.network(p.imageUrl, height: 54, width: double.infinity, fit: BoxFit.cover, errorBuilder: (a, b, c) => Icon(p.icon, size: 40, color: PandaColors.deep)),
                         const SizedBox(height: 6),
-                        Text('${p.price.toStringAsFixed(0)} د.ل',
-                            style: priceStyle(size: 16)),
-                        Text('-${p.discountPercent}%',
-                            style: const TextStyle(
-                                color: PandaColors.badgeRed,
-                                fontWeight: FontWeight.w700)),
+                        Row(children: [
+                          Flexible(child: Text('${p.price.toStringAsFixed(0)} د.ل', maxLines: 1, softWrap: false, style: priceStyle(size: 16))),
+                          const SizedBox(width: 6),
+                          Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: PandaColors.badgeRed, borderRadius: BorderRadius.circular(999)), child: Text('-${p.discountPercent}%', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800))),
+                        ]),
+                        Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
                         const SizedBox(height: 6),
                         LinearProgressIndicator(
                           value: (p.sold % 100) / 100,
@@ -331,6 +384,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 4),
                         const Text('قريب يخلص', style: TextStyle(fontSize: 11)),
                       ],
+                    ),
                     ),
                   ),
                 ),
@@ -365,10 +419,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               FilledButton.tonal(
-                onPressed: _checkedIn
-                    ? null
-                    : () => setState(() => _checkedIn = true),
-                child: Text(_checkedIn ? 'سجلت اليوم' : 'تسجيل يومي'),
+                onPressed: () async {
+                  await Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const CouponsScreen()));
+                  if (mounted) setState(() => _checkedIn = true);
+                },
+                child: Text(_checkedIn ? 'كوبوناتي' : 'تسجيل يومي'),
               ),
             ],
           ),

@@ -5,6 +5,7 @@ import '../data/demo_data.dart';
 import '../theme/panda_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import 'gaps.dart';
 import 'store_screen.dart';
 
 /// Product details: customization, quantity price tiers (Alibaba pattern),
@@ -24,6 +25,8 @@ class _ProductScreenState extends State<ProductScreen> {
   String _color = 'أسود';
   int _quantity = 1;
   bool _giftWrap = false;
+  bool _priceAlert = false;
+  bool _couponClaimed = false;
 
   static const _tiers = <(int, double)>[
     (1, 1.0),
@@ -55,12 +58,15 @@ class _ProductScreenState extends State<ProductScreen> {
         actions: [
           IconButton(
             tooltip: 'ابحث عن المشابه',
-            onPressed: () {
-              // TODO(codex): similar products from the same image index.
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('منتجات مشابهة — بيانات معاينة')),
-              );
-            },
+            // TODO(codex): similar products from the same image index.
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                    builder: (_) => ProductListScreen(
+                        title: 'ابحث عن المشابه',
+                        note: 'الأقرب شكلاً لـ«${p.name}» — بيانات معاينة',
+                        products: DemoData.products
+                            .where((o) => o.id != p.id)
+                            .toList()))),
             icon: Icon(PhosphorIcons.images()),
           ),
         ],
@@ -71,7 +77,7 @@ class _ProductScreenState extends State<ProductScreen> {
           Container(
             height: 280,
             color: p.tint,
-            child: Image.network(p.imageUrl, fit: BoxFit.cover, width: double.infinity, errorBuilder: (context, error, stackTrace) => Icon(p.icon, size: 130, color: PandaColors.deep)),
+            child: Image.network(p.imageUrl, fit: BoxFit.cover, width: double.infinity, errorBuilder: (a, b, c) => Icon(p.icon, size: 130, color: PandaColors.deep)),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
@@ -224,18 +230,36 @@ class _ProductScreenState extends State<ProductScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  FilterChip(
+                    avatar: Icon(PhosphorIcons.bell(), size: 16),
+                    label: Text(_priceAlert
+                        ? 'تنبيه انخفاض السعر مفعّل'
+                        : 'نبّهني لو انخفض السعر'),
+                    selected: _priceAlert,
+                    onSelected: (v) => setState(() => _priceAlert = v),
+                  ),
+                  FilterChip(
+                    avatar: Icon(PhosphorIcons.ticket(), size: 16),
+                    label: Text(_couponClaimed
+                        ? 'كوبون المتجر مفعّل في العربة'
+                        : 'كوبون متجر: PANDA10'),
+                    selected: _couponClaimed,
+                    onSelected: (v) =>
+                        setState(() => _couponClaimed = v),
+                  ),
+                ]),
                 const SizedBox(height: 18),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () {
-                          // TODO(codex): add to grouped cart (per-store orders).
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text('انضافت للعربة — بيانات معاينة')),
-                          );
-                        },
+                        // TODO(codex): add to grouped cart (per-store orders).
+                        onPressed: () => addToCartSheet(context, p,
+                            quantity: _quantity,
+                            color: _color,
+                            total: _total),
                         icon: Icon(PhosphorIcons.shoppingCart()),
                         label: const Text('ضيف للعربة'),
                       ),
@@ -248,12 +272,8 @@ class _ProductScreenState extends State<ProductScreen> {
                             PhosphorIconsStyle.fill),
                         // TODO(codex): checkout — no real payment until the
                         // provider is decided in writing + legal review.
-                        onConfirmed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text('الدفع داخل التطبيق — معاينة')),
-                          );
-                        },
+                        onConfirmed: () => buyNowSheet(context, p,
+                            quantity: _quantity, total: _total),
                       ),
                     ),
                   ],
@@ -268,7 +288,7 @@ class _ProductScreenState extends State<ProductScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: DemoData.products.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              separatorBuilder: (a, b) => const SizedBox(width: 12),
               itemBuilder: (context, i) {
                 final other = DemoData.products[i];
                 return SizedBox(

@@ -4,7 +4,10 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../theme/panda_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../data/demo_data.dart';
 import 'additions.dart';
+import 'gaps.dart';
+import 'rfq_screen.dart';
 import 'orders_screen.dart';
 import 'roles_screen.dart';
 
@@ -27,6 +30,8 @@ class AccountScreen extends StatefulWidget {
 
 class _AccountScreenState extends State<AccountScreen> {
   int _role = 0; // 0 customer, 1 store, 2 courier, 3 admin (preview)
+  String _name = 'أهلاً بيك في PANDA';
+  String _city = 'طرابلس';
 
   @override
   Widget build(BuildContext context) {
@@ -42,16 +47,22 @@ class _AccountScreenState extends State<AccountScreen> {
             icon: PhosphorIcons.clipboardText(),
             title: 'الفواتير والإيصالات',
             subtitle: '3 إيصالات للطلبات — بيانات معاينة',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const InvoicesScreen())),
           ),
           _row(
             icon: PhosphorIcons.creditCard(),
             title: 'بطاقاتي ومحافظي',
             subtitle: 'سداد، معاملات، موبي كاش، إدفعلي',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const WalletsScreen())),
           ),
           _row(
             icon: PhosphorIcons.coins(),
             title: 'الكوبونات والرصيد والنقاط',
             subtitle: 'رصيد 0 د.ل · 55 نقطة · 2 كوبون — بيانات معاينة',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const CouponsScreen())),
           ),
         ],
       ),
@@ -69,17 +80,31 @@ class _AccountScreenState extends State<AccountScreen> {
             icon: PhosphorIcons.sparkle(),
             title: 'انشر طلب سعر · عروض طلبك',
             subtitle: '3 عروض جديدة · 1 محفوظة — بيانات معاينة',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const RfqScreen())),
           ),
           _priceDropAlert(context),
           _row(
             icon: PhosphorIcons.storefront(),
             title: 'المتاجر اللي نتابعها',
             subtitle: '0 متجر متابَع',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const FollowedStoresScreen())),
           ),
           _row(
             icon: PhosphorIcons.images(),
             title: 'الهوية والمطبوعات',
             subtitle: 'صندوق التوصيل والستيكر والختم الرسمي',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => DemoListScreen(
+                      title: 'الهوية والمطبوعات',
+                      intro: 'مواد هوية PANDA الرسمية للمتاجر — بيانات معاينة',
+                      rows: [
+                        (PhosphorIcons.package(), 'صندوق التوصيل', 'صندوق بهوية PANDA لكل طلبية'),
+                        (PhosphorIcons.ticket(), 'ستيكر الإغلاق', 'ستيكر يبين إن الطرد ما تفتحش'),
+                        (PhosphorIcons.shieldCheck(), 'الختم الرسمي', 'ختم المتجر الموثّق على الفاتورة'),
+                      ],
+                    ))),
           ),
           _row(
             icon: PhosphorIcons.shieldCheck(),
@@ -97,7 +122,17 @@ class _AccountScreenState extends State<AccountScreen> {
             icon: PhosphorIcons.gear(),
             title: 'الإعدادات',
             subtitle: 'الحساب، المدينة، الإشعارات، الأمان والخصوصية',
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OtpLoginScreen())),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => DemoListScreen(
+                      title: 'الإعدادات',
+                      intro: 'الحساب والمدينة والإشعارات والأمان — بيانات معاينة',
+                      rows: [
+                        (PhosphorIcons.bell(), 'إشعارات الطلبات', 'إشعار عند كل حالة طلب'),
+                        (PhosphorIcons.bell(), 'إشعارات العروض', 'كوبونات وانخفاض أسعار'),
+                        (PhosphorIcons.lock(), 'الأمان والخصوصية', 'حماية حسابك وبياناتك'),
+                        (PhosphorIcons.mapPin(), 'مدينة التوصيل', 'طرابلس — بيانات معاينة'),
+                      ],
+                    ))),
           ),
         ],
       ),
@@ -142,7 +177,7 @@ class _AccountScreenState extends State<AccountScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('أهلاً بيك في PANDA',
+                Text(_name,
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -153,7 +188,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     Icon(PhosphorIcons.crown(PhosphorIconsStyle.fill),
                         size: 16, color: PandaColors.sky),
                     const SizedBox(width: 5),
-                    const Text('عضو VIP · طرابلس · بيانات معاينة',
+                    Text('عضو VIP · $_city · بيانات معاينة',
                         style:
                             TextStyle(color: Colors.white70, fontSize: 12)),
                   ],
@@ -164,7 +199,13 @@ class _AccountScreenState extends State<AccountScreen> {
           IconButton(
             tooltip: 'تعديل الملف',
             // TODO(codex): edit profile (name/avatar/city).
-            onPressed: () {},
+            onPressed: () => editProfileSheet(context,
+                name: _name == 'أهلاً بيك في PANDA' ? '' : _name,
+                city: _city,
+                onSave: (name, city) => setState(() {
+                      _name = name;
+                      _city = city;
+                    })),
             icon: Icon(PhosphorIcons.user(), color: PandaColors.sky),
           ),
         ],
@@ -183,9 +224,21 @@ class _AccountScreenState extends State<AccountScreen> {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
-            for (final (icon, value, label) in stats)
+            for (final (i, (icon, value, label)) in stats.indexed)
               Expanded(
-                child: Column(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(PandaRadius.md),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => switch (i) {
+                                0 => ProductListScreen(
+                                    title: 'المفضلة',
+                                    note: 'منتجاتك المحفوظة — بيانات معاينة',
+                                    products: DemoData.products.take(2).toList()),
+                                1 => const OrdersScreen(),
+                                _ => const CouponsScreen(),
+                              })),
+                  child: Column(
                   children: [
                     Icon(icon, color: PandaColors.deep),
                     const SizedBox(height: 4),
@@ -194,6 +247,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         style: const TextStyle(
                             fontSize: 12, color: PandaColors.mutedText)),
                   ],
+                  ),
                 ),
               ),
           ],
@@ -298,7 +352,14 @@ class _AccountScreenState extends State<AccountScreen> {
                 Expanded(
                   child: OutlinedButton(
                     // TODO(codex): invoice for this order.
-                    onPressed: () {},
+                    onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const InvoiceScreen(
+                                orderId: '#PND-4821',
+                                store: 'متجر التقنية',
+                                lines: [
+                                  ('سماعة رأس لاسلكية Pro', 1, 300)
+                                ]))),
                     child: const Text('الفاتورة'),
                   ),
                 ),
@@ -312,10 +373,9 @@ class _AccountScreenState extends State<AccountScreen> {
               foregroundColor: PandaColors.ink,
               fillColor: PandaColors.softBlue,
               // TODO(codex): reorder into grouped cart.
-              onConfirmed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('انضافت للعربة — بيانات معاينة')),
-              ),
+              onConfirmed: () => addToCartSheet(
+                  context, DemoData.products.first,
+                  quantity: 1, color: 'أسود', total: 145),
             ),
           ],
         ),
@@ -359,12 +419,15 @@ class _AccountScreenState extends State<AccountScreen> {
       subtitle: Text(subtitle),
       trailing: Icon(PhosphorIcons.caretLeft()),
       // TODO(codex): each row opens its real screen.
-      onTap: onTap ?? () {},
+      onTap: onTap,
     );
   }
 
   Widget _priceDropAlert(BuildContext context) {
-    return Container(
+    return InkWell(
+      borderRadius: BorderRadius.circular(PandaRadius.md),
+      onTap: () => openProduct(context, DemoData.products.first),
+      child: Container(
       margin: const EdgeInsets.symmetric(vertical: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -386,6 +449,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -514,10 +578,9 @@ class _AccountScreenState extends State<AccountScreen> {
             foregroundColor: PandaColors.ink,
             fillColor: PandaColors.softBlue,
             // TODO(codex): Supabase Auth sign-out.
-            onConfirmed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text('معاينة — تسجيل الخروج مش مربوط بعد')),
-            ),
+            onConfirmed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                    builder: (_) => const OtpLoginScreen())),
           ),
           const SizedBox(height: 16),
           const Text('حذف الحساب',
@@ -598,11 +661,9 @@ class _AccountScreenState extends State<AccountScreen> {
                       ? null
                       : () {
                           Navigator.of(sheetContext).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text(
-                                    'معاينة — حذف الحساب مش مربوط بعد')),
-                          );
+                          openSuccess(context, 'حذف الحساب',
+                              'في النسخة الحقيقية ينحذف حسابك نهائياً هنا. '
+                              'المعاينة ما حذفت شي.');
                         },
                 ),
                 const SizedBox(height: 8),

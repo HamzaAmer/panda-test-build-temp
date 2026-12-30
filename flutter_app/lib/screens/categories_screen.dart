@@ -6,6 +6,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../data/demo_data.dart';
 import '../theme/panda_theme.dart';
 import '../widgets/common.dart';
+import 'gaps.dart';
 import 'product_screen.dart';
 
 /// Categories VIP screen (latest approved preview): dark luxury header,
@@ -158,12 +159,18 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         itemCount: DemoData.trendingSearches.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
-        itemBuilder: (context, i) => Chip(
+        separatorBuilder: (a, b) => const SizedBox(width: 8),
+        itemBuilder: (context, i) => ActionChip(
           avatar: Text('${i + 1}',
               style: const TextStyle(
                   fontWeight: FontWeight.w800, color: PandaColors.deep)),
           label: Text('رائج الآن: ${DemoData.trendingSearches[i]}'),
+          onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                  builder: (_) => ProductListScreen(
+                      title: DemoData.trendingSearches[i],
+                      note: 'رائج الآن في ليبيا — بيانات معاينة',
+                      products: DemoData.products))),
         ),
       ),
     );
@@ -275,6 +282,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     );
   }
 
+  List<Product> _curatedProducts() {
+    final list = [...DemoData.products];
+    switch (_curatedTab) {
+      case 1:
+        list.sort((a, b) => b.sold.compareTo(a.sold));
+      case 2:
+        list.sort((a, b) => b.id.compareTo(a.id));
+    }
+    return list;
+  }
+
   Widget _pane(BuildContext context, Category category) {
     const curatedLabels = ['مختارات لك', 'الأكثر طلباً في ليبيا', 'وصل حديثاً'];
     return ListView(
@@ -301,7 +319,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               .map(
                 (s) => Card(
                   child: InkWell(
-                    onTap: () {},
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => ProductListScreen(
+                                title: s,
+                                note:
+                                    'من فئة ${category.name} · ${category.productCount} منتج — بيانات معاينة',
+                                products: DemoData.products))),
                     borderRadius: BorderRadius.circular(PandaRadius.md),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -332,12 +356,19 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        ...DemoData.products.take(3).map(
+        ..._curatedProducts().take(3).map(
               (p) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Card(
                   child: ListTile(
-                    leading: Icon(p.icon, size: 34, color: PandaColors.deep),
+                    leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.network(p.imageUrl,
+                            width: 44,
+                            height: 44,
+                            fit: BoxFit.cover,
+                            errorBuilder: (a, b, c) => Icon(p.icon,
+                                size: 34, color: PandaColors.deep))),
                     title: Text(p.name, maxLines: 1),
                     subtitle: Text(
                         '${p.price.toStringAsFixed(0)} د.ل · تقييم ${p.rating}'),
