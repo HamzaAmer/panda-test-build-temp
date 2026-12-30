@@ -31,8 +31,12 @@ jobs:
         working-directory: flutter_app
         run: |
           sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_REQUIRED = NO; DEVELOPMENT_TEAM = "PANDA12345";/' ios/Runner.xcodeproj/project.pbxproj
-          grep -n CODE_SIGN ios/Runner.xcodeproj/project.pbxproj || true
-          flutter build ios --release --no-codesign || { echo "Flutter exited non-zero; checking for built Runner.app"; test -d build/ios/iphoneos/Runner.app; }
+          flutter build ios --release --no-codesign || echo "Flutter exited non-zero; locating built Runner.app"
+          find build -name Runner.app -print
+          APP=$(find build -name Runner.app | head -1)
+          test -n "$APP"
+          mkdir -p build/ios/iphoneos
+          if [ "$APP" != "build/ios/iphoneos/Runner.app" ]; then cp -R "$APP" build/ios/iphoneos/; fi
           ls -lh build/ios/iphoneos/Runner.app
       - name: Package IPA
         run: |
