@@ -26,6 +26,7 @@ jobs:
         run: |
           flutter create . --platforms=android --org com.atlas --project-name panda_platform
           sed -i 's/android:label="[^"]*"/android:label="ATLAS"/' android/app/src/main/AndroidManifest.xml
+          pip install -q pillow
           python3 - <<'PY'
           from PIL import Image
           import glob
