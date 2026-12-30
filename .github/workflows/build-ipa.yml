@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 jobs:
   build-ipa:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Fetch flutter_app source
