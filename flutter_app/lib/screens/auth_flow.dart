@@ -24,30 +24,33 @@ class AtlasWordmark extends StatelessWidget {
         Stack(
           clipBehavior: Clip.none,
           children: [
-            Text('أطلس',
+            Text('اطلس',
                 style: TextStyle(
                     fontFamily: 'Thmanyah',
                     fontSize: size,
-                    height: 1.05,
+                    height: 1.18,
                     fontWeight: FontWeight.w900,
                     color: color)),
             Positioned(
-              top: -size * 0.16,
-              right: size * 0.08,
+              top: -size * 0.30,
+              right: size * 0.03,
               child: Text('ء',
                   style: TextStyle(
                       fontFamily: 'Thmanyah',
-                      fontSize: size * 0.42,
+                      height: 1,
+                      fontSize: size * 0.46,
                       fontWeight: FontWeight.w900,
                       color: PandaColors.sky)),
             ),
           ],
         ),
-        Text('A T L A S',
+        SizedBox(height: size * 0.06),
+        Text('ATLAS',
             style: TextStyle(
                 fontFamily: 'Thmanyah',
-                fontSize: size * 0.24,
-                letterSpacing: 4,
+                height: 1,
+                fontSize: size * 0.20,
+                letterSpacing: 7,
                 fontWeight: FontWeight.w700,
                 color: PandaColors.sky)),
       ],
@@ -65,16 +68,18 @@ class AtlasBagIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.24),
+        borderRadius: BorderRadius.circular(size * 0.288),
+        border:
+            Border.all(color: PandaColors.sky.withValues(alpha: 0.4), width: 1),
         boxShadow: [
           BoxShadow(
-              color: PandaColors.sky.withValues(alpha: 0.35),
-              blurRadius: 36,
-              offset: const Offset(0, 14)),
+              color: Colors.black.withValues(alpha: 0.45),
+              blurRadius: 50,
+              offset: const Offset(0, 24)),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.24),
+        borderRadius: BorderRadius.circular(size * 0.288),
         child: Image.asset('assets/images/atlas-app-icon-bag.png',
             fit: BoxFit.cover),
       ),
@@ -82,11 +87,14 @@ class AtlasBagIcon extends StatelessWidget {
   }
 }
 
-const _gradient = LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [PandaColors.deep, PandaColors.ink],
+/// Preview: linear-gradient(160deg, #0A6C8F, #0C0E12 72%).
+const atlasEntryGradient = LinearGradient(
+  begin: Alignment(-0.36, -1),
+  end: Alignment(0.36, 1),
+  colors: [PandaColors.deep, PandaColors.ink, PandaColors.ink],
+  stops: [0, 0.72, 1],
 );
+const _gradient = atlasEntryGradient;
 
 class AuthChoiceScreen extends StatelessWidget {
   const AuthChoiceScreen({super.key, required this.onDone});
@@ -104,72 +112,76 @@ class AuthChoiceScreen extends StatelessWidget {
         decoration: const BoxDecoration(gradient: _gradient),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: StaggeredEntrance(
-                index: 0,
-                child: Column(children: [
-                  const SizedBox(height: 28),
-                  const Center(child: AtlasBagIcon(size: 104)),
-                  const SizedBox(height: 18),
-                  const Center(child: AtlasWordmark(size: 46)),
-                  const SizedBox(height: 28),
-                  const Text('أهلاً بيك في أطلس',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontFamily: 'Thmanyah',
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 10),
-                  const Text(
-                      'سجّل دخولك أو أنشئ حسابك برقم هاتفك الليبي — بلا كلمة سر، ورمز تأكيد يوصلك برسالة نصية.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontFamily: 'Thmanyah',
-                          color: Color(0xFFD7EEF9),
-                          fontSize: 16,
-                          height: 1.6)),
-                  const SizedBox(height: 32),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                        backgroundColor: PandaColors.sky,
-                        foregroundColor: PandaColors.ink,
-                        minimumSize: const Size.fromHeight(56)),
-                    onPressed: () => _open(context, false),
-                    icon: Icon(PhosphorIcons.userCircle()),
-                    label: const Text('تسجيل الدخول',
-                        style: TextStyle(
-                            fontFamily: 'Thmanyah',
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800)),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: PandaColors.sky),
-                        minimumSize: const Size.fromHeight(56),
-                        shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(PandaRadius.pill))),
-                    onPressed: () => _open(context, true),
-                    icon: Icon(PhosphorIcons.userPlus()),
-                    label: const Text('إنشاء حساب جديد',
-                        style: TextStyle(
-                            fontFamily: 'Thmanyah',
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800)),
-                  ),
-                  const SizedBox(height: 22),
-                  const Text(
-                      'حساب واحد للتسوّق والمتجر والتوصيل — مساحاتك تظهر لك حسب صلاحيات حسابك.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontFamily: 'Thmanyah',
-                          color: Color(0xFFB9D9E8),
-                          fontSize: 14,
-                          height: 1.6)),
-                ])),
+            // Preview .welcome: padding 84px 26px 34px, actions margin-top:auto.
+            padding: const EdgeInsets.fromLTRB(26, 40, 26, 34),
+            child: Column(children: [
+              const StaggeredEntrance(
+                  index: 0,
+                  child: Column(children: [
+                    AtlasBagIcon(size: 92),
+                    SizedBox(height: 16),
+                    AtlasWordmark(size: 46),
+                  ])),
+              const SizedBox(height: 26),
+              const Text('أهلاً بيك في أطلس',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontFamily: 'Thmanyah',
+                      color: Colors.white,
+                      fontSize: 28,
+                      height: 1.35,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 9),
+              const Text(
+                  'سجّل دخولك أو أنشئ حسابك برقم هاتفك الليبي — بلا كلمة سر، ورمز تأكيد يوصلك برسالة نصية.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontFamily: 'Thmanyah',
+                      color: Color(0xFFD6E7F2),
+                      fontSize: 14.5,
+                      height: 1.85)),
+              const Spacer(),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    backgroundColor: PandaColors.sky,
+                    foregroundColor: PandaColors.ink,
+                    minimumSize: const Size.fromHeight(56),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(PandaRadius.pill))),
+                onPressed: () => _open(context, false),
+                icon: Icon(PhosphorIcons.userCircle(), size: 21),
+                label: const Text('تسجيل الدخول',
+                    style: TextStyle(
+                        fontFamily: 'Thmanyah',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900)),
+              ),
+              const SizedBox(height: 11),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: PandaColors.ink,
+                    minimumSize: const Size.fromHeight(56),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(PandaRadius.pill))),
+                onPressed: () => _open(context, true),
+                icon: Icon(PhosphorIcons.userPlus(), size: 21),
+                label: const Text('إنشاء حساب جديد',
+                    style: TextStyle(
+                        fontFamily: 'Thmanyah',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900)),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                  'حساب واحد للتسوّق والمتجر والتوصيل — مساحاتك تظهر لك حسب صلاحيات حسابك.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontFamily: 'Thmanyah',
+                      color: Color(0xFF93A7B8),
+                      fontSize: 12,
+                      height: 1.75)),
+            ]),
           ),
         ),
       ),
@@ -217,17 +229,25 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  String get _digits => _phone.text.replaceAll(RegExp(r'\D'), '');
+  /// Accepts every reasonable Libyan format: 91 234 5678, 0912345678,
+  /// +218 91 234 5678, 00218912345678, Arabic-Indic digits, spaces/dashes.
+  String get _digits {
+    var d = _phone.text
+        .replaceAllMapped(
+            RegExp(r'[٠-٩]'), (m) => '${m.group(0)!.codeUnitAt(0) - 0x660}')
+        .replaceAll(RegExp(r'\D'), '');
+    if (d.startsWith('00218')) d = d.substring(5);
+    if (d.startsWith('218') && d.length == 12) d = d.substring(3);
+    if (d.startsWith('0')) d = d.substring(1);
+    return d;
+  }
 
   String? _validate() {
     if (widget.signup && _name.text.trim().length < 2) {
       return 'اكتب اسمك باش نعرفوك بيه في حسابك.';
     }
-    if (_digits.startsWith('0')) {
-      return 'اكتب رقمك بلا صفر البداية — مثال: 91 234 5678.';
-    }
     if (!RegExp(r'^9\d{8}$').hasMatch(_digits)) {
-      return 'رقم الهاتف مش صحيح — اكتب 9 أرقام ليبية تبدأ بـ 9.';
+      return 'رقم الهاتف مش صحيح — اكتبه بأي صيغة ليبية: 0912345678 أو ‎+218 91 234 5678‎.';
     }
     if (widget.signup && !_terms) {
       return 'وافق على شروط الاستخدام وسياسة الخصوصية قبل ما نبعثوا الرمز.';
@@ -308,6 +328,9 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     _timer?.cancel();
+    // Root cause of "never enters": AuthScreen is a pushed route above the
+    // choice screen; switching the home stage underneath left it on top.
+    Navigator.of(context).popUntil((route) => route.isFirst);
     widget.onDone();
   }
 
@@ -428,7 +451,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       controller: _phone,
                       keyboardType: TextInputType.phone,
                       inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]'))
+                        FilteringTextInputFormatter.allow(
+                            RegExp(r'[0-9+\- ٠-٩]'))
                       ],
                       decoration: const InputDecoration(
                         hintText: '91 234 5678',
@@ -453,53 +477,58 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 6),
                   Text(
                       signup
-                          ? 'اكتب رقمك بلا صفر البداية — مثال: 91 234 5678. الرقم هو وسيلة دخولك.'
-                          : 'اكتب رقمك بلا صفر البداية — مثال: 91 234 5678.',
+                          ? 'اكتبه بأي صيغة: 0912345678 أو ‎+218 91 234 5678‎. الرقم هو وسيلة دخولك.'
+                          : 'اكتبه بأي صيغة: 0912345678 أو ‎+218 91 234 5678‎.',
                       style: const TextStyle(
                           fontFamily: 'Thmanyah',
                           fontSize: 13,
                           color: PandaColors.mutedText)),
                   if (signup) ...[
                     const SizedBox(height: 12),
-                    Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Checkbox(
-                              value: _terms,
-                              onChanged: (v) =>
-                                  setState(() => _terms = v ?? false)),
-                          Expanded(
-                            child: Wrap(children: [
-                              const Text('أوافق على ',
-                                  style: TextStyle(fontFamily: 'Thmanyah')),
-                              GestureDetector(
-                                onTap: () => _termsSheet('شروط الاستخدام',
-                                    'الكلام والدفع داخل التطبيق بس باش يقعد حقك محفوظ. الطلب خارج المنصة ما تضمنه المنصة.'),
-                                child: const Text('شروط الاستخدام',
-                                    style: TextStyle(
-                                        fontFamily: 'Thmanyah',
-                                        color: PandaColors.deep,
-                                        fontWeight: FontWeight.w800,
-                                        decoration: TextDecoration.underline)),
-                              ),
-                              const Text(' و',
-                                  style: TextStyle(fontFamily: 'Thmanyah')),
-                              GestureDetector(
-                                onTap: () => _termsSheet('سياسة الخصوصية',
-                                    'بياناتك لحسابك وطلباتك بس، وموقع المندوب يتبع وقت التوصيل النشط وبموافقته ويوقف لما يسكّر التطبيق.'),
-                                child: const Text('سياسة الخصوصية',
-                                    style: TextStyle(
-                                        fontFamily: 'Thmanyah',
-                                        color: PandaColors.deep,
-                                        fontWeight: FontWeight.w800,
-                                        decoration: TextDecoration.underline)),
-                              ),
-                              const Text(
-                                  '، ونفهم إن الكلام والدفع داخل التطبيق بس باش يقعد حقي محفوظ.',
-                                  style: TextStyle(fontFamily: 'Thmanyah')),
-                            ]),
-                          ),
-                        ]),
+                    InkWell(
+                      onTap: () => setState(() => _terms = !_terms),
+                      child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Checkbox(
+                                value: _terms,
+                                onChanged: (v) =>
+                                    setState(() => _terms = v ?? false)),
+                            Expanded(
+                              child: Wrap(children: [
+                                const Text('أوافق على ',
+                                    style: TextStyle(fontFamily: 'Thmanyah')),
+                                GestureDetector(
+                                  onTap: () => _termsSheet('شروط الاستخدام',
+                                      'الكلام والدفع داخل التطبيق بس باش يقعد حقك محفوظ. الطلب خارج المنصة ما تضمنه المنصة.'),
+                                  child: const Text('شروط الاستخدام',
+                                      style: TextStyle(
+                                          fontFamily: 'Thmanyah',
+                                          color: PandaColors.deep,
+                                          fontWeight: FontWeight.w800,
+                                          decoration:
+                                              TextDecoration.underline)),
+                                ),
+                                const Text(' و',
+                                    style: TextStyle(fontFamily: 'Thmanyah')),
+                                GestureDetector(
+                                  onTap: () => _termsSheet('سياسة الخصوصية',
+                                      'بياناتك لحسابك وطلباتك بس، وموقع المندوب يتبع وقت التوصيل النشط وبموافقته ويوقف لما يسكّر التطبيق.'),
+                                  child: const Text('سياسة الخصوصية',
+                                      style: TextStyle(
+                                          fontFamily: 'Thmanyah',
+                                          color: PandaColors.deep,
+                                          fontWeight: FontWeight.w800,
+                                          decoration:
+                                              TextDecoration.underline)),
+                                ),
+                                const Text(
+                                    '، ونفهم إن الكلام والدفع داخل التطبيق بس باش يقعد حقي محفوظ.',
+                                    style: TextStyle(fontFamily: 'Thmanyah')),
+                              ]),
+                            ),
+                          ]),
+                    ),
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 12),
@@ -570,7 +599,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               focusNode: _otpFocus[i],
                               keyboardType: TextInputType.number,
                               textAlign: TextAlign.center,
-                              maxLength: 1,
+                              maxLength: 6,
                               style: const TextStyle(
                                   fontFamily: 'Thmanyah',
                                   fontSize: 20,
@@ -578,10 +607,23 @@ class _AuthScreenState extends State<AuthScreen> {
                               decoration:
                                   const InputDecoration(counterText: ''),
                               onChanged: (v) {
-                                if (v.isNotEmpty && i < 5) {
+                                final digits = v.replaceAll(RegExp(r'\D'), '');
+                                if (digits.length > 1) {
+                                  // Pasted full code: distribute and confirm.
+                                  for (var j = 0; j < 6; j++) {
+                                    _otp[j].text =
+                                        j < digits.length ? digits[j] : '';
+                                  }
+                                  if (digits.length >= 6) _confirm();
+                                  return;
+                                }
+                                if (digits.isNotEmpty && i < 5) {
                                   _otpFocus[i + 1].requestFocus();
-                                } else if (v.isEmpty && i > 0) {
+                                } else if (digits.isEmpty && i > 0) {
                                   _otpFocus[i - 1].requestFocus();
+                                }
+                                if (_otp.every((c) => c.text.isNotEmpty)) {
+                                  _confirm();
                                 }
                               },
                             ),
@@ -589,15 +631,47 @@ class _AuthScreenState extends State<AuthScreen> {
                         }),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                        signup
-                            ? 'معاينة بس — ما فيش رسالة حقيقية ولا حساب يتنشأ فعلياً. رمز التجربة 123456'
-                            : 'معاينة بس — ما فيش رسالة حقيقية. رمز التجربة 123456',
-                        style: const TextStyle(
-                            fontFamily: 'Thmanyah',
-                            fontSize: 13,
-                            color: PandaColors.mutedText)),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                          color: PandaColors.softBlue,
+                          borderRadius:
+                              BorderRadius.circular(PandaRadius.card)),
+                      child: Column(children: [
+                        const Text(
+                            'نسخة تجربة — ما فيش رسالة حقيقية. رمز التجربة هو 123456',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontFamily: 'Thmanyah',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                                color: PandaColors.deep)),
+                        const SizedBox(height: 10),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                              backgroundColor: PandaColors.deep,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size.fromHeight(48)),
+                          onPressed: _busy
+                              ? null
+                              : () {
+                                  const demo = '123456';
+                                  for (var j = 0; j < 6; j++) {
+                                    _otp[j].text = demo[j];
+                                  }
+                                  _confirm();
+                                },
+                          child: Text(
+                              signup
+                                  ? 'عبّي رمز التجربة وأنشئ الحساب'
+                                  : 'عبّي رمز التجربة وادخل',
+                              style: const TextStyle(
+                                  fontFamily: 'Thmanyah',
+                                  fontWeight: FontWeight.w900)),
+                        ),
+                      ]),
+                    ),
                     if (_expired)
                       const Text('انتهت صلاحية الرمز — عاود إرساله.',
                           style: TextStyle(
@@ -621,7 +695,10 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton(
-                      onPressed: _resendIn == 0 && !_busy ? _send : null,
+                      onPressed:
+                          (_resendIn == 0 || _locked || _expired) && !_busy
+                              ? _send
+                              : null,
                       child: Text(
                           _resendIn == 0
                               ? 'عاود إرسال الرمز'

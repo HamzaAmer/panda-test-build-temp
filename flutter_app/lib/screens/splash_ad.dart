@@ -31,27 +31,30 @@ class _SplashAdState extends State<SplashAd> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-            gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [PandaColors.deep, PandaColors.ink])),
-        child: Center(
+        decoration: const BoxDecoration(gradient: atlasEntryGradient),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 40),
+          child: Center(
             child: StaggeredEntrance(
                 index: 0,
-                child: Column(children: [
+                // mainAxisSize.min: without it Column fills the screen and
+                // the composition sits top-heavy (device screenshot bug).
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const AtlasBagIcon(size: 132),
-                  const SizedBox(height: 24),
-                  const AtlasWordmark(size: 58),
+                  const SizedBox(height: 22),
+                  const AtlasWordmark(size: 64),
                   const SizedBox(height: 36),
                   SizedBox(
                       width: 120,
                       child: LinearProgressIndicator(
+                          minHeight: 4,
                           color: PandaColors.sky,
                           backgroundColor: Colors.white.withValues(alpha: 0.18),
                           borderRadius:
                               BorderRadius.circular(PandaRadius.pill))),
-                ]))),
+                ])),
+          ),
+        ),
       ),
     );
   }

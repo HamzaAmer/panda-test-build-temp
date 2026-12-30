@@ -139,10 +139,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       border: Border.all(
                           color: Colors.white.withValues(alpha: 0.22)),
                     ),
-                    child: Icon(
-                        PhosphorIcons.crown(PhosphorIconsStyle.duotone),
-                        size: 29,
-                        color: PandaColors.sky),
+                    child: Icon(PhosphorIcons.crown(PhosphorIconsStyle.duotone),
+                        size: 29, color: PandaColors.sky),
                   ),
                   const SizedBox(width: 12),
                   Column(
@@ -158,11 +156,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                               color: PandaColors.sky.withValues(alpha: 0.35)),
                         ),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(
-                              PhosphorIcons.sparkle(
-                                  PhosphorIconsStyle.fill),
-                              size: 13,
-                              color: PandaColors.sky),
+                          Icon(PhosphorIcons.sparkle(PhosphorIconsStyle.fill),
+                              size: 13, color: PandaColors.sky),
                           const SizedBox(width: 6),
                           const Text('ATLAS VIP',
                               style: TextStyle(
@@ -182,8 +177,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   ),
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 11, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(999),
@@ -223,8 +218,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       Expanded(
                         child: TextField(
                           controller: _searchController,
-                          onChanged: (v) =>
-                              setState(() => _query = v.trim()),
+                          onChanged: (v) => setState(() => _query = v.trim()),
                           style: const TextStyle(
                               color: Colors.white, fontSize: 14.5),
                           decoration: const InputDecoration(
@@ -236,8 +230,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                             hintText: 'دوّر داخل الفئات... سماعات، عطور، أثاث',
                             hintStyle: TextStyle(
                                 color: Color(0xFFA9C2D4), fontSize: 14.5),
-                            contentPadding:
-                                EdgeInsets.symmetric(vertical: 11),
+                            contentPadding: EdgeInsets.symmetric(vertical: 11),
                           ),
                         ),
                       ),
@@ -293,8 +286,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   fontSize: 16.5,
                   fontWeight: FontWeight.w900)),
           Text(label,
-              style:
-                  const TextStyle(color: Color(0xFFA9C2D4), fontSize: 10.5)),
+              style: const TextStyle(color: Color(0xFFA9C2D4), fontSize: 10.5)),
         ]),
       ),
     );
@@ -457,8 +449,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                             boxShadow: active
                                 ? [
                                     const BoxShadow(
-                                        color: Colors.white,
-                                        spreadRadius: 2),
+                                        color: Colors.white, spreadRadius: 2),
                                     const BoxShadow(
                                         color: PandaColors.sky,
                                         spreadRadius: 4),
@@ -503,9 +494,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                           height: 1.35,
                           fontWeight:
                               active ? FontWeight.w800 : FontWeight.w700,
-                          color: active
-                              ? PandaColors.deep
-                              : PandaColors.grey500,
+                          color:
+                              active ? PandaColors.deep : PandaColors.grey500,
                         ),
                       ),
                     ],
@@ -547,12 +537,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   (List<Color>, Color) _tint(int vt) {
     switch (vt) {
       case 2:
-        return (
-          const [Color(0xFF0C0E12), Color(0xFF14425C)],
-          PandaColors.sky
-        );
+        return (const [Color(0xFF0C0E12), Color(0xFF14425C)], PandaColors.sky);
       case 3:
-        return (const [Color(0xFFFFE9E9), Colors.white], const Color(0xFFC62828));
+        return (
+          const [Color(0xFFFFE9E9), Colors.white],
+          const Color(0xFFC62828)
+        );
       case 4:
         return (const [Color(0xFFFFF3D6), Colors.white], PandaColors.warn);
       case 5:
@@ -609,8 +599,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               ),
             ),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
               decoration: BoxDecoration(
                 color: PandaColors.softBlue,
                 borderRadius: BorderRadius.circular(999),
@@ -776,8 +765,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 size: 21, color: PandaColors.deep),
             const SizedBox(width: 7),
             const Text('مختارات خاصة',
-                style:
-                    TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 11),
           Row(
@@ -940,8 +928,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 0, 2, 11),
           child: Text('لقينا ${hits.length} قسم يطابق «$_query»:',
-              style: const TextStyle(
-                  fontSize: 13, color: PandaColors.grey500)),
+              style: const TextStyle(fontSize: 13, color: PandaColors.grey500)),
         ),
         for (var j = 0; j < hits.length; j++) ...[
           if (j > 0) const SizedBox(height: 9),
