@@ -1,0 +1,48 @@
+name: Build PANDA test IPA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-ipa.yml'
+  workflow_dispatch:
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch flutter_app source
+        run: |
+          curl -fL -o panda-flutter.zip https://organic-pancake-gvj7g4gpqp9fwp6j-8000.app.github.dev/panda-flutter.zip
+          unzip -o panda-flutter.zip
+          ls -la flutter_app
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create iOS project if missing
+        working-directory: flutter_app
+        run: |
+          if [ ! -d ios ]; then flutter create . --platforms=ios --org com.panda --project-name panda_platform; fi
+          flutter pub get
+      - name: Analyze (non-blocking report)
+        working-directory: flutter_app
+        run: flutter analyze || true
+      - name: Build unsigned iOS release
+        working-directory: flutter_app
+        run: |
+          sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_REQUIRED = NO; DEVELOPMENT_TEAM = "PANDA12345";/' ios/Runner.xcodeproj/project.pbxproj
+          grep -n CODE_SIGN ios/Runner.xcodeproj/project.pbxproj || true
+          flutter build ios --release --no-codesign || { echo "Flutter exited non-zero; checking for built Runner.app"; test -d build/ios/iphoneos/Runner.app; }
+          ls -lh build/ios/iphoneos/Runner.app
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R flutter_app/build/ios/iphoneos/Runner.app Payload/
+          zip -qry PANDA-test-unsigned.ipa Payload
+          ls -lh PANDA-test-unsigned.ipa
+          unzip -l PANDA-test-unsigned.ipa | head -30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PANDA-test-unsigned-ipa
+          path: PANDA-test-unsigned.ipa
+          retention-days: 14
