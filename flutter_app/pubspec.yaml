@@ -1,0 +1,47 @@
+name: panda_platform
+description: "PANDA platform — Flutter UI (Android + iOS). UI only, demo data, backend wiring TODO for Codex."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Phosphor is the one approved icon family (DESIGN.md):
+  # Regular = UI, Fill = active/selected, Duotone = category/feature tiles.
+  phosphor_flutter: ^2.1.0
+  # Cairo (headings) + IBM Plex Sans Arabic (body).
+  # TODO(codex): bundle the font files in assets/fonts for offline use and
+  # drop google_fonts before release.
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  # TODO(codex): add supabase_flutter here when wiring the backend
+  # (see README.md "Backend wiring map"). No backend is connected yet.
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Cairo-ExtraBold.ttf
+          weight: 800
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
