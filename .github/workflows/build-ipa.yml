@@ -31,20 +31,20 @@ jobs:
         working-directory: flutter_app
         run: |
           sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_REQUIRED = NO; DEVELOPMENT_TEAM = "PANDA12345";/' ios/Runner.xcodeproj/project.pbxproj
-          flutter build ios --release --no-codesign || echo "Flutter exited non-zero; locating built Runner.app"
-          find build -name Runner.app -type d -exec du -sk {} \; | sort -nr
-          APP=$(find build -name Runner.app -type d -exec du -sk {} \; | sort -nr | head -1 | cut -f2-)
-          echo "Selected app: $APP"
-          test -n "$APP"
+          flutter build ios --release --no-codesign --config-only || true
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="PANDA12345" build
+          find build -name Runner.app -exec du -skL {} \; | sort -nr
+          APP=build/DerivedData/Build/Products/Release-iphoneos/Runner.app
+          test -d "$APP"
           rm -rf build/ios/iphoneos/Runner.app
           mkdir -p build/ios/iphoneos
-          cp -R "$APP" build/ios/iphoneos/
+          cp -RL "$APP" build/ios/iphoneos/
           du -sh build/ios/iphoneos/Runner.app
           ls -lh build/ios/iphoneos/Runner.app
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -R flutter_app/build/ios/iphoneos/Runner.app Payload/
+          cp -RL flutter_app/build/ios/iphoneos/Runner.app Payload/
           zip -qry PANDA-test-unsigned.ipa Payload
           ls -lh PANDA-test-unsigned.ipa
           unzip -l PANDA-test-unsigned.ipa | head -30
