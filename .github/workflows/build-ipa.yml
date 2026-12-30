@@ -32,11 +32,14 @@ jobs:
         run: |
           sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_REQUIRED = NO; DEVELOPMENT_TEAM = "PANDA12345";/' ios/Runner.xcodeproj/project.pbxproj
           flutter build ios --release --no-codesign || echo "Flutter exited non-zero; locating built Runner.app"
-          find build -name Runner.app -print
-          APP=$(find build -name Runner.app | head -1)
+          find build -name Runner.app -type d -exec du -sk {} \; | sort -nr
+          APP=$(find build -name Runner.app -type d -exec du -sk {} \; | sort -nr | head -1 | cut -f2-)
+          echo "Selected app: $APP"
           test -n "$APP"
+          rm -rf build/ios/iphoneos/Runner.app
           mkdir -p build/ios/iphoneos
-          if [ "$APP" != "build/ios/iphoneos/Runner.app" ]; then cp -R "$APP" build/ios/iphoneos/; fi
+          cp -R "$APP" build/ios/iphoneos/
+          du -sh build/ios/iphoneos/Runner.app
           ls -lh build/ios/iphoneos/Runner.app
       - name: Package IPA
         run: |
@@ -45,6 +48,7 @@ jobs:
           zip -qry PANDA-test-unsigned.ipa Payload
           ls -lh PANDA-test-unsigned.ipa
           unzip -l PANDA-test-unsigned.ipa | head -30
+          test $(stat -f%z PANDA-test-unsigned.ipa) -gt 1000000
       - uses: actions/upload-artifact@v4
         with:
           name: PANDA-test-unsigned-ipa
