@@ -71,7 +71,7 @@ class _ProductScreenState extends State<ProductScreen> {
           Container(
             height: 280,
             color: p.tint,
-            child: Image.network(p.imageUrl, fit: BoxFit.cover, width: double.infinity, errorBuilder: (_, _, _) => Icon(p.icon, size: 130, color: PandaColors.deep)),
+            child: Image.network(p.imageUrl, fit: BoxFit.cover, width: double.infinity, errorBuilder: (context, error, stackTrace) => Icon(p.icon, size: 130, color: PandaColors.deep)),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
@@ -268,7 +268,7 @@ class _ProductScreenState extends State<ProductScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: DemoData.products.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              separatorBuilder: (context, index) => const SizedBox(width: 12),
               itemBuilder: (context, i) {
                 final other = DemoData.products[i];
                 return SizedBox(
