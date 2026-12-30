@@ -303,7 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: DemoData.products.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            separatorBuilder: (context, index) => const SizedBox(width: 12),
             itemBuilder: (context, i) {
               final p = DemoData.products[i];
               return SizedBox(
@@ -314,7 +314,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Image.network(p.imageUrl, height: 54, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, _, _) => Icon(p.icon, size: 40, color: PandaColors.deep)),
+                        Image.network(p.imageUrl, height: 54, width: double.infinity, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => Icon(p.icon, size: 40, color: PandaColors.deep)),
                         const SizedBox(height: 6),
                         Text('${p.price.toStringAsFixed(0)} د.ل',
                             style: priceStyle(size: 16)),
