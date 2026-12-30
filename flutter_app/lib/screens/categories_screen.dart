@@ -158,7 +158,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         itemCount: DemoData.trendingSearches.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
         itemBuilder: (context, i) => Chip(
           avatar: Text('${i + 1}',
               style: const TextStyle(

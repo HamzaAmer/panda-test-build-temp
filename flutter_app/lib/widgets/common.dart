@@ -120,7 +120,7 @@ class _ProductCardState extends State<ProductCard> {
                   height: 120,
                   width: double.infinity,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(
+                  errorBuilder: (context, error, stackTrace) => Container(
                     height: 120, color: p.tint,
                     child: Icon(p.icon, size: 56, color: PandaColors.deep),
                   ),
