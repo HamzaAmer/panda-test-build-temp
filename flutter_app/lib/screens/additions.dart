@@ -303,7 +303,7 @@ class _CustomerTrackingSectionState extends State<CustomerTrackingSection> {
                   color: PandaColors.softBlue,
                   borderRadius: BorderRadius.circular(PandaRadius.md),
                 ),
-                child: const Row(children: [
+                child: Row(children: [
                   Icon(PhosphorIcons.bell(PhosphorIconsStyle.fill),
                       color: PandaColors.deep),
                   SizedBox(width: 8),
@@ -476,14 +476,14 @@ class NotificationsScreen extends StatelessWidget {
                   onSelected: (_) {}),
           ]),
           const SizedBox(height: 12),
-          for (final (text, when) in items)
+          for (final (text, timeLabel) in items)
             Card(
               child: ListTile(
                 leading: Icon(PhosphorIcons.bell(
                     PhosphorIconsStyle.duotone),
                     color: PandaColors.deep),
                 title: Text(text),
-                subtitle: Text('$when — بيانات معاينة'),
+                subtitle: Text('$timeLabel — بيانات معاينة'),
               ),
             ),
         ],
