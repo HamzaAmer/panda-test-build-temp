@@ -173,7 +173,7 @@ class _RfqScreenState extends State<RfqScreen> {
                     child: _field(
                         'المدينة',
                         DropdownButtonFormField<String>(
-                          initialValue: _city,
+                          value: _city,
                           decoration: _dec(),
                           items: [
                             for (final c in ['طرابلس', 'بنغازي', 'مصراتة'])
@@ -200,7 +200,7 @@ class _RfqScreenState extends State<RfqScreen> {
                     child: _field(
                         'مهلة الرد',
                         DropdownButtonFormField<String>(
-                          initialValue: _deadline,
+                          value: _deadline,
                           decoration: _dec(),
                           items: [
                             for (final d in ['يومان', 'أسبوع'])

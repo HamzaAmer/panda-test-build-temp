@@ -1650,7 +1650,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: DropdownButtonFormField<String>(
-                            initialValue: _category,
+                            value: _category,
                             decoration: InputDecoration(
                               labelText: 'الفئة',
                               filled: true,

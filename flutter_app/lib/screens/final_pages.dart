@@ -1239,7 +1239,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
         ),
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(
-          initialValue: _order,
+          value: _order,
           isExpanded: true,
           decoration: const InputDecoration(
               labelText: 'الطلب', border: OutlineInputBorder()),
@@ -1255,7 +1255,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
-          initialValue: _reason,
+          value: _reason,
           isExpanded: true,
           decoration: const InputDecoration(
               labelText: 'السبب', border: OutlineInputBorder()),

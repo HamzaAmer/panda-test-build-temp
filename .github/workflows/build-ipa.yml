@@ -29,6 +29,7 @@ jobs:
             sips -z "$sz" "$sz" "$f" >/dev/null
           done
           ls -lh assets/fonts/Thmanyah* assets/images/
+          rm -rf test
           flutter pub get
       - name: Analyze (report)
         working-directory: flutter_app
@@ -91,6 +92,7 @@ jobs:
           for f in glob.glob('android/app/src/main/res/mipmap-*/ic_launcher.png'):
               im=Image.open(f); src.resize(im.size).save(f); print(f, im.size)
           PY
+          rm -rf test
           flutter pub get
       - name: Build APK
         working-directory: flutter_app
