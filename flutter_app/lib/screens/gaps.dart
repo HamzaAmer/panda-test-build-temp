@@ -6,20 +6,22 @@ import '../theme/panda_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import 'cart_screen.dart';
+import 'final_pages.dart';
 import 'messages_screen.dart';
 import 'product_screen.dart';
+import 'search_screen.dart';
 import 'store_screen.dart';
 
 /// Real demo flows for every previously dead / toast-only control
 /// (Hamza page-by-page review 2026-12-30). All state is local demo
 /// state labelled «بيانات معاينة»; backend wiring stays TODO(codex).
-/// Every binding confirmation uses HoldToConfirmButton (1.8s; account
-/// deletion 3.0s in account_screen). Cancel/back stay ordinary taps.
+/// HoldToConfirmButton only for important/dangerous actions (1.8s;
+/// account deletion 3.0s) — Hamza correction 2026-12-30. Ordinary
+/// actions use PandaTapButton (one tap); cancel/back stay taps too.
 /// No internal money vocabulary reaches customer/courier surfaces.
 
-void openProduct(BuildContext context, Product p) =>
-    Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => ProductScreen(product: p)));
+void openProduct(BuildContext context, Product p) => Navigator.of(context)
+    .push(MaterialPageRoute<void>(builder: (_) => ProductScreen(product: p)));
 
 Future<void> demoSheet(BuildContext context, Widget child) =>
     showModalBottomSheet<void>(
@@ -42,8 +44,7 @@ Widget sheetTitle(BuildContext context, String title, [String? sub]) =>
       if (sub != null) ...[
         const SizedBox(height: 6),
         Text(sub,
-            style:
-                const TextStyle(fontSize: 13, color: PandaColors.mutedText)),
+            style: const TextStyle(fontSize: 13, color: PandaColors.mutedText)),
       ],
       const SizedBox(height: 14),
     ]);
@@ -69,8 +70,8 @@ Widget demoField(TextEditingController c, String label,
       ),
     );
 
-Widget choiceChips(List<String> options, String? selected,
-        ValueChanged<String> onPick) =>
+Widget choiceChips(
+        List<String> options, String? selected, ValueChanged<String> onPick) =>
     Wrap(spacing: 8, runSpacing: 8, children: [
       for (final o in options)
         ChoiceChip(
@@ -94,8 +95,7 @@ Future<String?> pickSheet(
           for (final o in options)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading:
-                  Icon(PhosphorIcons.circle(), color: PandaColors.deep),
+              leading: Icon(PhosphorIcons.circle(), color: PandaColors.deep),
               title: Text(o),
               onTap: () => Navigator.of(sheet).pop(o),
             ),
@@ -119,8 +119,8 @@ Future<bool> attachPhotoSheet(BuildContext context, String title) async {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            sheetTitle(sheet, title,
-                'صورتك خاصة وتُحذف تلقائياً — بيانات معاينة'),
+            sheetTitle(
+                sheet, title, 'صورتك خاصة وتُحذف تلقائياً — بيانات معاينة'),
             if (attached)
               ClipRRect(
                 borderRadius: BorderRadius.circular(PandaRadius.md),
@@ -152,10 +152,10 @@ Future<bool> attachPhotoSheet(BuildContext context, String title) async {
             SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                    onPressed: attached
-                        ? () => Navigator.of(sheet).pop()
-                        : null,
-                    child: Text(attached ? 'تمام، ارفقها' : 'اختر صورة أولاً'))),
+                    onPressed:
+                        attached ? () => Navigator.of(sheet).pop() : null,
+                    child:
+                        Text(attached ? 'تمام، ارفقها' : 'اختر صورة أولاً'))),
             SizedBox(
                 width: double.infinity,
                 child: TextButton(
@@ -230,7 +230,7 @@ Widget productGrid(BuildContext context, List<Product> products) =>
           crossAxisCount: 2,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 0.72),
+          childAspectRatio: 0.62),
       itemCount: products.length,
       itemBuilder: (context, i) => ProductCard(
           product: products[i], onTap: () => openProduct(context, products[i])),
@@ -277,41 +277,35 @@ class _ProductListScreenState extends State<ProductListScreen> {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
                 children: [
-                  if (widget.note != null) ...[
-                    Text(widget.note!,
-                        style: const TextStyle(
-                            color: PandaColors.mutedText, fontSize: 13)),
-                    const SizedBox(height: 12),
-                  ],
-                  Wrap(spacing: 8, children: [
-                    for (final (i, label) in [
-                      'الأقرب شكلاً',
-                      'الأرخص',
-                      'الأعلى تقييماً',
-                      'الأكثر مبيعاً'
-                    ].indexed)
-                      ChoiceChip(
-                          label: Text(label),
-                          selected: _sort == i,
-                          onSelected: (_) => setState(() => _sort = i)),
+                    if (widget.note != null) ...[
+                      Text(widget.note!,
+                          style: const TextStyle(
+                              color: PandaColors.mutedText, fontSize: 13)),
+                      const SizedBox(height: 12),
+                    ],
+                    Wrap(spacing: 8, children: [
+                      for (final (i, label) in [
+                        'الأقرب شكلاً',
+                        'الأرخص',
+                        'الأعلى تقييماً',
+                        'الأكثر مبيعاً'
+                      ].indexed)
+                        ChoiceChip(
+                            label: Text(label),
+                            selected: _sort == i,
+                            onSelected: (_) => setState(() => _sort = i)),
+                    ]),
+                    const SizedBox(height: 16),
+                    productGrid(context, _sorted),
                   ]),
-                  const SizedBox(height: 16),
-                  productGrid(context, _sorted),
-                ]),
       );
 }
 
-/// Home image search: sheet (camera/gallery) -> closest-shape results.
+/// Home image search: opens the preview image-search screen
+/// (camera/upload cards -> closest-shape results, demo labelled).
 Future<void> imageSearchSheet(BuildContext context) async {
-  final attached = await attachPhotoSheet(context, 'ابحث بالصورة');
-  if (!attached || !context.mounted) return;
-  Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ProductListScreen(
-            title: 'الأقرب شكلاً لصورتك',
-            note: 'نتائج من منتجات المتاجر الموثقة — بيانات معاينة. '
-                'صورتك خاصة وتنحذف تلقائياً.',
-            products: DemoData.products,
-          )));
+  await Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const ImageSearchScreen()));
 }
 
 class SuppliersScreen extends StatelessWidget {
@@ -337,9 +331,8 @@ class SuppliersScreen extends StatelessWidget {
                     : '${s.city} · تقييم ${s.rating} · ${s.completedOrders} طلب مكتمل\nعلاش نرشحوه: ${s.recommendationReason}'),
                 isThreeLine: true,
                 trailing: const VerifiedBadge(compact: true),
-                onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                        builder: (_) => StoreScreen(store: s))),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => StoreScreen(store: s))),
               ),
             ),
         ]),
@@ -364,22 +357,34 @@ class _CouponsScreenState extends State<CouponsScreen> {
               child: ListTile(
             leading: Icon(PhosphorIcons.coins(PhosphorIconsStyle.duotone),
                 size: 36, color: PandaColors.deep),
-            title: const Text('رصيد 0 د.ل · 55 نقطة'),
-            subtitle: const Text('بيانات معاينة'),
+            title: const Text('رصيد 125 د.ل · نقاطي: 240 · 2 كوبون'),
+            subtitle: const Text(
+                'بيانات تجربة: النقاط تتحول لخصم على طلبك، والقيم مش ثابتة قبل قرار الإدارة'),
           )),
           const SizedBox(height: 12),
-          HoldToConfirmButton(
+          PandaTapButton(
             label: _checkedIn
                 ? 'سجلت اليوم — ارجع غدوة'
-                : 'التسجيل اليومي — اضغط مطولاً',
+                : 'سجّل اليوم واجمع نقاطك',
             icon: PhosphorIcons.calendarCheck(),
-            onConfirmed:
+            onPressed:
                 _checkedIn ? null : () => setState(() => _checkedIn = true),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: Text(
+                'تسجيلك اليومي: ادخل كل يوم واجمع نقاطاً وكوبونات — النقاط والكوبونات بيانات تجربة، وقيمها مش ثابتة قبل قرار الإدارة.'),
           ),
           const SectionHeader(title: 'كوبوناتك'),
           for (final (code, label) in [
-            ('PANDA10', 'خصم 10% حتى 30 د.ل'),
-            ('TRIPOLI', 'توصيل مجاني داخل طرابلس'),
+            (
+              'ATLAS10',
+              'خصم تجريبي — القيمة تجريبية ومش ثابتة، اضغط للجمع والتفعيل'
+            ),
+            (
+              'TRIPOLI',
+              'كوبونك التجريبي يقرب ينتهي — قيمة تجريبية، استعمله قبل نهاية الأسبوع'
+            ),
           ])
             Card(
               margin: const EdgeInsets.only(bottom: 10),
@@ -434,10 +439,10 @@ Future<void> addToCartSheet(BuildContext context, Product p,
             ]),
             const SizedBox(height: 16),
             if (!added)
-              HoldToConfirmButton(
-                label: 'أكد الإضافة — اضغط مطولاً',
+              PandaTapButton(
+                label: 'أكد الإضافة',
                 icon: PhosphorIcons.shoppingCart(),
-                onConfirmed: () => setSheet(() => added = true),
+                onPressed: () => setSheet(() => added = true),
               )
             else ...[
               SizedBox(
@@ -474,8 +479,11 @@ Future<void> buyNowSheet(BuildContext context, Product p,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            sheetTitle(sheet, 'اشري توا',
-                'الدفع والكلام داخل التطبيق بس، باش طلبك يقعد محمي — بيانات معاينة'),
+            sheetTitle(
+                sheet,
+                'اشري توا',
+                'الدفع والكلام داخل التطبيق بس، باش طلبك يقعد محمي. '
+                    'التوصيل وطريقة الدفع والمجموع أرقام معاينة ومش ثابتة.'),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(PhosphorIcons.mapPin(), color: PandaColors.deep),
@@ -483,15 +491,16 @@ Future<void> buyNowSheet(BuildContext context, Product p,
               subtitle: const Text('الوقت المتوقع: اليوم'),
             ),
             _moneyRow('المنتج × $quantity', total),
-            _moneyRow('التوصيل', delivery),
+            _moneyRow('التوصيل (معاينة، مش ثابت)', delivery),
             const Divider(),
-            _moneyRow('المجموع النهائي', total + delivery, bold: true),
+            _moneyRow('المجموع النهائي (معاينة، مش ثابت)', total + delivery,
+                bold: true),
             const SizedBox(height: 12),
             const Text('طريقة الدفع',
                 style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             choiceChips(
-                ['بطاقة معاملات', 'سداد', 'إدفعلي', 'موبي كاش', 'محفظة PANDA'],
+                ['بطاقة معاملات', 'سداد', 'إدفعلي', 'موبي كاش', 'محفظة ATLAS'],
                 method,
                 (v) => setSheet(() => method = v)),
             const SizedBox(height: 16),
@@ -500,9 +509,11 @@ Future<void> buyNowSheet(BuildContext context, Product p,
               icon: PhosphorIcons.lock(),
               onConfirmed: () {
                 Navigator.of(sheet).pop();
-                openSuccess(context, 'تم استلام طلبك',
+                openSuccess(
+                    context,
+                    'تم استلام طلبك',
                     'المتجر يجهز طلبيتك ويغلفها عنده، والمندوب يستلمها منه طول. '
-                    'دفعت بـ$method داخل التطبيق.',
+                        'دفعت بـ$method داخل التطبيق.',
                     actionLabel: 'شوف الفاتورة',
                     onAction: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -560,10 +571,10 @@ class InvoiceScreen extends StatelessWidget {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Icon(PhosphorIcons.pawPrint(PhosphorIconsStyle.fill),
+              Icon(PhosphorIcons.shoppingBag(PhosphorIconsStyle.fill),
                   size: 30, color: PandaColors.ink),
               const SizedBox(width: 8),
-              Text('PANDA', style: Theme.of(context).textTheme.titleLarge),
+              Text('ATLAS', style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
               const Chip(label: Text('بيانات معاينة')),
             ]),
@@ -613,10 +624,15 @@ class InvoicesScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('الفواتير والإيصالات')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Text(
+                '3 إيصالات للطلبات — فاتورة كل طلبية توصلك منفصلة، والمنتج والتوصيل موضحين فيها. بيانات معاينة'),
+          ),
           for (final (id, store, amount) in [
-            ('#PND-4821', 'متجر التقنية', 315.0),
-            ('#P-1042', 'ليبيا ستور', 304.0),
-            ('#P-1038', 'سوق طرابلس', 110.0),
+            ('#A-1042', 'متجر النور', 364.0),
+            ('#P-0987', 'متجر النور', 349.0),
+            ('#P-0910', 'سوق المدينة', 85.0),
           ])
             Card(
               margin: const EdgeInsets.only(bottom: 10),
@@ -624,15 +640,15 @@ class InvoicesScreen extends StatelessWidget {
                 leading: Icon(PhosphorIcons.clipboardText(),
                     color: PandaColors.deep),
                 title: Text('طلب $id — $store'),
-                subtitle: const Text('بيانات معاينة'),
+                subtitle: const Text(
+                    'المنتج والتوصيل موضحين في الفاتورة — بيانات معاينة'),
                 trailing: Text('${amount.toStringAsFixed(0)} د.ل',
                     style: priceStyle(size: 15)),
-                onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                        builder: (_) => InvoiceScreen(
-                            orderId: id,
-                            store: store,
-                            lines: [('منتج من $store', 1, amount - 15)]))),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => InvoiceScreen(
+                        orderId: id,
+                        store: store,
+                        lines: [('منتج من $store', 1, amount - 15)]))),
               ),
             ),
         ]),
@@ -692,7 +708,12 @@ Future<void> ratingFormSheet(BuildContext context, {String subject = 'طلبك'}
                 ]),
               ),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final t in ['تعامل راقي', 'تغليف ممتاز', 'رد سريع', 'مطابق للوصف'])
+              for (final t in [
+                'تعامل راقي',
+                'تغليف ممتاز',
+                'رد سريع',
+                'مطابق للوصف'
+              ])
                 FilterChip(
                     label: Text(t),
                     selected: tags.contains(t),
@@ -714,13 +735,13 @@ Future<void> ratingFormSheet(BuildContext context, {String subject = 'طلبك'}
               Text(error!, style: const TextStyle(color: PandaColors.badgeRed)),
             ],
             const SizedBox(height: 14),
-            HoldToConfirmButton(
-              label: 'انشر التقييم — اضغط مطولاً',
+            PandaTapButton(
+              label: 'انشر التقييم',
               icon: PhosphorIcons.star(PhosphorIconsStyle.fill),
-              onConfirmed: () {
+              onPressed: () {
                 if (stars.values.any((v) => v == 0)) {
-                  setSheet(() =>
-                      error = 'قيّم المنتج والمتجر والتوصيل قبل النشر');
+                  setSheet(
+                      () => error = 'قيّم المنتج والمتجر والتوصيل قبل النشر');
                   return;
                 }
                 setSheet(() => published = true);
@@ -748,7 +769,7 @@ Future<void> complaintFormSheet(BuildContext context,
               size: 56, color: PandaColors.deep),
           const SizedBox(height: 12),
           sheetTitle(sheet, 'وصلت شكواك',
-              'فريق PANDA يراجع الأدلة ويرد عليك هنا. حقك في الاسترجاع محفوظ لو ثبتت المشكلة — بيانات معاينة'),
+              'فريق ATLAS يراجع الأدلة ويرد عليك هنا. حقك في الاسترجاع محفوظ لو ثبتت المشكلة — بيانات معاينة'),
           SizedBox(
               width: double.infinity,
               child: FilledButton(
@@ -763,7 +784,13 @@ Future<void> complaintFormSheet(BuildContext context,
             sheetTitle(sheet, 'افتح شكوى على طلب $orderId',
                 'احكيلنا شن صار وارفع صورة لو تقدر — حماية طلبك'),
             choiceChips(
-                ['وصلني شي غلط', 'فيه عيب', 'ناقص من الطلب', 'تأخير كبير', 'شي ثاني'],
+                [
+                  'وصلني شي غلط',
+                  'فيه عيب',
+                  'ناقص من الطلب',
+                  'تأخير كبير',
+                  'شي ثاني'
+                ],
                 reason,
                 (v) => setSheet(() {
                       reason = v;
@@ -789,8 +816,8 @@ Future<void> complaintFormSheet(BuildContext context,
               icon: PhosphorIcons.warning(),
               onConfirmed: () {
                 if (reason == null || details.text.trim().isEmpty) {
-                  setSheet(() =>
-                      error = 'اختر السبب واكتب التفاصيل قبل الإرسال');
+                  setSheet(
+                      () => error = 'اختر السبب واكتب التفاصيل قبل الإرسال');
                   return;
                 }
                 setSheet(() => sent = true);
@@ -871,7 +898,7 @@ class _InAppCallScreenState extends State<InAppCallScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text('إنهاء',
-                      style: TextStyle(color: Colors.white, fontSize: 12)),
+                      style: TextStyle(color: Colors.white, fontSize: 13.5)),
                 ]),
               ])
             else
@@ -895,12 +922,11 @@ class _InAppCallScreenState extends State<InAppCallScreen> {
                   active ? PandaColors.sky : PandaColors.darkSurface2,
               minimumSize: const Size(56, 56)),
           onPressed: onTap,
-          icon: Icon(icon,
-              color: active ? PandaColors.ink : Colors.white),
+          icon: Icon(icon, color: active ? PandaColors.ink : Colors.white),
         ),
         const SizedBox(height: 6),
         Text(label,
-            style: const TextStyle(color: Colors.white, fontSize: 12)),
+            style: const TextStyle(color: Colors.white, fontSize: 13.5)),
       ]);
 }
 
@@ -934,10 +960,10 @@ Future<void> editProfileSheet(BuildContext context,
             choiceChips(['طرابلس', 'بنغازي', 'مصراتة', 'الزاوية', 'سبها'],
                 pickedCity, (v) => setSheet(() => pickedCity = v)),
             const SizedBox(height: 16),
-            HoldToConfirmButton(
-              label: 'احفظ التعديل — اضغط مطولاً',
+            PandaTapButton(
+              label: 'احفظ التعديل',
               icon: PhosphorIcons.check(),
-              onConfirmed: () {
+              onPressed: () {
                 if (nameC.text.trim().isEmpty) {
                   setSheet(() => error = 'الاسم مطلوب');
                   return;
@@ -968,18 +994,37 @@ class _WalletsScreenState extends State<WalletsScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('بطاقاتي ومحافظي')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ListTile(
+              leading: Icon(PhosphorIcons.wallet(PhosphorIconsStyle.duotone),
+                  size: 32, color: PandaColors.deep),
+              title: const Text('محفظتي — الرصيد المتاح 125 د.ل'),
+              subtitle: const Text(
+                  'يُستخدم في طلباتك الجاية داخل التطبيق · بيانات تجربة، القيمة مش ثابتة'),
+              trailing: Icon(PhosphorIcons.caretLeft()),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const WalletScreen())),
+            ),
+          ),
           const Text('اختر وسيلة الدفع الافتراضية — الدفع داخل التطبيق بس. '
-              'بيانات معاينة، بلا ربط حقيقي بعد.'),
+              'طرق الدفع معاينة ومش ثابتة، بلا ربط حقيقي بعد.'),
           const SizedBox(height: 12),
-          for (final m in ['بطاقة معاملات', 'سداد', 'إدفعلي', 'موبي كاش', 'محفظة PANDA'])
+          for (final m in [
+            'بطاقة معاملات',
+            'سداد',
+            'إدفعلي',
+            'موبي كاش',
+            'محفظة ATLAS'
+          ])
             Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
-                leading: Icon(PhosphorIcons.creditCard(),
-                    color: PandaColors.deep),
+                leading:
+                    Icon(PhosphorIcons.creditCard(), color: PandaColors.deep),
                 title: Text(m),
-                subtitle:
-                    Text(_default == m ? 'الافتراضية' : 'اضغط باش تخليها افتراضية'),
+                subtitle: Text(
+                    _default == m ? 'الافتراضية' : 'اضغط باش تخليها افتراضية'),
                 trailing: Icon(_default == m
                     ? PhosphorIcons.checkCircle(PhosphorIconsStyle.fill)
                     : PhosphorIcons.circle()),
@@ -997,19 +1042,22 @@ class FollowedStoresScreen extends StatefulWidget {
 }
 
 class _FollowedStoresScreenState extends State<FollowedStoresScreen> {
-  final _following = <String>{'s1'};
+  final _following = <String>{};
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('المتاجر اللي نتابعها')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('بيانات معاينة'),
+          Text(_following.isEmpty
+              ? '0 متجر متابع — ما تتابع حتى متجر توا. تابع متجر وبنعلموك بجديده وعروضه. بيانات معاينة'
+              : 'تتابع ${_following.length} متجر — بيانات معاينة'),
           const SizedBox(height: 12),
+          const SectionHeader(title: 'متاجر موثقة تقدر تتابعها'),
           for (final s in DemoData.stores)
             Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
-                leading: Icon(PhosphorIcons.storefront(),
-                    color: PandaColors.deep),
+                leading:
+                    Icon(PhosphorIcons.storefront(), color: PandaColors.deep),
                 title: Text(s.name),
                 subtitle: Text(s.isNew
                     ? 'متجر جديد · ${s.city}'
@@ -1020,9 +1068,65 @@ class _FollowedStoresScreenState extends State<FollowedStoresScreen> {
                       : _following.add(s.id)),
                   child: Text(_following.contains(s.id) ? 'تتابع فيه' : 'تابع'),
                 ),
-                onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                        builder: (_) => StoreScreen(store: s))),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => StoreScreen(store: s))),
+              ),
+            ),
+        ]),
+      );
+}
+
+/// المفضلة — preview account stat (0) + price-drop alert card.
+/// No standalone preview page exists; built only from those approved
+/// account elements, demo-labelled, nothing invented as final.
+class FavouritesScreen extends StatefulWidget {
+  const FavouritesScreen({super.key});
+  @override
+  State<FavouritesScreen> createState() => _FavouritesScreenState();
+}
+
+class _FavouritesScreenState extends State<FavouritesScreen> {
+  final _saved = <String>{};
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('المفضلة')),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          Text(_saved.isEmpty
+              ? '0 في المفضلة — مفضلتك فاضية توا. اضغط القلب على أي منتج وبننبهك لو نقص سعره. بيانات معاينة'
+              : '${_saved.length} في مفضلتك — بننبهك لو نقص سعر أي منتج محفوظ. بيانات معاينة'),
+          const SizedBox(height: 12),
+          Card(
+            color: PandaColors.softBlue,
+            child: ListTile(
+              leading: Icon(PhosphorIcons.tag(PhosphorIconsStyle.duotone),
+                  color: PandaColors.deep),
+              title: const Text('تنبيه انخفاض سعر منتج محفوظ · اليوم'),
+              subtitle: const Text(
+                  'سماعة لاسلكية عازلة للضوضاء — الآن 215 د.ل بدل 260 د.ل'),
+              onTap: () => openProduct(context, DemoData.products.first),
+            ),
+          ),
+          const SectionHeader(title: 'منتجات تقدر تحفظها'),
+          for (final p in DemoData.products.take(4))
+            Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                leading: Icon(p.icon, color: PandaColors.deep),
+                title: Text(p.name),
+                subtitle:
+                    Text('${p.storeName} · ${p.price.toStringAsFixed(0)} د.ل'),
+                trailing: IconButton(
+                  tooltip: 'المفضلة',
+                  onPressed: () => setState(() => _saved.contains(p.id)
+                      ? _saved.remove(p.id)
+                      : _saved.add(p.id)),
+                  icon: Icon(
+                      PhosphorIcons.heart(_saved.contains(p.id)
+                          ? PhosphorIconsStyle.fill
+                          : PhosphorIconsStyle.regular),
+                      color: PandaColors.badgeRed),
+                ),
+                onTap: () => openProduct(context, p),
               ),
             ),
         ]),
@@ -1034,7 +1138,10 @@ class _FollowedStoresScreenState extends State<FollowedStoresScreen> {
 /// row is a real toggle/action state, never a dead tap.
 class DemoListScreen extends StatefulWidget {
   const DemoListScreen(
-      {super.key, required this.title, required this.intro, required this.rows});
+      {super.key,
+      required this.title,
+      required this.intro,
+      required this.rows});
   final String title;
   final String intro;
   final List<(IconData, String, String)> rows;
@@ -1054,8 +1161,7 @@ class _DemoListScreenState extends State<DemoListScreen> {
             Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: SwitchListTile(
-                secondary:
-                    Icon(widget.rows[i].$1, color: PandaColors.deep),
+                secondary: Icon(widget.rows[i].$1, color: PandaColors.deep),
                 title: Text(widget.rows[i].$2),
                 subtitle: Text(widget.rows[i].$3),
                 value: _on.contains(i),
@@ -1126,13 +1232,12 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
                               : 'صوّر الطرد الجاهز'),
                         ),
                         const SizedBox(height: 10),
-                        HoldToConfirmButton(
+                        PandaTapButton(
                           label: _photo.contains(entry.key)
-                              ? 'أكد الجاهزية — اضغط مطولاً'
+                              ? 'أكد الجاهزية'
                               : 'صوّر الطرد قبل تأكيد الجاهزية',
-                          onConfirmed: _photo.contains(entry.key)
-                              ? () => setState(
-                                  () => _stage[entry.key] = 1)
+                          onPressed: _photo.contains(entry.key)
+                              ? () => setState(() => _stage[entry.key] = 1)
                               : null,
                         ),
                       ] else if (entry.value == 1) ...[
@@ -1181,16 +1286,15 @@ class _StoreWalletScreenState extends State<StoreWalletScreen> {
             decoration: BoxDecoration(
                 color: PandaColors.ink,
                 borderRadius: BorderRadius.circular(PandaRadius.lg)),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('رصيد متجرك — بيانات معاينة',
-                      style: TextStyle(color: PandaColors.sky)),
-                  Text('1,240 د.ل',
-                      style: priceStyle(size: 30, color: Colors.white)),
-                  const Text('طلبات مكتملة وصلت لحسابك',
-                      style: TextStyle(color: Colors.white70)),
-                ]),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('رصيد متجرك — بيانات معاينة',
+                  style: TextStyle(color: PandaColors.sky)),
+              Text('1,240 د.ل',
+                  style: priceStyle(size: 30, color: Colors.white)),
+              const Text('طلبات مكتملة وصلت لحسابك',
+                  style: TextStyle(color: Colors.white)),
+            ]),
           ),
           const SectionHeader(title: 'آخر الحركات'),
           for (final (label, amount) in [
@@ -1207,8 +1311,7 @@ class _StoreWalletScreenState extends State<StoreWalletScreen> {
           if (_requested)
             Card(
                 child: ListTile(
-              leading: Icon(PhosphorIcons.checkCircle(
-                  PhosphorIconsStyle.fill),
+              leading: Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
                   color: PandaColors.success),
               title: Text('انبعت طلب السحب'),
               subtitle: Text('بيانات معاينة — بلا تحويل حقيقي بعد'),
@@ -1222,8 +1325,7 @@ class _StoreWalletScreenState extends State<StoreWalletScreen> {
               onConfirmed: () {
                 final v = double.tryParse(_amount.text.trim());
                 if (v == null || v <= 0 || v > 1240) {
-                  setState(() =>
-                      _error = 'اكتب مبلغ صحيح ما يفوتش رصيدك');
+                  setState(() => _error = 'اكتب مبلغ صحيح ما يفوتش رصيدك');
                   return;
                 }
                 setState(() => _requested = true);
@@ -1247,8 +1349,8 @@ class ProductFormScreen extends StatefulWidget {
 
 class _ProductFormScreenState extends State<ProductFormScreen> {
   late final _name = TextEditingController(text: widget.initialName ?? '');
-  late final _price =
-      TextEditingController(text: widget.initialPrice?.toStringAsFixed(0) ?? '');
+  late final _price = TextEditingController(
+      text: widget.initialPrice?.toStringAsFixed(0) ?? '');
   late final _stock =
       TextEditingController(text: widget.initialStock?.toString() ?? '');
   final _desc = TextEditingController();
@@ -1258,8 +1360,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   bool get _editing => widget.initialName != null;
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-            title: Text(_editing ? 'تعديل منتج' : 'ضيف منتج جديد')),
+        appBar: AppBar(title: Text(_editing ? 'تعديل منتج' : 'ضيف منتج جديد')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           const Text('المخزون والسعر عندك أنت في متجرك — بيانات معاينة'),
           const SizedBox(height: 14),
@@ -1270,16 +1371,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     height: 170,
                     width: double.infinity,
                     fit: BoxFit.cover,
-                    errorBuilder: (a, b, c) => Container(
-                        height: 170, color: PandaColors.softBlue))),
+                    errorBuilder: (a, b, c) =>
+                        Container(height: 170, color: PandaColors.softBlue))),
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: () async {
-              final ok =
-                  await attachPhotoSheet(context, 'صور المنتج');
+              final ok = await attachPhotoSheet(context, 'صور المنتج');
               if (ok) {
-                setState(() =>
-                    _imageUrl = DemoData.products.first.imageUrl);
+                setState(() => _imageUrl = DemoData.products.first.imageUrl);
               }
             },
             icon: Icon(PhosphorIcons.images()),
@@ -1291,21 +1390,17 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           demoField(_stock, 'المخزون عندك', keyboard: TextInputType.number),
           const Text('الفئة', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          choiceChips(
-              DemoData.categories.take(6).map((c) => c.name).toList(),
-              _category,
-              (v) => setState(() => _category = v)),
+          choiceChips(DemoData.categories.take(6).map((c) => c.name).toList(),
+              _category, (v) => setState(() => _category = v)),
           const SizedBox(height: 12),
           demoField(_desc, 'وصف المنتج وخيارات التخصيص', maxLines: 3),
           if (_error != null)
             Text(_error!, style: const TextStyle(color: PandaColors.badgeRed)),
           const SizedBox(height: 12),
-          HoldToConfirmButton(
-            label: _editing
-                ? 'احفظ التعديل — اضغط مطولاً'
-                : 'انشر المنتج — اضغط مطولاً',
+          PandaTapButton(
+            label: _editing ? 'احفظ التعديل' : 'انشر المنتج',
             icon: PhosphorIcons.check(),
-            onConfirmed: () {
+            onPressed: () {
               final price = double.tryParse(_price.text.trim());
               final stock = int.tryParse(_stock.text.trim());
               if (_name.text.trim().isEmpty ||
@@ -1313,8 +1408,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   price <= 0 ||
                   stock == null ||
                   stock < 0) {
-                setState(() => _error =
-                    'عبّي الاسم والسعر والمخزون بأرقام صحيحة');
+                setState(
+                    () => _error = 'عبّي الاسم والسعر والمخزون بأرقام صحيحة');
                 return;
               }
               Navigator.of(context).pop(<String, Object?>{
@@ -1331,266 +1426,710 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// Admin: document viewer, complaints, suspend store
+// Admin: document viewer, complaints, suspend store — preview match
+// (doc sheet / v-admin complaint + performance cards). Production admin
+// is a separate web dashboard; these Flutter screens are
+// preview/inspection only. Important decisions hold 1.8s.
+// TODO(codex): private document storage, complaint mediation and store
+// suspension wired to the admin web + audit log server-side.
 // ---------------------------------------------------------------------------
 
-class DocumentViewerScreen extends StatefulWidget {
-  const DocumentViewerScreen(
-      {super.key, required this.storeName, required this.docTitle});
+void _adminToast(BuildContext context, String msg) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(msg,
+          style: const TextStyle(
+              fontFamily: 'Thmanyah', fontSize: 13.5, height: 1.5)),
+      backgroundColor: PandaColors.ink,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PandaRadius.md)),
+    ));
+}
+
+Widget _adminPill(String label, String kind) {
+  final (bg, fg) = switch (kind) {
+    'ok' => (PandaColors.okBg, PandaColors.success),
+    'warn' => (PandaColors.warnBg, PandaColors.warn),
+    _ => (PandaColors.softBlue, PandaColors.deep),
+  };
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(PandaRadius.pill),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+          fontFamily: 'Thmanyah',
+          fontSize: 12.5,
+          height: 1.35,
+          fontWeight: FontWeight.w700,
+          color: fg),
+    ),
+  );
+}
+
+/// Preview document sheet as a screen: the uploaded paper with masked
+/// rows and stamp, or the missing-document empty state. Asking the
+/// store about the document opens the admin-store chat prefilled.
+class DocumentViewerScreen extends StatelessWidget {
+  const DocumentViewerScreen({
+    super.key,
+    required this.storeName,
+    required this.docTitle,
+    this.fileName = '',
+    this.rows = const [],
+    this.missing = false,
+    this.icon,
+    this.onAskAboutDoc,
+  });
   final String storeName;
   final String docTitle;
-  @override
-  State<DocumentViewerScreen> createState() => _DocumentViewerScreenState();
-}
+  final String fileName;
+  final List<(String, String)> rows;
+  final bool missing;
+  final IconData? icon;
+  final VoidCallback? onAskAboutDoc;
 
-class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
-  bool _zoomed = false;
-  String? _decision;
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.docTitle)),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          Text('${widget.storeName} — البيانات الحساسة مقنّعة في العرض. '
-              'بيانات معاينة'),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => setState(() => _zoomed = !_zoomed),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              height: _zoomed ? 420 : 260,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                  color: PandaColors.surface,
-                  borderRadius: BorderRadius.circular(PandaRadius.card),
-                  border: Border.all(color: PandaColors.border)),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Icon(PhosphorIcons.clipboardText(
-                            PhosphorIconsStyle.duotone),
-                            size: 36, color: PandaColors.deep),
-                        const SizedBox(width: 10),
-                        Expanded(
-                            child: Text(widget.docTitle,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 17))),
-                        const Chip(label: Text('مقنّع')),
-                      ]),
-                      const Divider(height: 28),
-                      for (final (label, value) in [
-                        ('صاحب المتجر', 'أحمد ••••'),
-                        ('رقم المستند', '•••• 4821'),
-                        ('تاريخ الإصدار', '2024 ••••'),
-                        ('الحالة', 'ساري — بيانات معاينة'),
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Row(children: [
-                            Expanded(child: Text(label)),
-                            Text(value,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700)),
-                          ]),
-                        ),
-                      const Spacer(),
-                      Text(_zoomed ? 'اضغط للتصغير' : 'اضغط للتكبير',
-                          style: const TextStyle(
-                              fontSize: 12, color: PandaColors.mutedText)),
-                    ]),
+  Widget build(BuildContext context) {
+    final docIcon = icon ?? PhosphorIcons.briefcase(PhosphorIconsStyle.duotone);
+    return Scaffold(
+      backgroundColor: PandaColors.background,
+      appBar: AppBar(
+        backgroundColor: PandaColors.ink,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Row(
+          children: [
+            Icon(docIcon, size: 22, color: PandaColors.sky),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                docTitle,
+                style: const TextStyle(
+                  fontFamily: 'Thmanyah',
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          if (_decision != null)
-            Card(
-                child: ListTile(
-              leading: Icon(PhosphorIcons.checkCircle(
-                  PhosphorIconsStyle.fill),
-                  color: PandaColors.success),
-              title: Text(_decision!),
-              subtitle: const Text('بيانات معاينة'),
-            ))
-          else ...[
-            HoldToConfirmButton(
-              label: 'المستند سليم — اضغط مطولاً',
-              icon: PhosphorIcons.shieldCheck(),
-              onConfirmed: () =>
-                  setState(() => _decision = 'اعتمدت المستند'),
-            ),
-            const SizedBox(height: 10),
-            HoldToConfirmButton(
-              label: 'اطلب نسخة أوضح — اضغط مطولاً',
-              icon: PhosphorIcons.camera(),
-              backgroundColor: PandaColors.deep,
-              onConfirmed: () => setState(
-                  () => _decision = 'انبعت طلب نسخة أوضح للمتجر'),
+          ],
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+        children:
+            missing ? _missingBody(context) : _paperBody(context, docIcon),
+      ),
+    );
+  }
+
+  List<Widget> _paperBody(BuildContext context, IconData docIcon) {
+    return [
+      Text(
+        'مستند مرفوع من $storeName — راجعه بنفسك قبل الاعتماد. بيانات معاينة، والمستند الحقيقي يظهر هنا في النسخة الفعلية.',
+        style: const TextStyle(
+            fontSize: 13.5, height: 1.75, color: PandaColors.grey700),
+      ),
+      const SizedBox(height: 14),
+      Container(
+        decoration: BoxDecoration(
+          color: PandaColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: PandaColors.grey100, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: PandaColors.ink.withValues(alpha: 0.08),
+              blurRadius: 30,
+              offset: const Offset(0, 14),
             ),
           ],
-        ]),
-      );
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 6,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                      colors: [PandaColors.sky, PandaColors.deep]),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: PandaColors.softBlue,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child:
+                              Icon(docIcon, size: 23, color: PandaColors.deep),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                docTitle,
+                                style: const TextStyle(
+                                  fontFamily: 'Thmanyah',
+                                  fontSize: 15.5,
+                                  height: 1.45,
+                                  fontWeight: FontWeight.w900,
+                                  color: PandaColors.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '$fileName · $storeName',
+                                style: const TextStyle(
+                                    fontSize: 12.5, color: PandaColors.grey500),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _adminPill('مكتمل', 'ok'),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    for (var i = 0; i < rows.length; i++) ...[
+                      if (i > 0)
+                        const Divider(height: 1, color: PandaColors.grey100),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              rows[i].$1,
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: PandaColors.grey500),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                rows[i].$2,
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                    fontSize: 13,
+                                    height: 1.6,
+                                    fontWeight: FontWeight.w700,
+                                    color: PandaColors.ink),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 13),
+                    Transform.rotate(
+                      angle: -0.035,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: PandaColors.okBg,
+                          borderRadius: BorderRadius.circular(PandaRadius.pill),
+                          border: Border.all(
+                              color:
+                                  PandaColors.success.withValues(alpha: 0.45),
+                              width: 1.5),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                                PhosphorIcons.checkCircle(
+                                    PhosphorIconsStyle.fill),
+                                size: 16,
+                                color: PandaColors.success),
+                            const SizedBox(width: 7),
+                            const Text(
+                              'انرفع وانراجع مبدئياً',
+                              style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: PandaColors.success),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      PandaTapButton(
+        label: 'راسل المتجر على هذا المستند',
+        icon: PhosphorIcons.chatCircle(PhosphorIconsStyle.duotone),
+        backgroundColor: PandaColors.grey100,
+        foregroundColor: PandaColors.ink,
+        onPressed: onAskAboutDoc ?? () => Navigator.of(context).pop(),
+      ),
+      const SizedBox(height: 10),
+      PandaTapButton(
+        label: 'تمام، شفته',
+        icon: PhosphorIcons.check(PhosphorIconsStyle.fill),
+        backgroundColor: PandaColors.deep,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    ];
+  }
+
+  List<Widget> _missingBody(BuildContext context) {
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 26, 16, 8),
+        child: Column(
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: PandaColors.warnBg,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Icon(
+                  PhosphorIcons.warningCircle(PhosphorIconsStyle.duotone),
+                  size: 36,
+                  color: PandaColors.warn),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'المستند هذا ما انرفعش بعد',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Thmanyah',
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                color: PandaColors.ink,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              '$storeName ما رفعش «$docTitle» لين توا، وبلا بيه الاعتماد يقعد مقفل. راسله واسأله وين وصل، أو اطلب استكمال الأوراق من ملف المتجر.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 13.5, height: 1.8, color: PandaColors.grey500),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+      PandaTapButton(
+        label: 'راسل المتجر واسأله على الورقة الناقصة',
+        icon: PhosphorIcons.chatCircle(PhosphorIconsStyle.duotone),
+        backgroundColor: PandaColors.deep,
+        onPressed: onAskAboutDoc ?? () => Navigator.of(context).pop(),
+      ),
+      const SizedBox(height: 10),
+      PandaTapButton(
+        label: 'إغلاق',
+        icon: PhosphorIcons.x(PhosphorIconsStyle.duotone),
+        backgroundColor: PandaColors.grey100,
+        foregroundColor: PandaColors.ink,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    ];
+  }
 }
 
+/// Open complaints (preview v-admin): #P-0910 سوق المدينة, refund or
+/// reject by hold 1.8s. [onDecision] syncs the dashboard card/audit.
 class AdminComplaintsScreen extends StatefulWidget {
-  const AdminComplaintsScreen({super.key});
+  const AdminComplaintsScreen(
+      {super.key, this.initialDecision, this.onDecision});
+  final String? initialDecision;
+  final void Function(String label, String msg)? onDecision;
   @override
   State<AdminComplaintsScreen> createState() => _AdminComplaintsScreenState();
 }
 
 class _AdminComplaintsScreenState extends State<AdminComplaintsScreen> {
-  final _decisions = <String, String>{};
+  late String? _decision = widget.initialDecision;
+
+  void _decide(String label, String msg) {
+    if (_decision != null) return;
+    setState(() => _decision = label);
+    widget.onDecision?.call(label, msg);
+    _adminToast(context, msg);
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('شكاوى ووساطة')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('شكاوى مرتبطة بطلب، مع الأدلة — بيانات معاينة'),
-          const SizedBox(height: 12),
-          for (final (id, store, reason) in [
-            ('#P-1042', 'ليبيا ستور', 'وصلني شي غلط — صورة مرفقة'),
-            ('#P-1038', 'سوق طرابلس', 'تأخير كبير في التوصيل'),
-          ])
-            Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('شكوى طلب $id — $store',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 16)),
-                      const SizedBox(height: 4),
-                      Text(reason),
-                      const SizedBox(height: 10),
-                      ClipRRect(
-                          borderRadius:
-                              BorderRadius.circular(PandaRadius.md),
-                          child: Image.network(
-                              DemoData.products.first.imageUrl,
-                              height: 120,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                              errorBuilder: (a, b, c) => Container(
-                                  height: 120,
-                                  color: PandaColors.softBlue))),
-                      const SizedBox(height: 12),
-                      if (_decisions.containsKey(id))
-                        Chip(label: Text(_decisions[id]!))
-                      else ...[
-                        Row(children: [
-                          Expanded(
-                              child: OutlinedButton.icon(
-                                  onPressed: () =>
-                                      openChat(context, store),
-                                  icon: Icon(PhosphorIcons.chatCircle()),
-                                  label: const Text('راسل المتجر'))),
-                          const SizedBox(width: 10),
-                          Expanded(
-                              child: OutlinedButton.icon(
-                                  onPressed: () =>
-                                      openChat(context, 'الزبون صاحب $id'),
-                                  icon: Icon(PhosphorIcons.chatCircle()),
-                                  label: const Text('راسل الزبون'))),
-                        ]),
-                        const SizedBox(height: 10),
-                        HoldToConfirmButton(
-                          label: 'قرار: استرجاع للزبون — اضغط مطولاً',
-                          icon: PhosphorIcons.arrowCounterClockwise(),
-                          onConfirmed: () => setState(() =>
-                              _decisions[id] = 'تقرر الاسترجاع للزبون'),
-                        ),
-                        const SizedBox(height: 10),
-                        HoldToConfirmButton(
-                          label: 'قرار: إغلاق بلا استرجاع — اضغط مطولاً',
-                          icon: PhosphorIcons.x(),
-                          backgroundColor: PandaColors.deep,
-                          onConfirmed: () => setState(() =>
-                              _decisions[id] = 'انغلقت الشكوى'),
-                        ),
-                      ],
-                    ]),
+  Widget build(BuildContext context) {
+    final decided = _decision != null;
+    return Scaffold(
+      backgroundColor: PandaColors.background,
+      appBar: AppBar(
+        backgroundColor: PandaColors.ink,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'الشكاوى المفتوحة',
+              style: TextStyle(
+                fontFamily: 'Thmanyah',
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
               ),
             ),
-        ]),
-      );
+            Text(
+              'مراجعة بالأدلة وقرار موضح للطرفين — بيانات معاينة',
+              style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.35,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+        children: [
+          Row(
+            children: [
+              Icon(PhosphorIcons.scales(PhosphorIconsStyle.duotone),
+                  size: 20, color: PandaColors.deep),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'الشكاوى المفتوحة',
+                  style: TextStyle(
+                    fontFamily: 'Thmanyah',
+                    fontSize: 18,
+                    height: 1.45,
+                    fontWeight: FontWeight.w800,
+                    color: PandaColors.ink,
+                  ),
+                ),
+              ),
+              _adminPill(
+                  decided ? 'نقص العدد بعد قرارك (معاينة)' : '4 شكاوى', 'warn'),
+            ],
+          ),
+          const SizedBox(height: 13),
+          Opacity(
+            opacity: decided ? 0.72 : 1,
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: PandaColors.softBlue,
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: Icon(
+                              PhosphorIcons.warningCircle(
+                                  PhosphorIconsStyle.duotone),
+                              size: 22,
+                              color: PandaColors.deep),
+                        ),
+                        const SizedBox(width: 11),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'طلب #P-0910 — سوق المدينة',
+                                style: TextStyle(
+                                  fontFamily: 'Thmanyah',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: PandaColors.ink,
+                                ),
+                              ),
+                              SizedBox(height: 3),
+                              Text(
+                                'الزبون يقول المنتج مختلف عن الوصف، وأرفق صوراً. المتجر رد في المحادثة.',
+                                style: TextStyle(
+                                    fontSize: 12.5,
+                                    height: 1.7,
+                                    color: PandaColors.grey500),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _adminPill(_decision ?? 'تنتظر قرارك',
+                            _decision == 'استرجع حق الزبون' ? 'ok' : 'warn'),
+                      ],
+                    ),
+                    const SizedBox(height: 11),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: HoldToConfirmButton(
+                            label: 'استرجع حق الزبون',
+                            icon: PhosphorIcons.arrowCounterClockwise(
+                                PhosphorIconsStyle.duotone),
+                            height: 46,
+                            backgroundColor: PandaColors.deep,
+                            fillColor: PandaColors.sky,
+                            onConfirmed: decided
+                                ? null
+                                : () => _decide(
+                                      'استرجع حق الزبون',
+                                      'استرجعت حق الزبون في طلب #P-0910 (معاينة) — المبلغ رجع لمحفظته والمنتج يرجع لمتجره.',
+                                    ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: HoldToConfirmButton(
+                            label: 'ارفض الشكوى',
+                            icon: PhosphorIcons.x(PhosphorIconsStyle.duotone),
+                            height: 46,
+                            backgroundColor: PandaColors.grey100,
+                            foregroundColor: PandaColors.ink,
+                            fillColor: PandaColors.softBlue,
+                            onConfirmed: decided
+                                ? null
+                                : () => _decide(
+                                      'قرارك: رفض / إبقاء',
+                                      'سجلنا قرارك على الشكوى (معاينة) — القرار يوصل للطرفين بكلام واضح.',
+                                    ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'كل اعتماد أو رفض أو إيقاف أو استرجاع يتأكد بالضغط المطوّل وينسجل في سجل تدقيق الإدارة بوقته وسببه الظاهر. إدارة الإنتاج على لوحة ويب منفصلة — هذي الشاشة في Flutter للمعاينة والفحص بس.',
+            style:
+                TextStyle(fontSize: 13, height: 1.75, color: Color(0xFF405767)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
+/// Suspend a store (preview performance cards): the three preview
+/// stores, hold 1.8s to suspend temporarily, state shown on the card.
 class SuspendStoreScreen extends StatefulWidget {
-  const SuspendStoreScreen({super.key});
+  const SuspendStoreScreen({super.key, this.initialStore});
+  final String? initialStore;
   @override
   State<SuspendStoreScreen> createState() => _SuspendStoreScreenState();
 }
 
 class _SuspendStoreScreenState extends State<SuspendStoreScreen> {
-  String _store = 'متجر التقنية';
-  String? _reason;
-  String _duration = 'إيقاف مؤقت — أسبوع';
+  static const _stores = <(String, String, String, String)>[
+    (
+      'متجر النور للإلكترونيات',
+      'موثّق منذ مارس 2025 · 1,284 طلب مكتمل · تقييم 4.8',
+      'تسليم في الوقت 96%',
+      'نشط'
+    ),
+    (
+      'دار الأناقة',
+      'موثّقة منذ يونيو 2025 · 860 طلب مكتمل · تقييم 4.7',
+      'تسليم في الوقت 91%',
+      'نشط'
+    ),
+    (
+      'بيت النور',
+      'متجر جديد موثّق · 64 طلب مكتمل · تقييم 4.6',
+      'تسليم في الوقت 78%',
+      'تحت المتابعة'
+    ),
+  ];
+  late String _store = widget.initialStore ?? _stores.first.$1;
   final _suspended = <String>{};
-  String? _error;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('إيقاف متجر')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('الإيقاف بسبب واضح يوصل للمتجر، وتقدر ترجّعه — '
-              'بيانات معاينة'),
-          const SizedBox(height: 14),
-          const Text('المتجر', style: TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          choiceChips(DemoData.stores.map((s) => s.name).toList(), _store,
+  Widget build(BuildContext context) {
+    final selected = _stores.firstWhere((s) => s.$1 == _store);
+    final suspended = _suspended.contains(_store);
+    return Scaffold(
+      backgroundColor: PandaColors.background,
+      appBar: AppBar(
+        backgroundColor: PandaColors.ink,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'إيقاف متجر',
+              style: TextStyle(
+                fontFamily: 'Thmanyah',
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+            Text(
+              'إيقاف مؤقت بالضغط المطوّل — بيانات معاينة',
+              style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.35,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+        children: [
+          const Text(
+            'أداء كل متجر',
+            style: TextStyle(
+              fontFamily: 'Thmanyah',
+              fontSize: 18,
+              height: 1.45,
+              fontWeight: FontWeight.w800,
+              color: PandaColors.ink,
+            ),
+          ),
+          const SizedBox(height: 12),
+          choiceChips(_stores.map((s) => s.$1).toList(), _store,
               (v) => setState(() => _store = v)),
           const SizedBox(height: 16),
-          const Text('السبب', style: TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          choiceChips(
-              ['شكاوى متكررة', 'منتجات مخالفة', 'تأخير تسليم متكرر', 'محاولة بيع برا المنصة'],
-              _reason,
-              (v) => setState(() {
-                    _reason = v;
-                    _error = null;
-                  })),
-          const SizedBox(height: 16),
-          const Text('المدة', style: TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          choiceChips(['إيقاف مؤقت — أسبوع', 'إيقاف مؤقت — شهر', 'إيقاف نهائي'],
-              _duration, (v) => setState(() => _duration = v)),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!, style: const TextStyle(color: PandaColors.badgeRed)),
-          ],
-          const SizedBox(height: 18),
-          if (_suspended.contains(_store)) ...[
-            Card(
-                child: ListTile(
-              leading: Icon(PhosphorIcons.pauseCircle(),
-                  color: PandaColors.badgeRed),
-              title: Text('$_store موقوف — $_duration'),
-              subtitle: Text('السبب: $_reason · بيانات معاينة'),
-            )),
-            const SizedBox(height: 12),
-            HoldToConfirmButton(
-              label: 'رجّع المتجر — اضغط مطولاً',
-              icon: PhosphorIcons.checkCircle(),
-              onConfirmed: () =>
-                  setState(() => _suspended.remove(_store)),
+          Opacity(
+            opacity: suspended ? 0.72 : 1,
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 5,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    selected.$1,
+                                    style: const TextStyle(
+                                      fontFamily: 'Thmanyah',
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: PandaColors.ink,
+                                    ),
+                                  ),
+                                  Icon(
+                                      PhosphorIcons.sealCheck(
+                                          PhosphorIconsStyle.fill),
+                                      size: 16,
+                                      color: PandaColors.success),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                selected.$2,
+                                style: const TextStyle(
+                                    fontSize: 12.5,
+                                    height: 1.7,
+                                    color: PandaColors.grey500),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _adminPill(
+                          suspended ? 'موقوف مؤقتاً' : selected.$4,
+                          suspended || selected.$4 == 'تحت المتابعة'
+                              ? 'warn'
+                              : 'ok',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 9),
+                    _adminPill(selected.$3,
+                        selected.$4 == 'تحت المتابعة' ? 'warn' : 'sky'),
+                    const SizedBox(height: 11),
+                    HoldToConfirmButton(
+                      label: 'إيقاف المتجر مؤقتاً',
+                      icon:
+                          PhosphorIcons.pauseCircle(PhosphorIconsStyle.duotone),
+                      height: 46,
+                      backgroundColor: const Color(0xFFFFE9E9),
+                      foregroundColor: PandaColors.badgeRed,
+                      fillColor: const Color(0xFFFFC9C9),
+                      onConfirmed: suspended
+                          ? null
+                          : () {
+                              setState(() => _suspended.add(_store));
+                              _adminToast(context,
+                                  'أوقفت $_store مؤقتاً (معاينة) — منتجاته ما تظهرش لين يتصلح وضعه.');
+                            },
+                    ),
+                    if (suspended) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        'أوقفت $_store مؤقتاً (معاينة) — منتجاته ما تظهرش لين يتصلح وضعه.',
+                        style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.7,
+                            color: PandaColors.grey700),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          ] else
-            HoldToConfirmButton(
-              label: 'أوقف المتجر — اضغط مطولاً',
-              icon: PhosphorIcons.pauseCircle(),
-              backgroundColor: PandaColors.badgeRed,
-              onConfirmed: () {
-                if (_reason == null) {
-                  setState(() => _error = 'اختر سبب الإيقاف أولاً');
-                  return;
-                }
-                setState(() => _suspended.add(_store));
-              },
-            ),
-        ]),
-      );
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'كل اعتماد أو رفض أو إيقاف أو استرجاع يتأكد بالضغط المطوّل وينسجل في سجل تدقيق الإدارة بوقته وسببه الظاهر. إدارة الإنتاج على لوحة ويب منفصلة — هذي الشاشة في Flutter للمعاينة والفحص بس.',
+            style:
+                TextStyle(fontSize: 13, height: 1.75, color: Color(0xFF405767)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Courier delivery-failure form: reason + photo + note, hold ->
@@ -1623,10 +2162,15 @@ Future<void> deliveryFailureSheet(BuildContext context,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            sheetTitle(sheet, 'تعذّر التسليم',
-                'اختر السبب، والطرد يرجع للمتجر نفسه'),
+            sheetTitle(
+                sheet, 'تعذّر التسليم', 'اختر السبب، والطرد يرجع للمتجر نفسه'),
             choiceChips(
-                ['الزبون ما ردش', 'العنوان غلط', 'الزبون رفض الاستلام', 'مكان مقفل'],
+                [
+                  'الزبون ما ردش',
+                  'العنوان غلط',
+                  'الزبون رفض الاستلام',
+                  'مكان مقفل'
+                ],
                 reason,
                 (v) => setSheet(() {
                       reason = v;

@@ -26,11 +26,31 @@ class _AppShellState extends State<AppShell> {
   int _tab = 0;
 
   static final _tabs = <(String, IconData, IconData)>[
-    ('الرئيسية', PhosphorIcons.house(), PhosphorIcons.house(PhosphorIconsStyle.fill)),
-    ('الفئات', PhosphorIcons.squaresFour(), PhosphorIcons.squaresFour(PhosphorIconsStyle.fill)),
-    ('الرسائل', PhosphorIcons.chatCircle(), PhosphorIcons.chatCircle(PhosphorIconsStyle.fill)),
-    ('العربة', PhosphorIcons.shoppingCart(), PhosphorIcons.shoppingCart(PhosphorIconsStyle.fill)),
-    ('حسابي', PhosphorIcons.user(), PhosphorIcons.user(PhosphorIconsStyle.fill)),
+    (
+      'الرئيسية',
+      PhosphorIcons.house(),
+      PhosphorIcons.house(PhosphorIconsStyle.fill)
+    ),
+    (
+      'الفئات',
+      PhosphorIcons.squaresFour(),
+      PhosphorIcons.squaresFour(PhosphorIconsStyle.fill)
+    ),
+    (
+      'الرسائل',
+      PhosphorIcons.chatCircle(),
+      PhosphorIcons.chatCircle(PhosphorIconsStyle.fill)
+    ),
+    (
+      'العربة',
+      PhosphorIcons.shoppingCart(),
+      PhosphorIcons.shoppingCart(PhosphorIconsStyle.fill)
+    ),
+    (
+      'حسابي',
+      PhosphorIcons.user(),
+      PhosphorIcons.user(PhosphorIconsStyle.fill)
+    ),
   ];
 
   @override
@@ -71,7 +91,6 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-
   // TEST BUILD ONLY: Hamza can enter every role to try all functions.
   // Remove before production; real roles come from account + RLS.
   Widget _testRoleSwitcher(BuildContext context) {
@@ -83,34 +102,45 @@ class _AppShellState extends State<AppShell> {
     ];
     return Container(
       color: PandaColors.ink,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('تبديل أدوار للتجربة',
-              style: TextStyle(color: PandaColors.sky, fontSize: 11, fontWeight: FontWeight.w800)),
-          const SizedBox(width: 8),
-          for (final (label, role) in roles)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: PandaColors.sky),
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    minimumSize: const Size(0, 32),
+          const Text('تبديل أدوار — معاينة وتجربة بس، مش صلاحيات حقيقية',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.5,
+                  height: 1.4,
+                  fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              for (final (label, role) in roles)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: PandaColors.sky),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        minimumSize: const Size(0, 40),
+                      ),
+                      onPressed: role == null
+                          ? () => setState(() => _tab = 0)
+                          : () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      RolesScreen(initialRole: role),
+                                ),
+                              ),
+                      child:
+                          Text(label, style: const TextStyle(fontSize: 13.5)),
+                    ),
                   ),
-                  onPressed: role == null
-                      ? () => setState(() => _tab = 0)
-                      : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => RolesScreen(initialRole: role),
-                            ),
-                          ),
-                  child: Text(label, style: const TextStyle(fontSize: 12)),
                 ),
-              ),
-            ),
+            ],
+          ),
         ],
       ),
     );
@@ -119,19 +149,19 @@ class _AppShellState extends State<AppShell> {
   Widget _glassCapsuleBar(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
         child: GlassSurface(
-          radius: PandaRadius.pill,
+          radius: 30,
           padding: const EdgeInsets.all(6),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final slot = constraints.maxWidth / _tabs.length;
               return SizedBox(
-                height: 58,
+                height: 52,
                 child: Stack(
                   children: [
                     AnimatedPositionedDirectional(
-                      duration: const Duration(milliseconds: 320),
+                      duration: const Duration(milliseconds: 420),
                       curve: Curves.easeOutCubic,
                       start: slot * _tab,
                       top: 0,
@@ -139,9 +169,8 @@ class _AppShellState extends State<AppShell> {
                       width: slot,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: PandaColors.ink,
-                          borderRadius:
-                              BorderRadius.circular(PandaRadius.pill),
+                          color: const Color(0xE60C0E12),
+                          borderRadius: BorderRadius.circular(24),
                         ),
                       ),
                     ),
@@ -152,8 +181,7 @@ class _AppShellState extends State<AppShell> {
                         return Expanded(
                           child: InkWell(
                             onTap: () => setState(() => _tab = i),
-                            borderRadius:
-                                BorderRadius.circular(PandaRadius.pill),
+                            borderRadius: BorderRadius.circular(24),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -163,10 +191,10 @@ class _AppShellState extends State<AppShell> {
                                   backgroundColor: PandaColors.badgeRed,
                                   child: Icon(
                                     active ? activeIcon : icon,
-                                    size: 24,
+                                    size: 23,
                                     color: active
-                                        ? PandaColors.sky
-                                        : PandaColors.mutedText,
+                                        ? Colors.white
+                                        : PandaColors.grey700,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -174,12 +202,10 @@ class _AppShellState extends State<AppShell> {
                                   label,
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: active
-                                        ? FontWeight.w800
-                                        : FontWeight.w500,
+                                    fontWeight: FontWeight.w700,
                                     color: active
                                         ? Colors.white
-                                        : PandaColors.mutedText,
+                                        : PandaColors.grey700,
                                   ),
                                 ),
                               ],

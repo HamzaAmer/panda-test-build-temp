@@ -1,5 +1,5 @@
 name: panda_platform
-description: "PANDA platform — Flutter UI (Android + iOS). UI only, demo data, backend wiring TODO for Codex."
+description: "ATLAS platform — Flutter UI (Android + iOS). UI only, demo data, backend wiring TODO for Codex."
 publish_to: "none"
 version: 0.1.0+3
 
@@ -13,7 +13,7 @@ dependencies:
   # Phosphor is the one approved icon family (DESIGN.md):
   # Regular = UI, Fill = active/selected, Duotone = category/feature tiles.
   phosphor_flutter: ^2.1.0
-  # Cairo (headings) + IBM Plex Sans Arabic (body).
+  # Thmanyah Sans Arabic everywhere (approved ATLAS identity).
   # TODO(codex): bundle the font files in assets/fonts for offline use and
   # drop google_fonts before release.
   flutter_map: ^7.0.2
@@ -28,20 +28,16 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/
   fonts:
-    - family: Cairo
+    - family: Thmanyah
       fonts:
-        - asset: assets/fonts/Cairo-Regular.ttf
-        - asset: assets/fonts/Cairo-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/Cairo-ExtraBold.ttf
-          weight: 800
-    - family: IBMPlexSansArabic
-      fonts:
-        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
-        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+        - asset: assets/fonts/Thmanyah-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Thmanyah-Medium.ttf
           weight: 500
-        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+        - asset: assets/fonts/Thmanyah-Bold.ttf
           weight: 700
+        - asset: assets/fonts/Thmanyah-Black.ttf
+          weight: 900

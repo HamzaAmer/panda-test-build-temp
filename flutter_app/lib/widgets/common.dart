@@ -14,19 +14,24 @@ class DemoRibbon extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
       color: PandaColors.ink,
       child: Text(
         DemoData.bannerLabel,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: PandaColors.sky, fontSize: 11),
+        style: const TextStyle(
+            color: Colors.white,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            height: 1.35),
       ),
     );
   }
 }
 
 class SectionHeader extends StatelessWidget {
-  const SectionHeader({super.key, required this.title, this.actionLabel, this.onAction});
+  const SectionHeader(
+      {super.key, required this.title, this.actionLabel, this.onAction});
 
   final String title;
   final String? actionLabel;
@@ -117,11 +122,12 @@ class _ProductCardState extends State<ProductCard> {
               children: [
                 Image.network(
                   p.imageUrl,
-                  height: 120,
+                  height: 118,
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (a, b, c) => Container(
-                    height: 120, color: p.tint,
+                    height: 118,
+                    color: p.tint,
                     child: Icon(p.icon, size: 56, color: PandaColors.deep),
                   ),
                 ),
@@ -135,29 +141,57 @@ class _ProductCardState extends State<ProductCard> {
                     ),
                   ),
                 if (p.sponsored)
-                  const PositionedDirectional(
-                    end: 8,
-                    top: 8,
-                    child: _Tag(label: 'إعلان', color: PandaColors.ink),
+                  PositionedDirectional(
+                    start: 8,
+                    bottom: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xB80C0E12),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: const Text('إعلان',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700)),
+                    ),
                   ),
                 PositionedDirectional(
-                  end: 4,
-                  bottom: 4,
-                  child: IconButton(
-                    tooltip: 'المفضلة',
-                    onPressed: () => setState(() => _fav = !_fav),
-                    icon: Icon(
-                      _fav
-                          ? PhosphorIcons.heart(PhosphorIconsStyle.fill)
-                          : PhosphorIcons.heart(),
-                      color: _fav ? PandaColors.badgeRed : PandaColors.mutedText,
+                  end: 6,
+                  top: 6,
+                  child: InkWell(
+                    onTap: () => setState(() => _fav = !_fav),
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: const BoxDecoration(
+                        color: Color(0xD9FFFFFF),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                              color: Color(0x140A6C8F),
+                              blurRadius: 14,
+                              offset: Offset(0, 4))
+                        ],
+                      ),
+                      child: Icon(
+                        _fav
+                            ? PhosphorIcons.heart(PhosphorIconsStyle.fill)
+                            : PhosphorIcons.heart(),
+                        size: 19,
+                        color:
+                            _fav ? PandaColors.badgeRed : PandaColors.grey700,
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
             Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.fromLTRB(11, 10, 11, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -165,7 +199,10 @@ class _ProductCardState extends State<ProductCard> {
                     p.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        height: 1.55),
                   ),
                   const SizedBox(height: 4),
                   Row(
@@ -174,32 +211,57 @@ class _ProductCardState extends State<ProductCard> {
                           style: priceStyle(size: 17)),
                       const SizedBox(width: 6),
                       Text(
-                        '${p.oldPrice.toStringAsFixed(0)}',
+                        '${p.oldPrice.toStringAsFixed(0)} د.ل',
                         style: const TextStyle(
-                          color: PandaColors.mutedText,
+                          color: PandaColors.grey500,
                           decoration: TextDecoration.lineThrough,
                           fontSize: 12,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 5, runSpacing: 5, children: [
+                    if (p.rating >= 4.8)
+                      _miniTag(
+                          'اختيار ATLAS', PandaColors.ink, PandaColors.sky),
+                    if (p.freeShipping)
+                      _miniTag('توصيل مجاني · تجربة', PandaColors.okBg,
+                          PandaColors.success),
+                  ]),
+                  const SizedBox(height: 7),
                   Row(
                     children: [
                       Icon(PhosphorIcons.star(PhosphorIconsStyle.fill),
-                          size: 14, color: PandaColors.amber),
-                      const SizedBox(width: 3),
-                      Text('${p.rating} · انباع ${p.sold}',
-                          style: const TextStyle(fontSize: 12)),
+                          size: 13, color: PandaColors.amber),
+                      const SizedBox(width: 4),
+                      Text('${p.rating}',
+                          style: const TextStyle(
+                              fontSize: 11.5, fontWeight: FontWeight.w800)),
+                      Text(' · انباع ${p.sold}',
+                          style: const TextStyle(
+                              fontSize: 11.5, color: PandaColors.grey500)),
                     ],
                   ),
-                  if (p.freeShipping)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Text('شحن مجاني',
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Flexible(
+                          child: Text(p.storeName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 11.5, color: PandaColors.grey500))),
+                      const Text(' · ',
                           style: TextStyle(
-                              fontSize: 12, color: PandaColors.success)),
-                    ),
+                              fontSize: 11.5, color: PandaColors.grey500)),
+                      Icon(PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
+                          size: 13, color: PandaColors.success),
+                      const Text(' موثّق',
+                          style: TextStyle(
+                              fontSize: 11.5, color: PandaColors.grey500)),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -210,6 +272,15 @@ class _ProductCardState extends State<ProductCard> {
   }
 }
 
+Widget _miniTag(String label, Color bg, Color fg) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
+      child: Text(label,
+          style: TextStyle(
+              fontSize: 10.5, fontWeight: FontWeight.w700, color: fg)),
+    );
+
 class _Tag extends StatelessWidget {
   const _Tag({required this.label, required this.color});
 
@@ -219,13 +290,16 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(PandaRadius.sm),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(label,
-          style: const TextStyle(color: Colors.white, fontSize: 11)),
+          style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800)),
     );
   }
 }
@@ -257,7 +331,7 @@ class VerifiedBadge extends StatelessWidget {
             const SizedBox(width: 4),
             Text('متجر موثّق',
                 style: TextStyle(
-                    fontSize: compact ? 11 : 13,
+                    fontSize: compact ? 12.5 : 14,
                     fontWeight: FontWeight.w700,
                     color: PandaColors.deep)),
           ],

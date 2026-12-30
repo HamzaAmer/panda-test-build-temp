@@ -1,4 +1,4 @@
-name: Build PANDA test IPA
+name: Build ATLAS test IPA + APK
 on:
   push:
     branches: [main]
@@ -13,59 +13,98 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download bundled fonts
-        working-directory: flutter_app
-        run: |
-          mkdir -p assets/fonts
-          cd assets/fonts
-          curl -fL -o Cairo-Regular.ttf https://fonts.gstatic.com/s/cairo/v31/SLXgc1nY6HkvangtZmpQdkhzfH5lkSs2SgRjCAGMQ1z0hOA-W1Q.ttf
-          curl -fL -o Cairo-Bold.ttf https://fonts.gstatic.com/s/cairo/v31/SLXgc1nY6HkvangtZmpQdkhzfH5lkSs2SgRjCAGMQ1z0hAc5W1Q.ttf
-          curl -fL -o Cairo-ExtraBold.ttf https://fonts.gstatic.com/s/cairo/v31/SLXgc1nY6HkvangtZmpQdkhzfH5lkSs2SgRjCAGMQ1z0hGA5W1Q.ttf
-          curl -fL -o IBMPlexSansArabic-Regular.ttf https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3CZRtWPQCuHme67tEYUIx3Kh0PHR9N6bs6.ttf
-          curl -fL -o IBMPlexSansArabic-Medium.ttf https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPO_9CT.ttf
-          curl -fL -o IBMPlexSansArabic-SemiBold.ttf https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPi-NCT.ttf
-          curl -fL -o IBMPlexSansArabic-Bold.ttf https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YOG-dCT.ttf
-          ls -lh
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.32.8'
           channel: stable
           cache: true
-      - name: Create iOS project if missing
+      - name: Create iOS project, ATLAS name + shopping-bag icon
         working-directory: flutter_app
         run: |
-          if [ ! -d ios ]; then flutter create . --platforms=ios --org com.panda --project-name panda_platform; fi
+          flutter create . --platforms=ios --org com.atlas --project-name panda_platform
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName ATLAS" ios/Runner/Info.plist || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string ATLAS" ios/Runner/Info.plist
+          for f in ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png; do
+            sz=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+            cp assets/images/atlas-app-icon-bag.png "$f"
+            sips -z "$sz" "$sz" "$f" >/dev/null
+          done
+          ls -lh assets/fonts/Thmanyah* assets/images/
           flutter pub get
-      - name: Analyze (non-blocking report)
+      - name: Analyze (report)
         working-directory: flutter_app
-        run: flutter analyze || true
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Build unsigned iOS release
         working-directory: flutter_app
         run: |
-          sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_REQUIRED = NO; DEVELOPMENT_TEAM = "PANDA12345";/' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_REQUIRED = NO; DEVELOPMENT_TEAM = "ATLAS12345";/' ios/Runner.xcodeproj/project.pbxproj
           flutter build ios --release --no-codesign --config-only || true
-          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="PANDA12345" build
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="ATLAS12345" build
           APP=build/DerivedData/Build/Products/Release-iphoneos/Runner.app
           test -d "$APP"
           rm -rf build/ios/iphoneos/Runner.app
           mkdir -p build/ios/iphoneos
           cp -RL "$APP" build/ios/iphoneos/
           du -sh build/ios/iphoneos/Runner.app
+          ls build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/assets/fonts/ build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/assets/images/
       - name: Package IPA
         run: |
           mkdir -p Payload
           cp -RL flutter_app/build/ios/iphoneos/Runner.app Payload/
-          zip -qry PANDA-test-unsigned.ipa Payload
-          ls -lh PANDA-test-unsigned.ipa
-          test $(stat -f%z PANDA-test-unsigned.ipa) -gt 1000000
+          zip -qry ATLAS-test-unsigned.ipa Payload
+          ls -lh ATLAS-test-unsigned.ipa
+          shasum -a 256 ATLAS-test-unsigned.ipa
+          test $(stat -f%z ATLAS-test-unsigned.ipa) -gt 1000000
       - uses: actions/upload-artifact@v4
         with:
-          name: PANDA-test-unsigned-ipa
-          path: PANDA-test-unsigned.ipa
+          name: ATLAS-test-unsigned-ipa
+          path: ATLAS-test-unsigned.ipa
           retention-days: 14
-      - name: Publish direct IPA release panda-test-2
+      - name: Publish direct IPA release atlas-test-1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete panda-test-2 --yes --cleanup-tag || true
-          gh release create panda-test-2 PANDA-test-unsigned.ipa --title "PANDA test 2" --notes "Unsigned test IPA. Role switcher for Hamza testing."
+          gh release delete atlas-test-1 --yes --cleanup-tag || true
+          gh release create atlas-test-1 ATLAS-test-unsigned.ipa --title "ATLAS test 1 — all pages approved" --notes "Unsigned ATLAS test IPA (needs re-signing/sideload). Thmanyah fonts + shopping-bag icon + category photos bundled. Demo data, role/workspace switcher for Hamza testing."
+  build-apk:
+    runs-on: ubuntu-latest
+    needs: build-ipa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.32.8'
+          channel: stable
+          cache: true
+      - name: Create Android project, ATLAS label + icon
+        working-directory: flutter_app
+        run: |
+          flutter create . --platforms=android --org com.atlas --project-name panda_platform
+          sed -i 's/android:label="[^"]*"/android:label="ATLAS"/' android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          from PIL import Image
+          import glob
+          src=Image.open('assets/images/atlas-app-icon-bag.png').convert('RGB')
+          for f in glob.glob('android/app/src/main/res/mipmap-*/ic_launcher.png'):
+              im=Image.open(f); src.resize(im.size).save(f); print(f, im.size)
+          PY
+          flutter pub get
+      - name: Build APK
+        working-directory: flutter_app
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk ../ATLAS-test.apk
+          ls -lh ../ATLAS-test.apk
+          sha256sum ../ATLAS-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATLAS-test-apk
+          path: ATLAS-test.apk
+          retention-days: 14
+      - name: Add APK to release atlas-test-1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload atlas-test-1 ATLAS-test.apk --clobber

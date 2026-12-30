@@ -70,13 +70,23 @@ class Store {
   final bool isNew;
 }
 
+class SubCategory {
+  const SubCategory(this.name, this.countLabel, this.icon);
+  final String name;
+  final String countLabel;
+  final IconData icon;
+}
+
 class Category {
   const Category({
     required this.name,
     required this.icon,
     required this.imageUrl,
-    required this.subcategories,
-    required this.productCount,
+    required this.tagline,
+    required this.countLabel,
+    required this.tint,
+    required this.picks,
+    required this.subs,
   });
 
   final String name;
@@ -85,110 +95,37 @@ class Category {
   /// Demo category photo for the VIP rail (بيانات معاينة).
   /// TODO(codex): real category image from backend/storage.
   final String imageUrl;
-  final List<String> subcategories;
-  final int productCount;
+  final String tagline;
+  final String countLabel;
+
+  /// Preview tint variant vt1..vt5 for the pane header orb.
+  final int tint;
+
+  /// Indices into DemoData.products for «مختارات من الفئة».
+  final List<int> picks;
+  final List<SubCategory> subs;
+
+  List<String> get subcategories => subs.map((s) => s.name).toList();
+  int get productCount =>
+      int.tryParse(countLabel.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 }
 
 abstract final class DemoData {
   static const bannerLabel = 'بيانات معاينة — مش منشورة';
 
   static final categories = <Category>[
-    Category(
-      name: 'هواتف',
-      icon: PhosphorIcons.deviceMobile(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['هواتف ذكية', 'شواحن', 'باور بانك', 'أغطية', 'ساعات ذكية'],
-      productCount: 1240,
-    ),
-    Category(
-      name: 'صوتيات',
-      icon: PhosphorIcons.headphones(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['سماعات', 'مكبرات صوت', 'ميكروفونات', 'سماعات لعب'],
-      productCount: 620,
-    ),
-    Category(
-      name: 'أزياء',
-      icon: PhosphorIcons.tShirt(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['رجالي', 'نسائي', 'أحذية', 'إكسسوارات'],
-      productCount: 980,
-    ),
-    Category(
-      name: 'حقائب',
-      icon: PhosphorIcons.bag(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['حقائب يد', 'حقائب ظهر', 'محافظ', 'حقائب سفر'],
-      productCount: 410,
-    ),
-    Category(
-      name: 'المنزل',
-      icon: PhosphorIcons.couch(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['أثاث', 'ديكور', 'تخزين', 'منسوجات'],
-      productCount: 760,
-    ),
-    Category(
-      name: 'عناية وجمال',
-      icon: PhosphorIcons.sparkle(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['عطور', 'عناية بالبشرة', 'شعر', 'مكياج'],
-      productCount: 540,
-    ),
-    Category(
-      name: 'ألعاب إلكترونية',
-      icon: PhosphorIcons.gameController(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['أجهزة', 'يد تحكم', 'سماعات لعب', 'إكسسوارات'],
-      productCount: 260,
-    ),
-    Category(
-      name: 'أطفال',
-      icon: PhosphorIcons.baby(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['ألعاب', 'ملابس', 'مستلزمات', 'تعليم'],
-      productCount: 390,
-    ),
-    Category(
-      name: 'ساعات',
-      icon: PhosphorIcons.watch(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['ساعات ذكية', 'ساعات يد', 'أساور', 'شواحن'],
-      productCount: 330,
-    ),
-    Category(
-      name: 'إضاءة وديكور',
-      icon: PhosphorIcons.lightbulb(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['مصابيح', 'إضاءة ذكية', 'لوحات', 'شموع'],
-      productCount: 290,
-    ),
-    Category(
-      name: 'مطبخ وقهوة',
-      icon: PhosphorIcons.coffee(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['ماكينات قهوة', 'أدوات مطبخ', 'أواني', 'تنظيم'],
-      productCount: 470,
-    ),
-    Category(
-      name: 'رياضة ودراجات',
-      icon: PhosphorIcons.bicycle(PhosphorIconsStyle.duotone),
-      imageUrl:
-          'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=240&q=80&auto=format&fit=crop',
-      subcategories: const ['دراجات', 'لياقة', 'تخييم', 'ملابس رياضية'],
-      productCount: 430,
-    ),
+    Category(name: 'هواتف', icon: PhosphorIcons.deviceMobile(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-phones.jpg', tagline: 'أحدث الهواتف وإكسسواراتها', countLabel: '3,240 منتج', tint: 1, picks: const [0, 1, 4, 5], subs: [SubCategory('هواتف ذكية', '1,120 منتج', PhosphorIcons.deviceMobile(PhosphorIconsStyle.duotone)), SubCategory('شواحن وباور بانك', '640 منتج', PhosphorIcons.batteryCharging(PhosphorIconsStyle.duotone)), SubCategory('سماعات', '520 منتج', PhosphorIcons.headphones(PhosphorIconsStyle.duotone)), SubCategory('ساعات ذكية', '310 منتج', PhosphorIcons.watch(PhosphorIconsStyle.duotone)), SubCategory('أغطية وحماية', '890 منتج', PhosphorIcons.shieldCheck(PhosphorIconsStyle.duotone)), SubCategory('كابلات وإكسسوارات', '760 منتج', PhosphorIcons.plug(PhosphorIconsStyle.duotone))]),
+    Category(name: 'صوتيات', icon: PhosphorIcons.headphones(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-audio.jpg', tagline: 'صوت نقي لكل لحظة', countLabel: '1,480 منتج', tint: 2, picks: const [0, 5, 1, 3], subs: [SubCategory('سماعات عزل ضوضاء', '420 منتج', PhosphorIcons.headphones(PhosphorIconsStyle.duotone)), SubCategory('مكبرات صوت', '260 منتج', PhosphorIcons.speakerHigh(PhosphorIconsStyle.duotone)), SubCategory('ميكروفونات', '140 منتج', PhosphorIcons.microphone(PhosphorIconsStyle.duotone)), SubCategory('أجهزة صوت', '180 منتج', PhosphorIcons.radio(PhosphorIconsStyle.duotone)), SubCategory('كابلات صوت', '320 منتج', PhosphorIcons.plug(PhosphorIconsStyle.duotone)), SubCategory('إكسسوارات موسيقى', '160 منتج', PhosphorIcons.musicNotes(PhosphorIconsStyle.duotone))]),
+    Category(name: 'ملابس', icon: PhosphorIcons.tShirt(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-clothes.jpg', tagline: 'جديد الموسم أول بأول', countLabel: '4,610 منتج', tint: 3, picks: const [3, 2, 4, 1], subs: [SubCategory('تيشيرتات وقمصان', '1,340 منتج', PhosphorIcons.tShirt(PhosphorIconsStyle.duotone)), SubCategory('فساتين', '720 منتج', PhosphorIcons.dress(PhosphorIconsStyle.duotone)), SubCategory('أحذية', '980 منتج', PhosphorIcons.sneaker(PhosphorIconsStyle.duotone)), SubCategory('هوديز وجاكيتات', '560 منتج', PhosphorIcons.hoodie(PhosphorIconsStyle.duotone)), SubCategory('ملابس رياضية', '610 منتج', PhosphorIcons.barbell(PhosphorIconsStyle.duotone)), SubCategory('نظارات وإكسسوارات', '400 منتج', PhosphorIcons.sunglasses(PhosphorIconsStyle.duotone))]),
+    Category(name: 'حقائب', icon: PhosphorIcons.handbag(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-bags.jpg', tagline: 'جلد طبيعي وصناعة يدوية', countLabel: '1,090 منتج', tint: 4, picks: const [2, 3, 4, 1], subs: [SubCategory('حقائب يد', '380 منتج', PhosphorIcons.handbag(PhosphorIconsStyle.duotone)), SubCategory('حقائب ظهر', '290 منتج', PhosphorIcons.backpack(PhosphorIconsStyle.duotone)), SubCategory('محافظ', '240 منتج', PhosphorIcons.wallet(PhosphorIconsStyle.duotone)), SubCategory('حقائب سفر', '180 منتج', PhosphorIcons.suitcase(PhosphorIconsStyle.duotone))]),
+    Category(name: 'البيت', icon: PhosphorIcons.house(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-home.jpg', tagline: 'بيت أريح وأجمل', countLabel: '2,870 منتج', tint: 5, picks: const [4, 1, 5, 2], subs: [SubCategory('أثاث', '840 منتج', PhosphorIcons.armchair(PhosphorIconsStyle.duotone)), SubCategory('إضاءة البيت', '460 منتج', PhosphorIcons.lamp(PhosphorIconsStyle.duotone)), SubCategory('غرف نوم', '520 منتج', PhosphorIcons.bed(PhosphorIconsStyle.duotone)), SubCategory('شاشات وترفيه', '310 منتج', PhosphorIcons.television(PhosphorIconsStyle.duotone)), SubCategory('ديكور ونباتات', '390 منتج', PhosphorIcons.plant(PhosphorIconsStyle.duotone)), SubCategory('تنظيف وعناية بالبيت', '350 منتج', PhosphorIcons.broom(PhosphorIconsStyle.duotone))]),
+    Category(name: 'عناية', icon: PhosphorIcons.sparkle(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-beauty.jpg', tagline: 'عناية وعطور مختارة', countLabel: '1,960 منتج', tint: 3, picks: const [4, 2, 3, 1], subs: [SubCategory('عطور', '480 منتج', PhosphorIcons.drop(PhosphorIconsStyle.duotone)), SubCategory('عناية بالبشرة', '620 منتج', PhosphorIcons.flower(PhosphorIconsStyle.duotone)), SubCategory('عناية بالشعر', '340 منتج', PhosphorIcons.scissors(PhosphorIconsStyle.duotone)), SubCategory('حماية من الشمس', '210 منتج', PhosphorIcons.sun(PhosphorIconsStyle.duotone)), SubCategory('مكياج', '310 منتج', PhosphorIcons.sparkle(PhosphorIconsStyle.duotone))]),
+    Category(name: 'ألعاب', icon: PhosphorIcons.gameController(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-games.jpg', tagline: 'للاعبين بكل المستويات', countLabel: '1,730 منتج', tint: 2, picks: const [5, 0, 1, 3], subs: [SubCategory('أجهزة وتحكم', '390 منتج', PhosphorIcons.gameController(PhosphorIconsStyle.duotone)), SubCategory('لوحات مفاتيح', '280 منتج', PhosphorIcons.keyboard(PhosphorIconsStyle.duotone)), SubCategory('فأرات ألعاب', '240 منتج', PhosphorIcons.mouse(PhosphorIconsStyle.duotone)), SubCategory('شاشات ألعاب', '190 منتج', PhosphorIcons.monitor(PhosphorIconsStyle.duotone)), SubCategory('ألعاب عائلية', '330 منتج', PhosphorIcons.puzzlePiece(PhosphorIconsStyle.duotone)), SubCategory('بطولات وجوائز', '300 منتج', PhosphorIcons.trophy(PhosphorIconsStyle.duotone))]),
+    Category(name: 'أطفال', icon: PhosphorIcons.baby(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-kids.jpg', tagline: 'كل ما يحتاجه صغيرك', countLabel: '1,540 منتج', tint: 4, picks: const [3, 1, 5, 2], subs: [SubCategory('رضّع', '460 منتج', PhosphorIcons.baby(PhosphorIconsStyle.duotone)), SubCategory('ملابس أطفال', '520 منتج', PhosphorIcons.tShirt(PhosphorIconsStyle.duotone)), SubCategory('أحذية أطفال', '280 منتج', PhosphorIcons.sneaker(PhosphorIconsStyle.duotone)), SubCategory('كتب وقصص', '160 منتج', PhosphorIcons.bookOpen(PhosphorIconsStyle.duotone)), SubCategory('ألعاب تعليمية', '120 منتج', PhosphorIcons.smiley(PhosphorIconsStyle.duotone))]),
+    Category(name: 'ساعات', icon: PhosphorIcons.watch(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-watches.jpg', tagline: 'وقتك بأناقة', countLabel: '860 منتج', tint: 1, picks: const [1, 0, 3, 5], subs: [SubCategory('ساعات ذكية', '340 منتج', PhosphorIcons.watch(PhosphorIconsStyle.duotone)), SubCategory('ساعات كلاسيكية', '290 منتج', PhosphorIcons.clock(PhosphorIconsStyle.duotone)), SubCategory('ساعات رياضية', '140 منتج', PhosphorIcons.timer(PhosphorIconsStyle.duotone)), SubCategory('إكسسوارات ساعات', '90 منتج', PhosphorIcons.hourglass(PhosphorIconsStyle.duotone))]),
+    Category(name: 'إضاءة', icon: PhosphorIcons.lamp(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-lighting.jpg', tagline: 'نور يغيّر المكان', countLabel: '940 منتج', tint: 4, picks: const [4, 1, 5, 3], subs: [SubCategory('مصابيح مكتب', '260 منتج', PhosphorIcons.lamp(PhosphorIconsStyle.duotone)), SubCategory('إضاءة ذكية', '310 منتج', PhosphorIcons.lightbulb(PhosphorIconsStyle.duotone)), SubCategory('إضاءة ليلية', '150 منتج', PhosphorIcons.moon(PhosphorIconsStyle.duotone)), SubCategory('كشافات', '220 منتج', PhosphorIcons.flashlight(PhosphorIconsStyle.duotone))]),
+    Category(name: 'مطبخ', icon: PhosphorIcons.coffee(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-kitchen.jpg', tagline: 'مطبخ يلهمك كل يوم', countLabel: '2,210 منتج', tint: 5, picks: const [5, 1, 4, 0], subs: [SubCategory('قهوة وإسبريسو', '420 منتج', PhosphorIcons.coffee(PhosphorIconsStyle.duotone)), SubCategory('أواني طهي', '680 منتج', PhosphorIcons.cookingPot(PhosphorIconsStyle.duotone)), SubCategory('أدوات مائدة', '540 منتج', PhosphorIcons.forkKnife(PhosphorIconsStyle.duotone)), SubCategory('تقديم وضيافة', '330 منتج', PhosphorIcons.bowlFood(PhosphorIconsStyle.duotone)), SubCategory('سكاكين وتقطيع', '240 منتج', PhosphorIcons.knife(PhosphorIconsStyle.duotone))]),
+    Category(name: 'رياضة', icon: PhosphorIcons.bicycle(PhosphorIconsStyle.duotone), imageUrl: 'assets/images/cat-sport.jpg', tagline: 'حركة ونشاط كل يوم', countLabel: '1,680 منتج', tint: 1, picks: const [3, 2, 0, 1], subs: [SubCategory('دراجات', '310 منتج', PhosphorIcons.bicycle(PhosphorIconsStyle.duotone)), SubCategory('لياقة وأوزان', '520 منتج', PhosphorIcons.barbell(PhosphorIconsStyle.duotone)), SubCategory('كرة قدم', '280 منتج', PhosphorIcons.soccerBall(PhosphorIconsStyle.duotone)), SubCategory('تخييم ورحلات', '340 منتج', PhosphorIcons.tent(PhosphorIconsStyle.duotone)), SubCategory('حقائب رياضية', '230 منتج', PhosphorIcons.backpack(PhosphorIconsStyle.duotone))]),
   ];
 
   static final products = <Product>[

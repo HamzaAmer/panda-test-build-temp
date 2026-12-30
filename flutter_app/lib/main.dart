@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'app_shell.dart';
+import 'screens/auth_flow.dart';
 import 'screens/splash_ad.dart';
 import 'theme/panda_theme.dart';
 
-/// PANDA platform — Flutter UI (Android + iOS), one codebase.
+/// ATLAS platform — Flutter UI (Android + iOS), one codebase.
 /// UI ONLY: demo data, no backend, no real payment.
 /// Codex wires Supabase/backend per README.md "Backend wiring map".
 void main() {
@@ -19,12 +20,12 @@ class PandaApp extends StatefulWidget {
 }
 
 class _PandaAppState extends State<PandaApp> {
-  bool _introDone = false;
+  int _stage = 0; // 0 splash, 1 auth choice, 2 app
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'PANDA',
+      title: 'ATLAS',
       debugShowCheckedModeBanner: false,
       theme: pandaTheme(),
       // Arabic RTL everywhere; light Libyan dialect for customer copy.
@@ -32,9 +33,11 @@ class _PandaAppState extends State<PandaApp> {
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: _introDone
-          ? const AppShell()
-          : SplashAd(onDone: () => setState(() => _introDone = true)),
+      home: switch (_stage) {
+        0 => SplashAd(onDone: () => setState(() => _stage = 1)),
+        1 => AuthChoiceScreen(onDone: () => setState(() => _stage = 2)),
+        _ => const AppShell(),
+      },
     );
   }
 }

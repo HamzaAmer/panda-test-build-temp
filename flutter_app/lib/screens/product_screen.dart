@@ -1,17 +1,24 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../data/demo_data.dart';
 import '../theme/panda_theme.dart';
-import '../widgets/common.dart';
 import '../widgets/motion.dart';
-import 'gaps.dart';
-import 'store_screen.dart';
+import 'cart_screen.dart';
+import 'messages_screen.dart';
+import 'search_screen.dart';
 
-/// Product details: customization, quantity price tiers (Alibaba pattern),
-/// instant total, similar products («ابحث عن المشابه»), store entry.
+/// Product details — element-for-element match with the approved ATLAS
+/// preview (`#v-product`): back header, big thumb with discount/heart/
+/// «ابحث عن المشابه», name, verified store line, rating/sold/tags,
+/// description, quantity price tiers, store coupon row, colour and
+/// wrapping chips, engraving field, quantity + total, add-to-cart,
+/// ask-the-store, compare-across-stores row, price-watch row and the
+/// order-protection box. Normal actions are one tap (Hamza, 2026-12-30).
 /// TODO(codex): pricing_rules / quantity_price_tiers computed server-side;
-/// the client only displays the returned snapshot.
+/// the client only displays the returned snapshot. Demo data labelled.
 class ProductScreen extends StatefulWidget {
   const ProductScreen({super.key, required this.product});
 
@@ -22,28 +29,38 @@ class ProductScreen extends StatefulWidget {
 }
 
 class _ProductScreenState extends State<ProductScreen> {
-  String _color = 'أسود';
+  int _colorIdx = 0;
+  int _wrapIdx = 0;
+  static const _colorAdds = [0, 0, 15];
+  static const _wrapAdds = [0, 10];
+  int get _colorAdd => _colorAdds[_colorIdx];
+  int get _wrapAdd => _wrapAdds[_wrapIdx];
   int _quantity = 1;
-  bool _giftWrap = false;
-  bool _priceAlert = false;
-  bool _couponClaimed = false;
+  bool _wish = false;
+  bool _priceWatch = false;
+  final _engrave = TextEditingController();
 
-  static const _tiers = <(int, double)>[
-    (1, 1.0),
-    (10, 0.92),
-    (50, 0.85),
-    (100, 0.78),
-  ];
+  // Preview tiers: 349 (1–2) / 319 (3–9) / 289 (10+, wholesale), scaled
+  // to the product's demo price so every product keeps the same pattern.
+  int get _tier1 => widget.product.price.round();
+  int get _tier2 => (widget.product.price * 319 / 349).round();
+  int get _tier3 => (widget.product.price * 289 / 349).round();
+  int get _unit => _quantity >= 10 ? _tier3 : _quantity >= 3 ? _tier2 : _tier1;
+  int get _total => (_unit + _colorAdd + _wrapAdd) * _quantity;
 
-  double get _unitPrice {
-    var factor = 1.0;
-    for (final (minQty, f) in _tiers) {
-      if (_quantity >= minQty) factor = f;
-    }
-    return widget.product.price * factor;
+  @override
+  void dispose() {
+    _engrave.dispose();
+    super.dispose();
   }
 
-  double get _total => _unitPrice * _quantity + (_giftWrap ? 10 : 0);
+  void _toast(String msg) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+      );
+
+  void _openSimilar() => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const SimilarScreen()),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -52,261 +69,751 @@ class _ProductScreenState extends State<ProductScreen> {
       (s) => s.name == p.storeName,
       orElse: () => DemoData.stores.first,
     );
+    var i = 0;
+    Widget step(Widget child) => StaggeredEntrance(index: i++, child: child);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('تفاصيل المنتج'),
-        actions: [
-          IconButton(
-            tooltip: 'ابحث عن المشابه',
-            // TODO(codex): similar products from the same image index.
-            onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                    builder: (_) => ProductListScreen(
-                        title: 'ابحث عن المشابه',
-                        note: 'الأقرب شكلاً لـ«${p.name}» — بيانات معاينة',
-                        products: DemoData.products
-                            .where((o) => o.id != p.id)
-                            .toList()))),
-            icon: Icon(PhosphorIcons.images()),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          Container(
-            height: 280,
-            color: p.tint,
-            child: Image.network(p.imageUrl, fit: BoxFit.cover, width: double.infinity, errorBuilder: (a, b, c) => Icon(p.icon, size: 130, color: PandaColors.deep)),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: PandaColors.background,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 122),
+          children: [
+            // vhead: back circle + «تفاصيل المنتج»
+            step(Row(
               children: [
-                if (p.sponsored)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: Chip(label: Text('إعلان')),
-                  ),
-                Text(p.name, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Icon(PhosphorIcons.star(PhosphorIconsStyle.fill),
-                        size: 17, color: PandaColors.amber),
-                    const SizedBox(width: 4),
-                    Text('${p.rating} · انباع ${p.sold}'),
-                    const SizedBox(width: 12),
-                    if (p.freeShipping)
-                      const Text('شحن مجاني',
-                          style: TextStyle(color: PandaColors.success)),
-                  ],
+                _CircleButton(
+                  icon: PhosphorIcons.arrowRight(),
+                  tooltip: 'رجوع',
+                  onTap: () => Navigator.of(context).maybePop(),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Text('${_unitPrice.toStringAsFixed(0)} د.ل',
-                        style: priceStyle(size: 28)),
-                    const SizedBox(width: 8),
-                    Text('${p.oldPrice.toStringAsFixed(0)} د.ل',
-                        style: const TextStyle(
-                          color: PandaColors.mutedText,
-                          decoration: TextDecoration.lineThrough,
-                        )),
-                    const SizedBox(width: 8),
-                    Text('-${p.discountPercent}%',
-                        style: const TextStyle(
-                            color: PandaColors.badgeRed,
-                            fontWeight: FontWeight.w800)),
-                  ],
+                const SizedBox(width: 10),
+                const Text('تفاصيل المنتج',
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+              ],
+            )),
+            const SizedBox(height: 12),
+            // bigthumb 238, radius 22, soft gradient, duotone icon 112
+            step(Container(
+              height: 238,
+              margin: const EdgeInsets.only(bottom: 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [PandaColors.softBlue, Colors.white],
                 ),
-                const SizedBox(height: 18),
-                const Text('اللون',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: ['أسود', 'أبيض', 'أزرق']
-                      .map(
-                        (c) => ChoiceChip(
-                          label: Text(c),
-                          selected: _color == c,
-                          onSelected: (_) => setState(() => _color = c),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 18),
-                const Text('أسعار الكمية',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
-                Card(
-                  child: Column(
-                    children: _tiers.map((tier) {
-                      final (minQty, factor) = tier;
-                      final active = _quantity >= minQty &&
-                          (_tiers.last == tier ||
-                              _quantity <
-                                  _tiers[_tiers.indexOf(tier) + 1].$1);
-                      return ListTile(
-                        dense: true,
-                        leading: Icon(
-                          active
-                              ? PhosphorIcons.checkCircle(
-                                  PhosphorIconsStyle.fill)
-                              : PhosphorIcons.circle(),
-                          color: PandaColors.deep,
-                        ),
-                        title: Text('$minQty+ قطعة'),
-                        trailing: Text(
-                          '${(p.price * factor).toStringAsFixed(0)} د.ل / قطعة',
-                          style: priceStyle(size: 14),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    const Text('الكمية',
-                        style: TextStyle(fontWeight: FontWeight.w800)),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: 'نقص',
-                      onPressed: _quantity > 1
-                          ? () => setState(() => _quantity--)
-                          : null,
-                      icon: Icon(PhosphorIcons.minus()),
+                boxShadow: _sh1,
+              ),
+              child: Stack(
+                children: [
+                  Center(
+                    child: Image.network(
+                      p.imageUrl,
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: 238,
+                      errorBuilder: (a, b, c) =>
+                          Icon(p.icon, size: 112, color: PandaColors.deep),
                     ),
-                    Text('$_quantity', style: priceStyle(size: 18)),
-                    IconButton(
-                      tooltip: 'زيد',
-                      onPressed: () => setState(() => _quantity++),
-                      icon: Icon(PhosphorIcons.plus()),
-                    ),
-                  ],
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('تغليف هدية (+10 د.ل)'),
-                  value: _giftWrap,
-                  onChanged: (v) => setState(() => _giftWrap = v),
-                ),
-                const Divider(),
-                Row(
-                  children: [
-                    const Text('المجموع',
-                        style: TextStyle(fontWeight: FontWeight.w800)),
-                    const Spacer(),
-                    Text('${_total.toStringAsFixed(0)} د.ل',
-                        style: priceStyle(size: 22)),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'السعر النهائي يتأكد عند الدفع داخل التطبيق. '
-                  'كل طلبية يجهزها المتجر ويغلفها عنده والمندوب يستلمها منه مباشرة، وعندك حق '
-                  'الشكوى والاسترجاع لو صارت مشكلة.',
-                  style: TextStyle(fontSize: 13, color: PandaColors.mutedText),
-                ),
-                const SizedBox(height: 18),
-                Card(
-                  child: ListTile(
-                    leading: Icon(
-                        PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
-                        size: 32,
-                        color: PandaColors.deep),
-                    title: Text(store.name),
-                    subtitle: Text(store.isNew
-                        ? 'متجر جديد'
-                        : 'تقييم ${store.rating} · ${store.responseLabel}'),
-                    trailing: const VerifiedBadge(compact: true),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => StoreScreen(store: store),
+                  ),
+                  if (p.discountPercent > 0)
+                    PositionedDirectional(
+                      top: 8,
+                      start: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: PandaColors.badgeRed,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text('-${p.discountPercent}%',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800)),
                       ),
                     ),
+                  PositionedDirectional(
+                    top: 6,
+                    end: 6,
+                    child: _GlassCircle(
+                      icon: _wish
+                          ? PhosphorIcons.heart(PhosphorIconsStyle.fill)
+                          : PhosphorIcons.heart(),
+                      color: _wish ? PandaColors.badgeRed : PandaColors.grey700,
+                      tooltip: 'المفضلة',
+                      onTap: () => setState(() => _wish = !_wish),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  FilterChip(
-                    avatar: Icon(PhosphorIcons.bell(), size: 16),
-                    label: Text(_priceAlert
-                        ? 'تنبيه انخفاض السعر مفعّل'
-                        : 'نبّهني لو انخفض السعر'),
-                    selected: _priceAlert,
-                    onSelected: (v) => setState(() => _priceAlert = v),
+                  PositionedDirectional(
+                    bottom: 12,
+                    end: 12,
+                    child: _GlassPill(
+                      icon: PhosphorIcons.scan(),
+                      label: 'ابحث عن المشابه',
+                      onTap: _openSimilar,
+                    ),
                   ),
-                  FilterChip(
-                    avatar: Icon(PhosphorIcons.ticket(), size: 16),
-                    label: Text(_couponClaimed
-                        ? 'كوبون المتجر مفعّل في العربة'
-                        : 'كوبون متجر: PANDA10'),
-                    selected: _couponClaimed,
-                    onSelected: (v) =>
-                        setState(() => _couponClaimed = v),
+                ],
+              ),
+            )),
+            step(Text(p.name,
+                style: const TextStyle(
+                    fontSize: 20, fontWeight: FontWeight.w900, height: 1.5))),
+            step(Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Text.rich(
+                TextSpan(children: [
+                  const TextSpan(text: 'من '),
+                  TextSpan(
+                      text: store.name,
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  TextSpan(
+                      text:
+                          ' · موثّق · تقييم ${store.rating} (${store.ratingCount})'),
+                ]),
+                style: const TextStyle(
+                    fontSize: 12.5, color: PandaColors.grey500, height: 1.75),
+              ),
+            )),
+            step(Padding(
+              padding: const EdgeInsets.only(top: 9),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Icon(PhosphorIcons.star(PhosphorIconsStyle.fill),
+                      size: 13, color: PandaColors.amber),
+                  Text('${p.rating}',
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w800)),
+                  Text('(${store.ratingCount} تقييم) · انباع ${p.sold}+',
+                      style: const TextStyle(
+                          fontSize: 13, color: PandaColors.grey500)),
+                  const SizedBox(width: 4),
+                  const _Tag('اختيار ATLAS',
+                      bg: PandaColors.ink, fg: PandaColors.sky),
+                  if (p.freeShipping)
+                    const _Tag('توصيل مجاني · تجربة',
+                        bg: PandaColors.okBg, fg: PandaColors.success),
+                ],
+              ),
+            )),
+            step(const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text.rich(
+                const TextSpan(children: [
+                  TextSpan(
+                      text:
+                          'بطارية تدوم 40 ساعة، بلوتوث 5.3، ومقاومة لرذاذ الماء. '
+                          'اختر اللون والتغليف والسعر يتحدث فوراً. '),
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: _Pill('معاينة'),
                   ),
                 ]),
-                const SizedBox(height: 18),
-                Row(
+                style: const TextStyle(
+                    fontSize: 14, height: 1.85, color: PandaColors.grey700),
+              ),
+            )),
+            step(const _OptLabel('أسعار الكمية — كل ما زادت نقص السعر')),
+            step(Row(
+              children: [
+                _Tier(price: _tier1, label: 'قطعة – قطعتان'),
+                const SizedBox(width: 8),
+                _Tier(price: _tier2, label: '3 – 9 قطع'),
+                const SizedBox(width: 8),
+                _Tier(price: _tier3, label: '10 قطع فأكثر · جملة'),
+              ],
+            )),
+            step(const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: Text(
+                'شرائح معاينة للعرض، والسعر النهائي يأكده المتجر في عرض رسمي قبل الدفع.',
+                style: TextStyle(
+                    fontSize: 12.5, color: PandaColors.grey500, height: 1.75),
+              ),
+            )),
+            const SizedBox(height: 14),
+            step(_RowCard(
+              icon: PhosphorIcons.ticket(PhosphorIconsStyle.duotone),
+              title: 'كوبون المتجر',
+              trial: true,
+              subtitle: 'قيمة تجريبية ومش ثابتة قبل قرار الإدارة',
+              pill: 'اجمعه',
+              onTap: () => _toast(
+                  'تمام، انضاف كوبون المتجر التجريبي لحسابك (معاينة) — قيمته تجريبية ومش ثابتة قبل قرار الإدارة.'),
+            )),
+            step(const _OptLabel('اللون')),
+            step(_Chips(
+              options: const [('أسود', 0), ('أبيض', 0), ('أزرق سماوي +15', 15)],
+              selectedIndex: _colorIdx,
+              onPick: (idx) => setState(() => _colorIdx = idx),
+            )),
+            step(const _OptLabel('التغليف')),
+            step(_Chips(
+              options: const [('عادي', 0), ('هدية مع بطاقة +10', 10)],
+              selectedIndex: _wrapIdx,
+              onPick: (idx) => setState(() => _wrapIdx = idx),
+            )),
+            const SizedBox(height: 16),
+            step(Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 7),
+                  child: Text('نقش اسم على العلبة (اختياري)',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: PandaColors.grey700)),
+                ),
+                TextField(
+                  controller: _engrave,
+                  decoration: InputDecoration(
+                    hintText: 'مثال: هدية لحمزة',
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 13),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide:
+                          const BorderSide(color: PandaColors.border, width: 1.5),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide:
+                          const BorderSide(color: PandaColors.border, width: 1.5),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide:
+                          const BorderSide(color: PandaColors.deep, width: 2),
+                    ),
+                  ),
+                ),
+              ],
+            )),
+            const SizedBox(height: 18),
+            step(Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: PandaColors.border, width: 1.5),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _QtyButton(
+                        icon: PhosphorIcons.minus(),
+                        tooltip: 'نقص الكمية',
+                        onTap: () => setState(
+                            () => _quantity = (_quantity - 1).clamp(1, 99)),
+                      ),
+                      SizedBox(
+                        width: 30,
+                        child: Text('$_quantity',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w800)),
+                      ),
+                      _QtyButton(
+                        icon: PhosphorIcons.plus(),
+                        tooltip: 'زيد الكمية',
+                        onTap: () => setState(
+                            () => _quantity = (_quantity + 1).clamp(1, 99)),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        // TODO(codex): add to grouped cart (per-store orders).
-                        onPressed: () => addToCartSheet(context, p,
-                            quantity: _quantity,
-                            color: _color,
-                            total: _total),
-                        icon: Icon(PhosphorIcons.shoppingCart()),
-                        label: const Text('ضيف للعربة'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: HoldToConfirmButton(
-                        label: 'اشري توا — اضغط مطولاً',
-                        icon: PhosphorIcons.lightning(
-                            PhosphorIconsStyle.fill),
-                        // TODO(codex): checkout — no real payment until the
-                        // provider is decided in writing + legal review.
-                        onConfirmed: () => buyNowSheet(context, p,
-                            quantity: _quantity, total: _total),
-                      ),
-                    ),
+                    const Text('المجموع',
+                        style: TextStyle(
+                            fontSize: 11.5, color: PandaColors.grey500)),
+                    Text('$_total د.ل',
+                        style: const TextStyle(
+                            fontSize: 21, fontWeight: FontWeight.w900)),
                   ],
                 ),
               ],
-            ),
-          ),
-          const SectionHeader(title: 'منتجات مشابهة'),
-          SizedBox(
-            height: 250,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: DemoData.products.length,
-              separatorBuilder: (a, b) => const SizedBox(width: 12),
-              itemBuilder: (context, i) {
-                final other = DemoData.products[i];
-                return SizedBox(
-                  width: 160,
-                  child: ProductCard(
-                    product: other,
-                    onTap: () => Navigator.of(context).pushReplacement(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ProductScreen(product: other),
-                      ),
+            )),
+            const SizedBox(height: 16),
+            step(_Btn(
+              icon: PhosphorIcons.shoppingCart(),
+              label: 'زيد للعربة',
+              filled: true,
+              onTap: () {
+                _toast('انضافت للعربة (معاينة) — أكمل تسوقك أو ادفع من العربة.');
+                Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const CartScreen()));
+              },
+            )),
+            const SizedBox(height: 9),
+            step(_Btn(
+              icon: PhosphorIcons.chatCircle(),
+              label: 'اسأل فريق المتجر أو فاوض على السعر',
+              filled: false,
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => ChatScreen(store: store.name))),
+            )),
+            const SizedBox(height: 11),
+            step(_RowCard(
+              icon: PhosphorIcons.scan(PhosphorIconsStyle.duotone),
+              title: 'نفس المنتج عند متاجر ثانية',
+              subtitle: '4 متاجر موثقة · يبدأ من 329 د.ل · قارن السعر والتوصيل',
+              pill: 'قارن',
+              onTap: _openSimilar,
+            )),
+            step(_RowCard(
+              icon: PhosphorIcons.bell(PhosphorIconsStyle.duotone),
+              title: _priceWatch ? 'تنبيه انخفاض السعر مفعّل' : 'نبّهني لو نقص السعر',
+              subtitle: _priceWatch
+                  ? 'بنبعثولك تنبيه أول ما ينقص عن $_tier1 د.ل — اضغط للإلغاء'
+                  : 'نبعثولك تنبيه أول ما ينقص عن $_tier1 د.ل',
+              pill: _priceWatch ? 'مفعّل' : 'فعّل التنبيه',
+              pillOk: _priceWatch,
+              onTap: () {
+                setState(() => _priceWatch = !_priceWatch);
+                _toast(_priceWatch
+                    ? 'تمام، بننبهك أول ما ينقص سعر السماعات (معاينة).'
+                    : 'انلغى تنبيه انخفاض السعر (معاينة).');
+              },
+            )),
+            step(Container(
+              margin: const EdgeInsets.only(top: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(
+                color: PandaColors.softBlue,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(PhosphorIcons.shieldCheck(PhosphorIconsStyle.duotone),
+                      size: 24, color: PandaColors.deep),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(children: [
+                        const TextSpan(
+                            text: 'حماية طلب: ',
+                            style: TextStyle(fontWeight: FontWeight.w800)),
+                        const TextSpan(
+                            text:
+                                'لو وصلك غير اللي طلبته، تقدر تفتح شكوى وتسترجع حقك. '
+                                'الكلام والدفع داخل التطبيق بس. '),
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: GestureDetector(
+                            onTap: () => _toast(
+                                'حماية طلب ATLAS: حقك محفوظ داخل التطبيق (معاينة).'),
+                            child: const Text('اعرف حمايتك بالتفصيل',
+                                style: TextStyle(
+                                    color: PandaColors.deep,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12.5)),
+                          ),
+                        ),
+                      ]),
+                      style: const TextStyle(
+                          fontSize: 12.5,
+                          height: 1.75,
+                          color: PandaColors.grey700),
                     ),
                   ),
-                );
-              },
-            ),
-          ),
-        ],
+                ],
+              ),
+            )),
+          ],
+        ),
       ),
     );
   }
+}
+
+const _sh1 = [
+  BoxShadow(color: Color(0x0D0C0E12), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(color: Color(0x0F0A6C8F), blurRadius: 14, offset: Offset(0, 4)),
+];
+
+class _CircleButton extends StatelessWidget {
+  const _CircleButton(
+      {required this.icon, required this.tooltip, required this.onTap});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          elevation: 0,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                  shape: BoxShape.circle, boxShadow: _sh1),
+              child: Icon(icon, size: 20),
+            ),
+          ),
+        ),
+      );
+}
+
+class _GlassCircle extends StatelessWidget {
+  const _GlassCircle(
+      {required this.icon,
+      required this.color,
+      required this.tooltip,
+      required this.onTap});
+  final IconData icon;
+  final Color color;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: ClipOval(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+            child: Material(
+              color: Colors.white.withValues(alpha: .85),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: SizedBox(
+                    width: 38, height: 38, child: Icon(icon, size: 19, color: color)),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _GlassPill extends StatelessWidget {
+  const _GlassPill(
+      {required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          child: Material(
+            color: Colors.white.withValues(alpha: .62),
+            child: InkWell(
+              onTap: onTap,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 40),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 17, color: PandaColors.deep),
+                    const SizedBox(width: 7),
+                    Text(label,
+                        style: const TextStyle(
+                            fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.label, {required this.bg, required this.fg});
+  final String label;
+  final Color bg;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 10.5, fontWeight: FontWeight.w700, color: fg)),
+      );
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill(this.label, {this.ok = false});
+  final String label;
+  final bool ok;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+        decoration: BoxDecoration(
+          color: ok ? PandaColors.okBg : PandaColors.softBlue,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: ok ? PandaColors.success : PandaColors.deep)),
+      );
+}
+
+class _OptLabel extends StatelessWidget {
+  const _OptLabel(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 9),
+        child: Text(label,
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+      );
+}
+
+class _Tier extends StatelessWidget {
+  const _Tier({required this.price, required this.label});
+  final int price;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
+          decoration: BoxDecoration(
+            color: PandaColors.softBlue,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Column(
+            children: [
+              Text('$price د.ل',
+                  style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w900,
+                      color: PandaColors.deep)),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 11, color: PandaColors.grey700)),
+            ],
+          ),
+        ),
+      );
+}
+
+class _RowCard extends StatelessWidget {
+  const _RowCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.pill,
+    required this.onTap,
+    this.trial = false,
+    this.pillOk = false,
+  });
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String pill;
+  final VoidCallback onTap;
+  final bool trial;
+  final bool pillOk;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 9),
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: _sh1,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: PandaColors.softBlue,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(icon, size: 22, color: PandaColors.deep),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: title),
+                            if (trial)
+                              const TextSpan(
+                                  text: ' تجربة',
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      color: PandaColors.warn,
+                                      fontWeight: FontWeight.w700)),
+                          ]),
+                          style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              height: 1.45),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(subtitle,
+                              style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: PandaColors.grey500,
+                                  height: 1.6)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _Pill(pill, ok: pillOk),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _Chips extends StatelessWidget {
+  const _Chips(
+      {required this.options, required this.selectedIndex, required this.onPick});
+  final List<(String, int)> options;
+  final int selectedIndex;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (var idx = 0; idx < options.length; idx++)
+            Material(
+              color: idx == selectedIndex ? PandaColors.ink : Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => onPick(idx),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    border: idx == selectedIndex
+                        ? null
+                        : Border.all(color: PandaColors.border, width: 1),
+                  ),
+                  child: Text(options[idx].$1,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: idx == selectedIndex
+                              ? Colors.white
+                              : PandaColors.grey700)),
+                ),
+              ),
+            ),
+        ],
+      );
+}
+
+class _QtyButton extends StatelessWidget {
+  const _QtyButton(
+      {required this.icon, required this.tooltip, required this.onTap});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 18)),
+        ),
+      );
+}
+
+class _Btn extends StatelessWidget {
+  const _Btn(
+      {required this.icon,
+      required this.label,
+      required this.filled,
+      required this.onTap});
+  final IconData icon;
+  final String label;
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: filled ? PandaColors.deep : Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: filled
+                  ? null
+                  : Border.all(color: PandaColors.border, width: 1.5),
+              boxShadow: _sh1,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon,
+                    size: 20,
+                    color: filled ? Colors.white : PandaColors.ink),
+                const SizedBox(width: 8),
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: filled ? Colors.white : PandaColors.ink)),
+              ],
+            ),
+          ),
+        ),
+      );
 }
