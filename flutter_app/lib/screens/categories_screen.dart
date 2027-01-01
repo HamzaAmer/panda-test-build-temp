@@ -146,26 +146,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 11, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: PandaColors.sky.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                              color: PandaColors.sky.withValues(alpha: 0.35)),
-                        ),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(PhosphorIcons.sparkle(PhosphorIconsStyle.fill),
-                              size: 13, color: PandaColors.sky),
-                          const SizedBox(width: 6),
-                          const Text('ATLAS VIP',
-                              style: TextStyle(
-                                  color: PandaColors.sky,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800)),
-                        ]),
-                      ),
                       const SizedBox(height: 5),
                       Text(tr('الفئات'),
                           style: TextStyle(
@@ -179,7 +159,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'فئات مرتّبة ومتاجر موثقة.',
+                'تصفّح على مهلك: فئات مرتّبة بعناية ومنتجات من متاجر موثقة.',
                 style: TextStyle(
                     color: Color(0xFFC7DCEA), fontSize: 13.5, height: 1.8),
               ),
@@ -762,7 +742,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             Icon(PhosphorIcons.crown(PhosphorIconsStyle.duotone),
                 size: 21, color: PandaColors.deep),
             const SizedBox(width: 7),
-            const Text('مختارات خاصة',
+            const Text('مختارات ليك',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 11),

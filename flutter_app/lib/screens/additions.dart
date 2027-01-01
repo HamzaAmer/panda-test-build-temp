@@ -5,6 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../theme/panda_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../widgets/otp_slots.dart';
 import '../data/demo_data.dart';
 import '../widgets/panda_map.dart';
 import 'final_pages.dart';
@@ -673,12 +674,7 @@ class _CourierTabsState extends State<CourierTabs> {
   @override
   void dispose() {
     _threadInput.dispose();
-    for (final c in _stopCodeC) {
-      c.dispose();
-    }
-    for (final f in _stopCodeF) {
-      f.dispose();
-    }
+    _stopSlots.dispose();
     super.dispose();
   }
 
@@ -862,8 +858,10 @@ class _CourierTabsState extends State<CourierTabs> {
               for (var i = 0; i < tabs.length; i++)
                 Expanded(
                   flex: active == i ? 2 : 1,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(99),
+                  // No InkWell: no tap splash/highlight frame around
+                  // the tab (device bug, 2027-01-01); sky pill only.
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => _goTab(i),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 380),
@@ -934,8 +932,11 @@ class _CourierTabsState extends State<CourierTabs> {
   int _failReason = 1;
   String _stopErr = '';
   bool _roundDone = false;
-  final _stopCodeC = List.generate(4, (_) => TextEditingController());
-  final _stopCodeF = List.generate(4, (_) => FocusNode());
+  late final _stopSlots = OtpSlots(4, onChanged: () {
+    if (mounted) setState(() => _stopErr = '');
+  });
+  List<TextEditingController> get _stopCodeC => _stopSlots.controllers;
+  List<FocusNode> get _stopCodeF => _stopSlots.focusNodes;
 
   static const _roundStops = <(bool, String, String, String, String?)>[
     (
@@ -2248,26 +2249,8 @@ class _CourierTabsState extends State<CourierTabs> {
                             borderSide: const BorderSide(
                                 color: PandaColors.sky, width: 1.5)),
                       ),
-                      onChanged: (v) {
-                        final digits = v.replaceAll(RegExp(r'[^0-9]'), '');
-                        setState(() {
-                          _stopErr = '';
-                          if (digits.length > 1) {
-                            // Paste distributes across boxes.
-                            for (var k = 0; k < 4; k++) {
-                              _stopCodeC[k].text =
-                                  k < digits.length ? digits[k] : '';
-                            }
-                            _stopCodeF[digits.length.clamp(0, 3)]
-                                .requestFocus();
-                          } else {
-                            _stopCodeC[i].text = digits;
-                            if (digits.isNotEmpty && i < 3) {
-                              _stopCodeF[i + 1].requestFocus();
-                            }
-                          }
-                        });
-                      },
+                      onTap: () => _stopSlots.handleTap(i),
+                      onChanged: (v) => _stopSlots.handleChanged(i, v),
                     ),
                   ),
                 ],

@@ -449,7 +449,6 @@ class _StoreScreenState extends State<StoreScreen> {
   // .storehead — gradient 130deg deep→ink 82%, radius 22, pad 18, sh-2
   Widget _storeHead(Store s) {
     final respShort = s.responseLabel.replaceAll('يرد ', '');
-    final respValue = s.responseLabel.contains('ساعتين') ? 'ساعتين' : 'ساعة';
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -497,7 +496,7 @@ class _StoreScreenState extends State<StoreScreen> {
                       s.isNew
                           ? '${s.city} · متجر جديد موثّق · ${s.responseLabel}'
                           : '${s.city} · موثّق ${s.yearsLabel} · '
-                              'يرد عادة $respShort · متابَع من 2,340 زبون',
+                              'يرد عادة $respShort',
                       style: const TextStyle(
                           fontSize: 12.5, height: 1.65, color: _cfe),
                     ),
@@ -555,13 +554,9 @@ class _StoreScreenState extends State<StoreScreen> {
           else
             Row(
               children: [
-                _statCell(_fmt(s.completedOrders), 'طلب مكتمل'),
+                _statCell(_revAvg, 'تقييم الزبائن'),
                 const SizedBox(width: 8),
-                _statCell(_revAvg, 'تقييم $_revTotal زبون'),
-                const SizedBox(width: 8),
-                _statCell('${s.onTimePercent}%', 'تسليم في الوقت'),
-                const SizedBox(width: 8),
-                _statCell(respValue, 'زمن الرد المعتاد'),
+                _statCell('موثّق', 'هوية ونشاط متحقق منهما'),
               ],
             ),
           // .partnerstrip — sky, radius 15, pad 9/14, logo h34 prominent
@@ -574,19 +569,12 @@ class _StoreScreenState extends State<StoreScreen> {
             ),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(9),
-                  child: Image.asset(
-                    'assets/images/atlas-app-icon-bag.png',
-                    height: 34,
-                    width: 34,
-                    fit: BoxFit.cover,
-                    errorBuilder: (a, b, c) => Icon(
-                        PhosphorIcons.shoppingBag(PhosphorIconsStyle.fill),
-                        size: 34,
-                        color: PandaColors.ink),
-                  ),
-                ),
+                const Text('اطـــلـــس',
+                    style: TextStyle(
+                        fontSize: 23,
+                        height: 1.35,
+                        fontWeight: FontWeight.w900,
+                        color: PandaColors.ink)),
                 const SizedBox(width: 12),
                 const Text('متجر شريك على أطـــلـــس',
                     style: TextStyle(
@@ -1572,6 +1560,25 @@ class _HoldButtonState extends State<_HoldButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
+  /// Same hold rule as HoldToConfirmButton: finger movement while
+  /// pressed never cancels; only release/cancel of the pointer that
+  /// started the hold does.
+  int? _activePointer;
+
+  void _pointerDown(PointerDownEvent event) {
+    if (!widget.enabled || _activePointer != null) return;
+    _activePointer = event.pointer;
+    _controller.forward();
+  }
+
+  void _pointerEnd(PointerEvent event) {
+    if (event.pointer != _activePointer) return;
+    _activePointer = null;
+    if (_controller.status != AnimationStatus.completed) {
+      _controller.reverse();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1596,12 +1603,11 @@ class _HoldButtonState extends State<_HoldButton>
   Widget build(BuildContext context) {
     return Opacity(
       opacity: widget.enabled ? 1 : 0.55,
-      child: GestureDetector(
-        onTapDown: (_) {
-          if (widget.enabled) _controller.forward();
-        },
-        onTapUp: (_) => _controller.reverse(),
-        onTapCancel: () => _controller.reverse(),
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: _pointerDown,
+        onPointerUp: _pointerEnd,
+        onPointerCancel: _pointerEnd,
         child: AnimatedBuilder(
           animation: _controller,
           builder: (context, _) => Container(

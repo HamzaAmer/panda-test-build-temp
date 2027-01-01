@@ -578,6 +578,12 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
+  /// The pointer that started the hold. Moving it (left/right, even
+  /// off the button) must NOT cancel — only its release/cancel does
+  /// (device bug, 2027-01-01: GestureDetector's onTapCancel fired on
+  /// drag). Raw pointer events via [Listener] ignore move/exit.
+  int? _activePointer;
+
   @override
   void initState() {
     super.initState();
@@ -598,13 +604,25 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
     super.dispose();
   }
 
-  void _start() {
-    if (widget.onConfirmed == null) return;
+  void _pointerDown(PointerDownEvent event) {
+    if (widget.onConfirmed == null || _activePointer != null) return;
+    _activePointer = event.pointer;
     _controller.forward();
   }
 
-  void _cancel() {
+  void _pointerEnd(PointerEvent event) {
+    if (event.pointer != _activePointer) return;
+    _activePointer = null;
     if (_controller.status != AnimationStatus.completed) {
+      _controller.reverse();
+    }
+  }
+
+  @override
+  void didUpdateWidget(HoldToConfirmButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.onConfirmed == null && _activePointer != null) {
+      _activePointer = null;
       _controller.reverse();
     }
   }
@@ -619,10 +637,13 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
       hint: tr('اضغط مطولاً للتأكيد، وسيّب باش تلغي'),
       child: PressScale(
         enabled: enabled,
-        child: GestureDetector(
-          onTapDown: (_) => _start(),
-          onTapUp: (_) => _cancel(),
-          onTapCancel: _cancel,
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _pointerDown,
+          onPointerUp: _pointerEnd,
+          onPointerCancel: (e) {
+            if (_controller.value < .05) _pointerEnd(e);
+          },
           child: AnimatedBuilder(
             animation: _controller,
             builder: (context, _) {
@@ -668,9 +689,7 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 4),
                                 child: Text(
-                                  progress > 0 && progress < 1
-                                      ? tr('كمّل الضغط...')
-                                      : widget.label,
+                                  widget.label,
                                   overflow: TextOverflow.ellipsis,
                                   maxLines: 2,
                                   textAlign: TextAlign.center,

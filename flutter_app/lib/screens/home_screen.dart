@@ -9,6 +9,7 @@ import '../data/demo_data.dart';
 import '../theme/panda_theme.dart';
 import '../widgets/motion.dart';
 import 'additions.dart';
+import 'categories_screen.dart';
 import 'final_pages.dart';
 import 'product_screen.dart';
 import 'search_screen.dart';
@@ -30,7 +31,6 @@ import 'store_screen.dart';
 // Preview final greys (review pass overrides --g700/--g500).
 const _g700 = Color(0xFF22313E);
 const _g500 = Color(0xFF3F5566);
-const _g300 = Color(0xFFB9CBD8);
 const _g150 = Color(0xFFDCE9F2);
 const _g100 = Color(0xFFEAF2F8);
 
@@ -177,6 +177,18 @@ class _HP {
   final double thumbH; // 146 tall / 118 / 98 short
   final int? stock; // flash-sale sold percent
 
+  String get image => switch (name) {
+        _ when name.startsWith('سماعات') => 'cat-audio.jpg',
+        _ when name.startsWith('حقيبة') => 'cat-bags.jpg',
+        _ when name.startsWith('ساعة') => 'cat-watches.jpg',
+        _ when name.startsWith('مصباح') => 'cat-lighting.jpg',
+        _ when name.startsWith('باور') => 'cat-phones.jpg',
+        _ when name.startsWith('ماكينة') => 'cat-kitchen.jpg',
+        _ when name.startsWith('حذاء') => 'cat-sport.jpg',
+        _ when name.startsWith('عطر') => 'cat-beauty.jpg',
+        _ when name.startsWith('لوحة') => 'cat-games.jpg',
+        _ => 'cat-home.jpg'
+      };
   int get off => old == 0 ? 0 : ((1 - price / old) * 100).round();
   int get soldNum => int.parse(sold.replaceAll(RegExp(r'[^0-9]'), ''));
 
@@ -322,13 +334,9 @@ class _HS {
 }
 
 const _stores = <_HS>[
-  _HS(
-      'متجر النور للإلكترونيات',
-      'ن',
-      '4.8',
-      'طرابلس · 1,284 طلب مكتمل · يرد خلال ساعة',
-      'سبب الترشيح: تقييم عالٍ وتسليم في الوقت 96%'),
-  _HS('دار الأناقة', 'د', '4.7', 'طرابلس · 860 طلب مكتمل · يرد خلال ساعتين',
+  _HS('متجر النور للإلكترونيات', 'ن', '4.8', 'طرابلس · متجر موثّق',
+      'سبب الترشيح: تقييم عالٍ من زبائنه'),
+  _HS('دار الأناقة', 'د', '4.7', 'طرابلس · متجر موثّق',
       'سبب الترشيح: منتجات مطابقة لبحثك الأخير'),
   _HS('بيت النور', 'ب', '4.6', 'مصراتة · متجر جديد موثّق',
       'سبب الترشيح: قريب منك وشحن سريع'),
@@ -368,7 +376,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _feedTab = 0;
   int _promo = 0;
-  bool _checkedIn = false;
   final _query = TextEditingController();
   Timer? _timer;
   Timer? _promoTimer;
@@ -438,49 +445,45 @@ class _HomeScreenState extends State<HomeScreen> {
     final inline = w <= 360 ? 13.0 : 16.0;
     return Column(
       children: [
-        _header(context),
         Expanded(
           child: ListView(
             padding: EdgeInsets.fromLTRB(inline, 16, inline, 128),
             children: [
-              _Rise(index: 0, child: _searchBar(context)),
-              _Rise(index: 1, child: _trendingRow(context)),
-              _Rise(index: 2, child: _promoCarousel(context)),
-              _Rise(index: 3, child: _trustStrip(context)),
-              _Rise(index: 4, child: _flashSale(context, w)),
-              // Preview children: sec / reward / checkin are separate
-              // view children, each with its own rise delay.
+              _Rise(index: 0, child: _addressBar(context)),
+              _Rise(index: 1, child: _searchBar(context)),
+              _Rise(index: 2, child: _trendingRow(context)),
+              _Rise(index: 3, child: _orderBanner(context)),
               _Rise(
-                  index: 5,
+                  index: 4,
                   child: _sectionHead(
                       context,
-                      PhosphorIcons.ticket(PhosphorIconsStyle.duotone),
-                      tr('كوبونات ونقاط'))),
-              _Rise(index: 6, child: _rewardCards(context)),
-              _Rise(index: 7, child: _checkin(context)),
-              _Rise(index: 8, child: _orderBanner(context)),
+                      PhosphorIcons.squaresFour(PhosphorIconsStyle.duotone),
+                      tr('الفئات'),
+                      action: tr('شوف الكل'),
+                      onAction: _openCategories)),
+              _Rise(index: 5, child: _homeCategories(context)),
+              _Rise(
+                  index: 6,
+                  child: _sectionHead(
+                      context,
+                      PhosphorIcons.sparkle(PhosphorIconsStyle.duotone),
+                      tr('منتجات ليك'),
+                      action: tr('بحث وفلاتر'),
+                      onAction: () => _search(''))),
+              _Rise(index: 7, child: _feedTabs(context, w)),
+              _Rise(index: 8, child: _feedGrid(context)),
               _Rise(
                   index: 9,
                   child: _sectionHead(
-                    context,
-                    PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
-                    'متاجر موثقة قريبة منك',
-                    action: tr('شوف الكل'),
-                    // Preview: data-go="search".
-                    onAction: () => _search(''),
-                  )),
+                      context,
+                      PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
+                      'متاجر موثقة قريبة منك',
+                      action: tr('شوف الكل'),
+                      onAction: () => _search(''))),
               _Rise(index: 10, child: _suppliers(context)),
-              _Rise(
-                  index: 11,
-                  child: _sectionHead(
-                    context,
-                    PhosphorIcons.sparkle(PhosphorIconsStyle.duotone),
-                    tr('مختار ليك'),
-                    action: tr('بحث وفلاتر'),
-                    onAction: () => _search(''),
-                  )),
-              _Rise(index: 12, child: _feedTabs(context, w)),
-              _Rise(index: 13, child: _feedGrid(context)),
+              _Rise(index: 11, child: _flashSale(context, w)),
+              _Rise(index: 12, child: _promoCarousel(context)),
+              _Rise(index: 13, child: _trustStrip(context)),
               _Rise(index: 14, child: _protect(context)),
             ],
           ),
@@ -489,120 +492,116 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // .glassbar blur(22px) saturate(1.7) white .62; .topbar padding
-  // 6px 16px 8px gap10; .logo icon 38 r11 gap9 word h36; .demo pill;
-  // .iconbtn 44 circle white .8 icon21, .badge 3 top2/end2 min18 h18.
-  Widget _header(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+  void _openCategories() => Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => const CategoriesScreen()));
+
+  Widget _addressBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: _tap(
+        radius: BorderRadius.circular(18),
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const AddressesScreen())),
         child: Container(
-          decoration: const BoxDecoration(
-            color: Color(0x9EFFFFFF),
-            border: Border(bottom: BorderSide(color: Color(0xBFFFFFFF))),
-            boxShadow: [
-              BoxShadow(
-                  color: Color(0x140A6C8F),
-                  blurRadius: 26,
-                  offset: Offset(0, 10)),
-            ],
-          ),
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-          child: Row(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(11),
-                  boxShadow: _shadow1,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(11),
-                  child: Image.asset('assets/images/atlas-app-icon-bag.png',
-                      width: 38,
-                      height: 38,
-                      fit: BoxFit.cover,
-                      errorBuilder: (a, b, c) => Icon(
-                          PhosphorIcons.shoppingBag(PhosphorIconsStyle.fill),
-                          size: 34,
-                          color: PandaColors.ink)),
-                ),
-              ),
-              const SizedBox(width: 9),
-              // أطـــلـــس wordmark h36: ink اطلس + sky hamza (approved logo;
-              // no SVG renderer in the app, same construction as entry).
-              const SizedBox(
-                height: 36,
-                child: Stack(
-                  clipBehavior: Clip.none,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+              color: PandaColors.ink, borderRadius: BorderRadius.circular(18)),
+          child: Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                  color: PandaColors.sky.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(13)),
+              child: Icon(PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
+                  size: 23, color: PandaColors.sky),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('اطلس',
-                        style: TextStyle(
-                            fontSize: 30,
-                            height: 1.55,
-                            fontWeight: FontWeight.w900,
-                            color: PandaColors.ink)),
-                    Positioned(
-                      top: -9,
-                      right: 1,
-                      child: Text('ء',
-                          style: TextStyle(
-                              fontSize: 14,
-                              height: 1,
-                              fontWeight: FontWeight.w900,
-                              color: PandaColors.sky)),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              Semantics(
-                button: true,
-                label: tr('الإشعارات'),
-                child: _tap(
-                  radius: BorderRadius.circular(PandaRadius.pill),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => NotificationsScreen())),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(
-                      color: Color(0xCCFFFFFF),
-                      shape: BoxShape.circle,
-                      boxShadow: _shadow1,
-                    ),
-                    child: Stack(
-                      children: [
-                        Center(child: Icon(PhosphorIcons.bell(), size: 21)),
-                        PositionedDirectional(
-                          top: 2,
-                          end: 2,
-                          child: Container(
-                            constraints: const BoxConstraints(minWidth: 18),
-                            height: 18,
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: PandaColors.badgeRed,
-                              borderRadius:
-                                  BorderRadius.circular(PandaRadius.pill),
-                            ),
-                            child: const Text('3',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+                    Text(tr('التوصيل إلى: البيت — حي الأندلس، طرابلس'),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            height: 1.5,
+                            fontWeight: FontWeight.w800)),
+                    Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: '${tr('التوصيل')} '),
+                          TextSpan(
+                              text: tr('بكرة بين 5 و8 مساءً'),
+                              style: const TextStyle(
+                                  color: PandaColors.sky,
+                                  fontWeight: FontWeight.w800)),
+                        ]),
+                        style: const TextStyle(
+                            color: Color(0xFFB9CBD8),
+                            fontSize: 12,
+                            height: 1.6)),
+                  ]),
+            ),
+            Icon(forwardCaretIcon(), size: 18, color: PandaColors.sky),
+          ]),
         ),
       ),
+    );
+  }
+
+  Widget _homeCategories(BuildContext context) {
+    const cats = [
+      ('هواتف', 'cat-phones.jpg'),
+      ('صوتيات', 'cat-audio.jpg'),
+      ('ملابس', 'cat-clothes.jpg'),
+      ('حقائب', 'cat-bags.jpg'),
+      ('البيت', 'cat-home.jpg'),
+      ('عناية', 'cat-beauty.jpg'),
+      ('ألعاب', 'cat-games.jpg'),
+    ];
+    Widget tile(String label, Widget visual) => _tap(
+          radius: BorderRadius.circular(16),
+          onTap: _openCategories,
+          child: Column(children: [
+            visual,
+            const SizedBox(height: 6),
+            Text(tr(label),
+                maxLines: 1,
+                style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.55,
+                    fontWeight: FontWeight.w800,
+                    color: _g700)),
+          ]),
+        );
+    return GridView.count(
+      crossAxisCount: 4,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 14,
+      crossAxisSpacing: 8,
+      childAspectRatio: .82,
+      children: [
+        for (final c in cats)
+          tile(
+              c.$1,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset('assets/images/${c.$2}',
+                    width: 60, height: 60, fit: BoxFit.cover),
+              )),
+        tile(
+            'كل الفئات',
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                  color: PandaColors.ink,
+                  borderRadius: BorderRadius.circular(16)),
+              child: Icon(PhosphorIcons.squaresFour(PhosphorIconsStyle.duotone),
+                  size: 24, color: PandaColors.sky),
+            )),
+      ],
     );
   }
 
@@ -613,9 +612,8 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(PandaRadius.pill),
-        border: Border.all(color: _g150, width: 1.5),
-        boxShadow: _shadow1,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PandaColors.ink, width: 1.5),
       ),
       child: Row(
         children: [
@@ -652,14 +650,15 @@ class _HomeScreenState extends State<HomeScreen> {
             button: true,
             label: 'البحث بالصورة',
             child: _tap(
-              radius: BorderRadius.circular(PandaRadius.pill),
+              radius: BorderRadius.circular(12),
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ImageSearchScreen())),
               child: Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                    color: PandaColors.softBlue, shape: BoxShape.circle),
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                    color: PandaColors.softBlue,
+                    borderRadius: BorderRadius.circular(12)),
                 child: Icon(PhosphorIcons.camera(),
                     size: 21, color: PandaColors.deep),
               ),
@@ -667,21 +666,21 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(width: 6),
           _tap(
-            radius: BorderRadius.circular(PandaRadius.pill),
+            radius: BorderRadius.circular(12),
             onTap: () => _search(_query.text),
             child: Container(
-              constraints: const BoxConstraints(minHeight: 40),
+              constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 18),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: PandaColors.ink,
-                borderRadius: BorderRadius.circular(PandaRadius.pill),
+                color: PandaColors.sky,
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Text(tr('ابحث'),
                   style: const TextStyle(
-                      color: Colors.white,
+                      color: PandaColors.ink,
                       fontSize: 14,
-                      fontWeight: FontWeight.w700)),
+                      fontWeight: FontWeight.w900)),
             ),
           ),
         ],
@@ -747,13 +746,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final slides = <(String, String, List<Color>, List<double>)>[
       (
         'تخفيضات كبرى حتى ‎-60%‎',
-        'من متاجر ليبية موثقة.',
+        'من متاجر ليبية موثقة، كاش عند الاستلام أو دفع إلكتروني، والكلام داخل التطبيق بس.',
         const [Color(0xFF0A6C8F), PandaColors.ink],
         const [0.0, 0.78]
       ),
       (
         'اختيار ATLAS: عروض مختارة ليك',
-        'منتجات مفحوصة من متاجر عالية التقييم وتسليم في الوقت.',
+        'منتجات من متاجر موثقة عالية التقييم.',
         const [Color(0xFF123A52), PandaColors.ink],
         const [0.0, 0.78]
       ),
@@ -910,10 +909,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final items = [
       (PhosphorIcons.shieldCheck(PhosphorIconsStyle.duotone), tr('حماية طلب')),
       (PhosphorIcons.mapPin(PhosphorIconsStyle.duotone), tr('توصيل متتبع')),
-      (
-        PhosphorIcons.creditCard(PhosphorIconsStyle.duotone),
-        tr('دفع داخل التطبيق')
-      ),
+      (PhosphorIcons.coins(PhosphorIconsStyle.duotone), tr('كاش عند الاستلام')),
       (
         PhosphorIcons.arrowCounterClockwise(PhosphorIconsStyle.duotone),
         'استرجاع حقك'
@@ -963,17 +959,28 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _sectionHead(BuildContext context, IconData icon, String title,
       {String? action, VoidCallback? onAction}) {
     return Padding(
-      padding: const EdgeInsets.only(top: 26, bottom: 13),
+      padding: const EdgeInsets.only(top: 30, bottom: 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Icon(icon, size: 20, color: PandaColors.deep),
-          const SizedBox(width: 8),
+          Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                  color: PandaColors.sky,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                        color: PandaColors.softBlue,
+                        blurRadius: 0,
+                        spreadRadius: 4)
+                  ])),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(title,
                 style: const TextStyle(
-                    fontSize: 18, height: 1.55, fontWeight: FontWeight.w800)),
+                    fontSize: 20, height: 1.55, fontWeight: FontWeight.w900)),
           ),
           if (action != null)
             _tap(
@@ -1008,12 +1015,12 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: PandaColors.ink,
-            borderRadius: BorderRadius.circular(7),
+            color: PandaColors.sky,
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Text(v,
               style: const TextStyle(
-                  color: Colors.white,
+                  color: PandaColors.ink,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   fontFeatures: [FontFeature.tabularFigures()])),
@@ -1028,12 +1035,18 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.only(top: 22, bottom: 11),
           child: Row(
             children: [
-              Icon(PhosphorIcons.lightning(PhosphorIconsStyle.fill),
-                  size: 21, color: PandaColors.badgeRed),
+              TweenAnimationBuilder<double>(
+                  tween: Tween(begin: .88, end: 1.08),
+                  duration: const Duration(milliseconds: 650),
+                  curve: Curves.easeInOut,
+                  builder: (_, v, child) =>
+                      Transform.scale(scale: v, child: child),
+                  child: Icon(PhosphorIcons.lightning(PhosphorIconsStyle.fill),
+                      size: 21, color: PandaColors.badgeRed)),
               const SizedBox(width: 7),
-              Text(tr('فلاش سيل'),
+              Text(tr('عروض خاطفة'),
                   style: const TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.w800)),
+                      fontSize: 20, fontWeight: FontWeight.w900)),
               const SizedBox(width: 9),
               Container(
                 padding:
@@ -1117,10 +1130,15 @@ class _HomeScreenState extends State<HomeScreen> {
             Stack(
               children: [
                 Container(
-                  height: 86,
+                  height: 92,
                   width: double.infinity,
                   decoration: _thumbDeco(p.tint, radius: 11),
-                  child: Icon(p.icon, size: 54, color: iconColor),
+                  child: ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: Image.asset('assets/images/${p.image}',
+                          fit: BoxFit.cover,
+                          errorBuilder: (a, b, c) =>
+                              Icon(p.icon, size: 54, color: iconColor))),
                 ),
                 PositionedDirectional(
                   start: 8,
@@ -1189,202 +1207,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _offTag(int off) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: PandaColors.badgeRed,
+          color: PandaColors.ink,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text('-$off%',
             style: const TextStyle(
-                color: Colors.white,
+                color: PandaColors.sky,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
                 height: 1.55)),
       );
-
-  // .reward grid2 gap10; button r16 padding14 min-h86, icon24 sky,
-  // h4 14.5 w800 margin7/2, p 11.5/1.6 #CFE4F0. Taps are toasts.
-  Widget _rewardCards(BuildContext context) {
-    Widget card({
-      required List<Color> colors,
-      required IconData icon,
-      required Widget title,
-      required String body,
-      required VoidCallback onTap,
-    }) {
-      return Expanded(
-        child: _tap(
-          radius: BorderRadius.circular(PandaRadius.md),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 86),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                // 130deg physical.
-                begin: const Alignment(-0.77, -0.64),
-                end: const Alignment(0.77, 0.64),
-                colors: colors,
-              ),
-              borderRadius: BorderRadius.circular(PandaRadius.md),
-              boxShadow: _shadow1,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, size: 24, color: PandaColors.sky),
-                const SizedBox(height: 7),
-                title,
-                const SizedBox(height: 2),
-                Text(body,
-                    style: const TextStyle(
-                        fontSize: 11.5, height: 1.6, color: Color(0xFFCFE4F0))),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        card(
-          colors: const [PandaColors.deep, Color(0xFF0C2B3D)],
-          icon: PhosphorIcons.ticket(PhosphorIconsStyle.duotone),
-          title: const Text('كوبونات',
-              style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white)),
-          body: 'اضغط للجمع',
-          onTap: () => _toast(context, 'انضاف كوبون بقيمة 20 د.ل لحسابك.'),
-        ),
-        const SizedBox(width: 10),
-        card(
-          colors: const [Color(0xFF123A52), PandaColors.ink],
-          icon: PhosphorIcons.coins(PhosphorIconsStyle.duotone),
-          title: Text(tr('نقاطي: 240'),
-              style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white)),
-          body: tr('تتحول لخصم على طلبك'),
-          onTap: () =>
-              _toast(context, 'نقاطك 240 نقطة — تتحول لخصم على طلبك الجاي.'),
-        ),
-      ]),
-    );
-  }
-
-  // .checkin ink r22 padding16 margin-top12; h4 15.5 icon21 sky gap8;
-  // p margin5/12 12.5/1.7 #B9CBD8; .days grid7 gap6 margin-bottom12;
-  // .btn sky/ink min48. Checked: check-circle + text, tap toasts.
-  Widget _checkin(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: PandaColors.ink,
-        borderRadius: BorderRadius.circular(PandaRadius.lg),
-        boxShadow: _shadow2,
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(PhosphorIcons.calendarCheck(PhosphorIconsStyle.duotone),
-              size: 21, color: PandaColors.sky),
-          const SizedBox(width: 8),
-          Text(tr('تسجيلك اليومي'),
-              style: const TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white)),
-        ]),
-        const SizedBox(height: 5),
-        const Text('ادخل كل يوم واجمع نقاطاً وكوبونات.',
-            style: TextStyle(fontSize: 12.5, height: 1.7, color: _g300)),
-        const SizedBox(height: 12),
-        Row(children: [
-          for (var d = 1; d <= 7; d++) ...[
-            if (d > 1) const SizedBox(width: 6),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-                decoration: BoxDecoration(
-                  color: d < 4 || (d == 4 && _checkedIn)
-                      ? const Color(0xFF123A52)
-                      : const Color(0xFF1C232D),
-                  borderRadius: BorderRadius.circular(11),
-                  border: d == 4 && !_checkedIn
-                      ? Border.all(color: PandaColors.sky, width: 1.5)
-                      : null,
-                ),
-                child: Column(children: [
-                  Text('يوم $d',
-                      style: TextStyle(
-                          fontSize: 10.5,
-                          color: d < 4 || (d == 4 && _checkedIn)
-                              ? PandaColors.sky
-                              : d == 4
-                                  ? Colors.white
-                                  : const Color(0xFF93A7B8))),
-                  const SizedBox(height: 3),
-                  if (d < 4 || (d == 4 && _checkedIn))
-                    Icon(PhosphorIcons.check(PhosphorIconsStyle.bold),
-                        size: 14, color: PandaColors.sky)
-                  else
-                    Text('+${d * 10}',
-                        style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white)),
-                ]),
-              ),
-            ),
-          ],
-        ]),
-        const SizedBox(height: 12),
-        _tap(
-          radius: BorderRadius.circular(PandaRadius.pill),
-          onTap: () {
-            if (_checkedIn) {
-              _toast(context, 'سجلت اليوم خلاص، ارجع غدوة لنقاط أكثر.');
-              return;
-            }
-            setState(() => _checkedIn = true);
-            _toast(context, 'زادت نقاطك وكوبون اليوم انضاف لحسابك.');
-          },
-          child: Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: PandaColors.sky,
-              borderRadius: BorderRadius.circular(PandaRadius.pill),
-              boxShadow: _shadow1,
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (_checkedIn) ...[
-                Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
-                    size: 20, color: PandaColors.ink),
-                const SizedBox(width: 8),
-              ],
-              Flexible(
-                child: Text(
-                    _checkedIn
-                        ? 'تم تسجيل اليوم — نقاطك زادت'
-                        : 'سجّل اليوم واجمع نقاطك',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        fontSize: 15.5,
-                        height: 1.55,
-                        fontWeight: FontWeight.w800,
-                        color: PandaColors.ink)),
-              ),
-            ]),
-          ),
-        ),
-      ]),
-    );
-  }
 
   // .orderstrip white r16 padding13/14 margin-top12 gap12, .ric42 soft
   // r13 icon23, h4 14, p 12.5 g500, .pill.sky final 12.5 pad5/12.
@@ -1412,11 +1244,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: PandaColors.softBlue,
+                  color: PandaColors.ink,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(PhosphorIcons.package(PhosphorIconsStyle.duotone),
-                    size: 23, color: PandaColors.deep),
+                child: Icon(PhosphorIcons.truck(PhosphorIconsStyle.fill),
+                    size: 23, color: PandaColors.sky),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1707,7 +1539,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     text: 'حماية طلب ATLAS: ',
                     style: TextStyle(fontWeight: FontWeight.w800)),
                 const TextSpan(
-                    text: 'خلّص وكلّم داخل التطبيق بس، وحقك محفوظ. '),
+                    text:
+                        'خلّص داخل التطبيق أو كاش عند الاستلام، وكلّم داخل التطبيق بس — وبكذا حقك في الاسترجاع محفوظ. المواضع الممولة موسومة «إعلان». '),
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: _tap(
@@ -1773,7 +1606,12 @@ class _HomeCardState extends State<_HomeCard> {
                     height: p.thumbH,
                     width: double.infinity,
                     decoration: _thumbDeco(p.tint),
-                    child: Icon(p.icon, size: 54, color: iconColor),
+                    child: Image.asset('assets/images/${p.image}',
+                        width: double.infinity,
+                        height: p.thumbH,
+                        fit: BoxFit.cover,
+                        errorBuilder: (a, b, c) =>
+                            Icon(p.icon, size: 54, color: iconColor)),
                   ),
                   if (p.off > 0)
                     PositionedDirectional(
@@ -1878,7 +1716,7 @@ class _HomeCardState extends State<_HomeCard> {
                       children: [
                         Text('${p.price} د.ل',
                             style: const TextStyle(
-                                fontSize: 17, fontWeight: FontWeight.w900)),
+                                fontSize: 19, fontWeight: FontWeight.w900)),
                         Text('${p.old} د.ل',
                             style: const TextStyle(
                                 fontSize: 12,

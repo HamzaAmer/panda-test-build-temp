@@ -720,7 +720,7 @@ class _ChatBar extends StatelessWidget {
                     width: 42,
                     height: 42,
                     child: Transform.flip(
-                      flipX: true,
+                      flipX: Directionality.of(context) == TextDirection.rtl,
                       child: Icon(
                           PhosphorIcons.paperPlaneRight(
                               PhosphorIconsStyle.fill),

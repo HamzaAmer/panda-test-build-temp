@@ -8,6 +8,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../l10n.dart';
 import '../theme/panda_theme.dart';
 import '../widgets/motion.dart';
+import '../widgets/otp_slots.dart';
 import 'auth_flow.dart';
 
 /// ATLAS Courier entry flow (approved courier preview, 2026-12-31):
@@ -896,8 +897,11 @@ class CourierOtpScreen extends StatefulWidget {
 class _CourierOtpScreenState extends State<CourierOtpScreen>
     with SingleTickerProviderStateMixin {
   static const _demoCode = '123456';
-  final _boxes = List.generate(6, (_) => TextEditingController());
-  final _focus = List.generate(6, (_) => FocusNode());
+  late final _otpSlots = OtpSlots(6, onChanged: () {
+    if (mounted) setState(() => _error = null);
+  });
+  List<TextEditingController> get _boxes => _otpSlots.controllers;
+  List<FocusNode> get _focus => _otpSlots.focusNodes;
   late final AnimationController _shake = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 340));
   String? _error;
@@ -907,36 +911,11 @@ class _CourierOtpScreenState extends State<CourierOtpScreen>
   @override
   void dispose() {
     _shake.dispose();
-    for (final c in _boxes) {
-      c.dispose();
-    }
-    for (final f in _focus) {
-      f.dispose();
-    }
+    _otpSlots.dispose();
     super.dispose();
   }
 
   String get _code => _boxes.map((c) => c.text).join();
-
-  void _onChanged(int i, String value) {
-    final digits = value
-        .replaceAllMapped(
-            RegExp(r'[٠-٩]'), (m) => '${m.group(0)!.codeUnitAt(0) - 0x660}')
-        .replaceAll(RegExp(r'\D'), '');
-    if (digits.length > 1) {
-      // Paste: distribute across boxes.
-      for (var j = 0; j < 6; j++) {
-        _boxes[j].text = j < digits.length ? digits[j] : '';
-      }
-      _focus[math.min(digits.length, 5)].requestFocus();
-    } else {
-      _boxes[i].text = digits;
-      _boxes[i].selection =
-          TextSelection.collapsed(offset: _boxes[i].text.length);
-      if (digits.isNotEmpty && i < 5) _focus[i + 1].requestFocus();
-    }
-    setState(() => _error = null);
-  }
 
   Future<void> _fillDemo() async {
     final reduced = MediaQuery.disableAnimationsOf(context);
@@ -1089,7 +1068,9 @@ class _CourierOtpScreenState extends State<CourierOtpScreen>
                                       color: PandaColors.sky, width: 1.5),
                                 ),
                               ),
-                              onChanged: (v) => _onChanged(i, v),
+                              onTap: () => _otpSlots.handleTap(i),
+                              onChanged: (v) =>
+                                  _otpSlots.handleChanged(i, v),
                             ),
                           ),
                         ],

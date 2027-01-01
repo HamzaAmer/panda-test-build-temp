@@ -151,7 +151,7 @@ class _AtlasNotificationsScreenState extends State<AtlasNotificationsScreen> {
     ),
     (
       PhosphorIcons.package(PhosphorIconsStyle.duotone),
-      'المتجر يجهّز طلبك',
+      'المتجران يجهّزان طلبك',
       'النور ودار الأناقة يجهّزان ويغلّفان، كل واحد من مخزونه',
       '4:05 م',
       true
@@ -186,7 +186,7 @@ class _AtlasNotificationsScreenState extends State<AtlasNotificationsScreen> {
     ),
     (
       PhosphorIcons.star(PhosphorIconsStyle.duotone),
-      'تم التسليم — قيّم تجربتك',
+      'تم التسليم — قيّم طلبك',
       'قيّم المتجر والمندوب واكتب تعليقك بعد الاستلام',
       'بعد التسليم',
       false
@@ -323,7 +323,7 @@ class _AtlasSupportScreenState extends State<AtlasSupportScreen> {
             ]
           ),
         _ => (
-            'دعم الزبائن',
+            'دعم ATLAS',
             'طلب، دفع، توصيل، إلغاء أو إرجاع — نحن معاك وردنا يوصلك هنا وبإشعار.',
             'رقم الطلب (اختياري)',
             'سؤال على طلب #P-0910',
@@ -409,7 +409,7 @@ class _AtlasSupportScreenState extends State<AtlasSupportScreen> {
         ),
         const SizedBox(height: 10),
         PandaTapButton(
-          label: 'ابعت تذكرة الدعم',
+          label: 'ابعث تذكرة الدعم',
           icon: PhosphorIcons.paperPlaneTilt(),
           onPressed: () {
             if (_msg.text.trim().isEmpty) {
@@ -580,7 +580,7 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
             ],
             const SizedBox(height: 12),
             HoldToConfirmButton(
-              label: 'ابعت الشكوى — اضغط مطولاً',
+              label: 'ابعث الشكوى',
               icon: PhosphorIcons.paperPlaneTilt(),
               onConfirmed: () {
                 if (_reason == null || _details.text.trim().isEmpty) {

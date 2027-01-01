@@ -155,7 +155,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                   size: 13,
                                   color: PandaColors.sky),
                               const SizedBox(width: 5),
-                              Text(tr('عضو VIP'),
+                              Text(tr('عضو منذ 2026 · حساب موثّق برقم الهاتف'),
                                   style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
@@ -678,7 +678,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _addressesGroup(BuildContext context) {
     return _group(
       headIcon: PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
-      title: tr('عناويني'),
+      title: tr('عناويني ومتابعاتي'),
       children: [
         _row(
           first: true,

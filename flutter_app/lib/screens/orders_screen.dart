@@ -126,7 +126,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ]),
           )),
           const SizedBox(height: 14),
-          stagger(const Text('يوصلك إشعار عند كل حالة: تأكيد الطلب، الدفع، تجهيز المتجر، تعيين المندوب، استلامه، خروجه للتوصيل، قربه منك، وصوله، والتسليم.',
+          stagger(const Text(
+              'يوصلك إشعار عند كل حالة: تأكيد الطلب، الدفع، تجهيز المتجر، تعيين المندوب، استلامه، خروجه للتوصيل، قربه منك، وصوله، والتسليم.',
               style: TextStyle(color: PandaColors.grey500, fontSize: 13))),
         ],
       ),
@@ -184,7 +185,8 @@ class _TrackingBodyState extends State<TrackingBody> {
                       Text('المندوب استلم من المتجرين ومتجه ليك',
                           style: TextStyle(fontWeight: FontWeight.w800)),
                       SizedBox(height: 4),
-                      Text('يوسف استلم السماعات من متجر النور والحقيبة من دار الأناقة في جولة مجمّعة، وتقدر تراسله أو تكلمه طول من هنا.'),
+                      Text(
+                          'يوسف استلم السماعات من متجر النور والحقيبة من دار الأناقة في جولة مجمّعة، وتقدر تراسله أو تكلمه طول من هنا.'),
                     ]),
               ),
               Chip(
@@ -193,6 +195,50 @@ class _TrackingBodyState extends State<TrackingBody> {
                   visualDensity: VisualDensity.compact),
             ]),
           )),
+        const SizedBox(height: 12),
+
+        stagger(Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+              color: PandaColors.ink, borderRadius: BorderRadius.circular(20)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(PhosphorIcons.truck(PhosphorIconsStyle.fill),
+                  size: 22, color: PandaColors.sky),
+              const SizedBox(width: 8),
+              const Expanded(
+                  child: Text('جولة مجمّعة — سماعات + حقيبة',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900))),
+              const Text('متجه إليك',
+                  style: TextStyle(
+                      color: PandaColors.sky, fontWeight: FontWeight.w800)),
+            ]),
+            const SizedBox(height: 14),
+            const Row(children: [
+              Expanded(
+                  child: _TourStat(
+                      'خلال 7 دقائق', 'الوصول المتوقع · نافذتك 5–8 مساءً')),
+              SizedBox(width: 8),
+              Expanded(
+                  child: _TourStat('0 — أنت الجاي', 'وقفات قبلك في الجولة')),
+              SizedBox(width: 8),
+              Expanded(child: _TourStat('4821', 'رمز التسليم')),
+            ]),
+            const SizedBox(height: 14),
+            const Text(
+                '✓ متجر النور  —  ✓ دار الأناقة  —  ✓ زبونان  —  أنت الآن',
+                style: TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            const Text(
+                'كاش عند الاستلام: جهّز 584 د.ل للمندوب. نفس المبلغ ظاهر عنده في تطبيقه «حصّل 584 د.ل»، ورمز التسليم 4821 واحد عندك وعنده — أعطيه له عند الاستلام بس.',
+                style: TextStyle(color: Color(0xFFD6E7F2), height: 1.7)),
+          ]),
+        )),
         const SizedBox(height: 12),
         // Kraft packaging strip: أطـــلـــس logo on kraft, as approved.
         stagger(Container(
@@ -204,7 +250,7 @@ class _TrackingBodyState extends State<TrackingBody> {
           child: Row(children: [
             Text(tr('أطـــلـــس'),
                 style: TextStyle(
-                    fontSize: 30,
+                    fontSize: 27,
                     fontWeight: FontWeight.w900,
                     color: PandaColors.ink)),
             const SizedBox(width: 14),
@@ -216,7 +262,8 @@ class _TrackingBodyState extends State<TrackingBody> {
                         style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: PandaColors.ink)),
-                    Text('شعار أطـــلـــس على بوكس الكرافت وشريط التغليف — تأكد إن الشريط سليم قبل ما تستلم.',
+                    Text(
+                        'شعار أطـــلـــس على بوكس الكرافت وشريط التغليف — تأكد إن الشريط سليم قبل ما تستلم.',
                         style: TextStyle(color: PandaColors.ink)),
                   ]),
             ),
@@ -335,7 +382,8 @@ class _TrackingBodyState extends State<TrackingBody> {
                 color: PandaColors.deep, size: 30),
             title: const Text('تعيّن مندوبك: يوسف بن عمر',
                 style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('استلم من متجر النور ودار الأناقة في مشوار واحد، ووافق على مشاركة موقعه أثناء التوصيل.'),
+            subtitle: const Text(
+                'استلم من متجر النور ودار الأناقة في مشوار واحد، ووافق على مشاركة موقعه أثناء التوصيل.'),
             trailing: const Chip(label: Text('تعيّن')),
           ),
         )),
@@ -407,15 +455,18 @@ class _TrackingBodyState extends State<TrackingBody> {
           )),
         ],
         const SizedBox(height: 14),
-        stagger(const Text('نافذة التوصيل المجمّع: بكرة بين 5 و8 مساءً برسوم واحدة 15 د.ل · يوصلك إشعار عند كل خطوة، والخريطة الحية تفتح لما المندوب يتجه إليك.')),
+        stagger(const Text(
+            'نافذة التوصيل المجمّع: بكرة بين 5 و8 مساءً برسوم واحدة 15 د.ل · يوصلك إشعار عند كل خطوة، والخريطة الحية تفتح لما المندوب يتجه إليك.')),
         const SizedBox(height: 14),
         stagger(Card(
           child: ListTile(
             leading: Icon(PhosphorIcons.key(PhosphorIconsStyle.duotone),
                 color: PandaColors.deep, size: 30),
-            title: const Text('رمز التسليم: 4821 · كاش عند الاستلام: جهّز 584 د.ل للمندوب',
+            title: const Text(
+                'رمز التسليم: 4821 · كاش عند الاستلام: جهّز 584 د.ل للمندوب',
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-            subtitle: const Text('نفس المبلغ ظاهر عنده في تطبيقه «حصّل 584 د.ل»، ورمز التسليم 4821 واحد عندك وعنده — أعطيه له عند الاستلام بس.'),
+            subtitle: const Text(
+                'نفس المبلغ ظاهر عنده في تطبيقه «حصّل 584 د.ل»، ورمز التسليم 4821 واحد عندك وعنده — أعطيه له عند الاستلام بس.'),
           ),
         )),
         const SizedBox(height: 14),
@@ -502,4 +553,25 @@ class _TrackingBodyState extends State<TrackingBody> {
       ],
     );
   }
+}
+
+class _TourStat extends StatelessWidget {
+  const _TourStat(this.value, this.label);
+  final String value;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .07),
+            borderRadius: BorderRadius.circular(13)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(value,
+              style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.w900)),
+          Text(label,
+              style: const TextStyle(
+                  color: Color(0xFFB9CBD8), fontSize: 11.5, height: 1.6)),
+        ]),
+      );
 }

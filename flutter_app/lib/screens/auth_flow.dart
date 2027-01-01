@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../l10n.dart';
 import '../theme/panda_theme.dart';
+import '../widgets/otp_slots.dart';
 
 /// ATLAS entry flow (approved preview, element-for-element):
 /// splash bag opening -> login/signup choice -> phone OTP -> home.
@@ -21,18 +22,50 @@ import '../theme/panda_theme.dart';
 /// with a font, never mirrored). [height] is the preview CSS height:
 /// 62 on splash/choice, 46 in the auth hero brand row.
 class AtlasWordmark extends StatelessWidget {
-  const AtlasWordmark({super.key, this.height = 62});
+  const AtlasWordmark({super.key, this.height = 46, this.color = Colors.white});
   final double height;
-
+  final Color color;
   @override
-  Widget build(BuildContext context) {
-    return Image.asset(
-      'assets/images/atlas-logo-reverse.png',
-      height: height,
-      fit: BoxFit.contain,
-      semanticLabel: 'أطـــلـــس',
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+        label: 'أطـــلـــس',
+        child: ExcludeSemantics(
+          child: SizedBox(
+            // Reserved width prevents end clipping / sideways jump.
+            width: height * 3.7,
+            height: height,
+            child: Stack(clipBehavior: Clip.none, children: [
+              PositionedDirectional(
+                  start: 0,
+                  top: height * .08,
+                  child: Text('اطـــلـــس',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.visible,
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                          fontFamily: 'Thmanyah',
+                          fontSize: height * .72,
+                          height: 1.35,
+                          fontWeight: FontWeight.w900,
+                          color: color))),
+              PositionedDirectional(
+                  start: 1,
+                  top: 0,
+                  child: Text('ء',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.visible,
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                          fontFamily: 'Thmanyah',
+                          fontSize: height * .34,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                          color: color))),
+            ]),
+          ),
+        ),
+      );
 }
 
 /// Preview .lat: 12px w800, letter-spacing 7, sky, margin-top 5,
@@ -220,7 +253,7 @@ class AuthChoiceScreen extends StatelessWidget {
                   children: [
                     const AtlasBagIcon(size: 92),
                     const SizedBox(height: 16),
-                    const AtlasWordmark(height: 62),
+                    const AtlasWordmark(height: 46),
                     const AtlasLatin(),
                     const SizedBox(height: 24),
                     _RiseIn(
@@ -346,8 +379,9 @@ class _AuthScreenState extends State<AuthScreen>
   final _phone = TextEditingController();
   final _nameFocus = FocusNode();
   final _phoneFocus = FocusNode();
-  final _otp = List.generate(6, (_) => TextEditingController());
-  final _otpFocus = List.generate(6, (_) => FocusNode());
+  late final _otpSlots = OtpSlots(6, onChanged: _otpEdited);
+  List<TextEditingController> get _otp => _otpSlots.controllers;
+  List<FocusNode> get _otpFocus => _otpSlots.focusNodes;
   final _otpPanelKey = GlobalKey();
   late final AnimationController _shake = AnimationController(
     vsync: this,
@@ -384,20 +418,6 @@ class _AuthScreenState extends State<AuthScreen>
     _phoneFocus.addListener(refresh);
     for (var i = 0; i < 6; i++) {
       _otpFocus[i].addListener(refresh);
-      final index = i;
-      _otpFocus[i].onKeyEvent = (node, event) {
-        // Backspace on an empty slot steps back and clears it.
-        if (event is KeyDownEvent &&
-            event.logicalKey == LogicalKeyboardKey.backspace &&
-            _otp[index].text.isEmpty &&
-            index > 0) {
-          _otp[index - 1].clear();
-          _otpFocus[index - 1].requestFocus();
-          setState(() => _otpBoxesError = false);
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      };
     }
   }
 
@@ -409,12 +429,7 @@ class _AuthScreenState extends State<AuthScreen>
     _phone.dispose();
     _nameFocus.dispose();
     _phoneFocus.dispose();
-    for (final c in _otp) {
-      c.dispose();
-    }
-    for (final f in _otpFocus) {
-      f.dispose();
-    }
+    _otpSlots.dispose();
     super.dispose();
   }
 
@@ -562,8 +577,8 @@ class _AuthScreenState extends State<AuthScreen>
   Future<void> _confirm() async {
     if (_busy) return;
     if (!_sent) {
-      setState(() => _error =
-          isEnglish ? 'Send the code first.' : 'ابعث رمز التأكيد أولاً.');
+      setState(() =>
+          _error = isEnglish ? 'Send the code first.' : 'ابعث الرمز أولاً.');
       return;
     }
     if (_locked) {
@@ -667,35 +682,15 @@ class _AuthScreenState extends State<AuthScreen>
       );
   }
 
-  void _onOtpChanged(int i, String value) {
-    final digits = value
-        .replaceAllMapped(
-            RegExp(r'[٠-٩]'), (m) => '${m.group(0)!.codeUnitAt(0) - 0x660}')
-        .replaceAll(RegExp(r'\D'), '');
-    if (digits.length > 1) {
-      // Pasted / autofilled code: fill from this box onward (preview).
-      for (var j = 0; j < digits.length && i + j < 6; j++) {
-        _otp[i + j].text = digits[j];
-      }
-      _otpFocus[math.min(i + digits.length, 5)].requestFocus();
-      setState(() {
-        _otpBoxesError = false;
-        _setOtpState(null);
-      });
-      _maybeAutoVerify();
-      return;
-    }
-    if (_otp[i].text != digits) {
-      _otp[i].value = TextEditingValue(
-        text: digits,
-        selection: TextSelection.collapsed(offset: digits.length),
-      );
-    }
+  /// Slot editing itself (select/replace/delete-in-place, paste,
+  /// autofill) lives in [OtpSlots]; this only clears the error state
+  /// and lets auto-verify fire once the code is complete.
+  void _otpEdited() {
+    if (!mounted) return;
     setState(() {
       _otpBoxesError = false;
       _setOtpState(null);
     });
-    if (digits.isNotEmpty && i < 5) _otpFocus[i + 1].requestFocus();
     _maybeAutoVerify();
   }
 
@@ -897,6 +892,8 @@ class _AuthScreenState extends State<AuthScreen>
                       ),
                     ),
                     const Spacer(),
+                    const AtlasWordmark(height: 35),
+                    const SizedBox(width: 10),
                     const AtlasBagIcon(size: 52),
                   ],
                 ),
@@ -956,7 +953,7 @@ class _AuthScreenState extends State<AuthScreen>
                   _nameField(),
                   const SizedBox(height: 22),
                 ],
-                _label(tr('رقم الهاتف الليبي')),
+                _label(tr('رقم الهاتف')),
                 _phoneField(),
                 if (signup)
                   AnimatedSize(
@@ -1257,7 +1254,7 @@ class _AuthScreenState extends State<AuthScreen>
             ? tr('جاري التحقق...')
             : _sent
                 ? (signup ? tr('تأكيد وإنشاء الحساب') : tr('تأكيد ودخول'))
-                : tr('ابعث رمز التأكيد');
+                : tr('ابعث الرمز');
     final icon = busy
         ? _spinner(fg)
         : Icon(
@@ -1508,7 +1505,8 @@ class _AuthScreenState extends State<AuthScreen>
                 focusedBorder: InputBorder.none,
                 disabledBorder: InputBorder.none,
               ),
-              onChanged: (v) => _onOtpChanged(i, v),
+              onTap: () => _otpSlots.handleTap(i),
+              onChanged: (v) => _otpSlots.handleChanged(i, v),
               onSubmitted: (_) => _confirm(),
             ),
           ),

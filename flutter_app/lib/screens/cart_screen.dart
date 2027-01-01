@@ -131,6 +131,7 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   final List<int> _qty = [1, 1];
+  int _delivery = 0;
 
   int get _subtotal => [
         for (var i = 0; i < _previewItems.length; i++)
@@ -155,7 +156,8 @@ class _CartScreenState extends State<CartScreen> {
             Text(tr('العربة'),
                 style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
             SizedBox(height: 2),
-            Text('منتجاتك من متجرين، وتوصيلها يبان من هنا قبل التأكيد — بلا مفاجآت.',
+            Text(
+                'منتجاتك من متجرين، وتوصيلها يبان من هنا قبل التأكيد — بلا مفاجآت.',
                 style: TextStyle(fontSize: 13, height: 1.6, color: _g500)),
           ],
         )),
@@ -201,6 +203,35 @@ class _CartScreenState extends State<CartScreen> {
           ),
         )),
         const SizedBox(height: 12),
+        stagger(Column(children: [
+          _shipOption(
+              0,
+              PhosphorIcons.truck(PhosphorIconsStyle.fill),
+              'توصيل مجمّع — مشوار واحد',
+              'مؤهل للتجميع',
+              'السماعات والحقيبة مع بعض بكرة بين 5 و8 مساءً، برسوم توصيل واحدة.',
+              '15 د.ل',
+              'بدل 27 · وفّرت 12'),
+          const SizedBox(height: 10),
+          _shipOption(
+              1,
+              PhosphorIcons.lightning(PhosphorIconsStyle.fill),
+              'مستعجل؟ اليوم نفسه',
+              'متوفر توا',
+              'نفس المشوار المجمّع، لكن اليوم بين 6 و9 مساءً لما يتوفر.',
+              '25 د.ل',
+              'رسوم واحدة'),
+          const SizedBox(height: 10),
+          _shipOption(
+              2,
+              PhosphorIcons.package(PhosphorIconsStyle.duotone),
+              'شحنتين منفصلتين',
+              '',
+              'لو ما تأهلش التجميع: النور اليوم 6–9 بـ15 د.ل، ودار الأناقة بكرة 5–8 بـ12 د.ل.',
+              '27 د.ل',
+              '15 + 12'),
+        ])),
+        const SizedBox(height: 12),
         for (var i = 0; i < _previewItems.length; i++) ...[
           stagger(_cartGroup(i)),
           const SizedBox(height: 11),
@@ -241,6 +272,77 @@ class _CartScreenState extends State<CartScreen> {
         stagger(_note(
             'طلب واحد بمشوار واحد وفاتورة واضحة — ورمز التسليم 4821 يظهر ليك في التتبع بعد التأكيد.')),
       ],
+    );
+  }
+
+  Widget _shipOption(int value, IconData icon, String title, String pill,
+      String sub, String price, String priceSub) {
+    final on = _delivery == value;
+    return Semantics(
+      button: true,
+      selected: on,
+      label: title,
+      child: GestureDetector(
+        onTap: () => setState(() => _delivery = value),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: on ? PandaColors.softBlue : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+                color: on ? PandaColors.deep : _g150, width: on ? 2 : 1.5),
+          ),
+          child: Row(children: [
+            Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                    color: PandaColors.softBlue,
+                    borderRadius: BorderRadius.circular(13)),
+                child: Icon(icon, size: 23, color: PandaColors.deep)),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Wrap(spacing: 6, children: [
+                    Text(title,
+                        style: const TextStyle(
+                            fontSize: 13.5, fontWeight: FontWeight.w800)),
+                    if (pill.isNotEmpty)
+                      Text(pill,
+                          style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: PandaColors.deep)),
+                  ]),
+                  Text(sub,
+                      style: const TextStyle(
+                          fontSize: 12, height: 1.6, color: _g500)),
+                ])),
+            const SizedBox(width: 8),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(price,
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w900)),
+              Text(priceSub,
+                  style: const TextStyle(fontSize: 11, color: _g500)),
+            ]),
+            const SizedBox(width: 8),
+            Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                    color: on ? PandaColors.deep : Colors.transparent,
+                    shape: BoxShape.circle),
+                child: on
+                    ? Icon(PhosphorIcons.check(PhosphorIconsStyle.bold),
+                        size: 13, color: Colors.white)
+                    : null),
+          ]),
+        ),
+      ),
     );
   }
 
@@ -529,7 +631,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             )),
                   ],
                 ),
-                _note('الدبوس على حي الأندلس، طرابلس — المندوب يشوف المنطقة بس قبل الاستلام، والعنوان الدقيق بعد ما يستلم الطرد.'),
+                _note(
+                    'الدبوس على حي الأندلس، طرابلس — المندوب يشوف المنطقة بس قبل الاستلام، والعنوان الدقيق بعد ما يستلم الطرد.'),
               ],
             )),
             const SizedBox(height: 16),
@@ -696,7 +799,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             const SizedBox(height: 12),
             stagger(HoldToConfirmButton(
               height: 48,
-              label: _cod ? 'أكّد الطلب — كاش عند الاستلام' : tr('ادفع وأكّد الطلب'),
+              label: _cod
+                  ? 'أكّد الطلب — كاش عند الاستلام'
+                  : tr('ادفع وأكّد الطلب'),
               icon: PhosphorIcons.lockKey(),
               backgroundColor: PandaColors.deep,
               fillColor: PandaColors.ink,
@@ -751,31 +856,40 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(on ? PhosphorIcons.checkCircle(PhosphorIconsStyle.fill) : PhosphorIcons.circle(),
-                  size: 20, color: PandaColors.deep),
-              const SizedBox(width: 10),
+              Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                      color: PandaColors.softBlue,
+                      borderRadius: BorderRadius.circular(13)),
+                  child: Icon(PhosphorIcons.truck(PhosphorIconsStyle.fill),
+                      size: 23, color: PandaColors.deep)),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      Text(title,
-                          style: const TextStyle(
-                              fontSize: 13.5, fontWeight: FontWeight.w800)),
-                      if (pill.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                              color: PandaColors.softBlue,
-                              borderRadius: BorderRadius.circular(999)),
-                          child: Text(pill,
+                    Wrap(
+                        spacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(title,
                               style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: PandaColors.deep)),
-                        ),
-                    ]),
+                                  fontSize: 13.5, fontWeight: FontWeight.w800)),
+                          if (pill.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                  color: PandaColors.softBlue,
+                                  borderRadius: BorderRadius.circular(999)),
+                              child: Text(pill,
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: PandaColors.deep)),
+                            ),
+                        ]),
                     const SizedBox(height: 2),
                     Text(sub,
                         style: const TextStyle(

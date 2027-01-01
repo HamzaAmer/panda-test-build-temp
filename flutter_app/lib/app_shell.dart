@@ -7,8 +7,8 @@ import 'screens/cart_screen.dart';
 import 'screens/categories_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/messages_screen.dart';
+import 'screens/additions.dart';
 import 'theme/panda_theme.dart';
-import 'widgets/common.dart';
 import 'widgets/motion.dart';
 
 /// Customer shell: 5 tabs (الرئيسية، الفئات، الرسائل، العربة، حسابي)
@@ -117,8 +117,8 @@ class _AppShellState extends State<AppShell> {
         ),
         (
           tr('حسابي'),
-          PhosphorIcons.user(),
-          PhosphorIcons.user(PhosphorIconsStyle.fill)
+          PhosphorIcons.userCircle(),
+          PhosphorIcons.userCircle(PhosphorIconsStyle.fill)
         ),
       ];
 
@@ -136,6 +136,7 @@ class _AppShellState extends State<AppShell> {
         bottom: false,
         child: Column(
           children: [
+            if (_tab != 2) _topHeader(context),
             Expanded(
               child: NotificationListener<ScrollNotification>(
                 onNotification: _onScroll,
@@ -161,6 +162,84 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  Widget _topHeader(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+        decoration: const BoxDecoration(
+            color: Color(0x9EFFFFFF),
+            border: Border(bottom: BorderSide(color: Color(0xBFFFFFFF)))),
+        child: Row(children: [
+          ClipRRect(
+              borderRadius: BorderRadius.circular(11),
+              child: Image.asset('assets/images/atlas-app-icon-bag.png',
+                  width: 38, height: 38, fit: BoxFit.cover)),
+          const SizedBox(width: 9),
+          // Fixed reserved box: the stretched wordmark never shrinks,
+          // clips at its end, or shifts sideways while fonts/layout settle.
+          const SizedBox(
+              width: 128,
+              height: 44,
+              child: Stack(clipBehavior: Clip.none, children: [
+                PositionedDirectional(
+                    start: 0,
+                    top: 4,
+                    child: Text('اطـــلـــس',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
+                        textScaler: TextScaler.noScaling,
+                        style: TextStyle(
+                            fontSize: 25,
+                            height: 1.35,
+                            fontWeight: FontWeight.w900,
+                            color: PandaColors.ink))),
+                PositionedDirectional(
+                    start: 1,
+                    top: 0,
+                    child: Text('ء',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
+                        textScaler: TextScaler.noScaling,
+                        style: TextStyle(
+                            fontSize: 12,
+                            height: 1,
+                            fontWeight: FontWeight.w900,
+                            color: PandaColors.ink))),
+              ])),
+          const Spacer(),
+          Semantics(
+              button: true,
+              label: tr('الإشعارات'),
+              child: GestureDetector(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => NotificationsScreen())),
+                  child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                          color: Color(0xCCFFFFFF), shape: BoxShape.circle),
+                      child: Stack(children: [
+                        Center(child: Icon(PhosphorIcons.bell(), size: 21)),
+                        PositionedDirectional(
+                            top: 2,
+                            end: 2,
+                            child: Container(
+                                constraints: const BoxConstraints(minWidth: 18),
+                                height: 18,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                    color: PandaColors.badgeRed,
+                                    borderRadius: BorderRadius.circular(99)),
+                                child: const Text('3',
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1)))),
+                      ])))),
+        ]),
+      );
+
   Widget _gNavBar(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final hideDuration =
@@ -180,14 +259,22 @@ class _AppShellState extends State<AppShell> {
             curve: AtlasMotion.ease,
             child: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Align(
                   alignment: Alignment.bottomCenter,
                   heightFactor: 1,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
-                    child: GlassSurface(
-                      radius: 32,
+                    child: Container(
+                      decoration: BoxDecoration(
+                          color: PandaColors.ink,
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                                color: Color(0x570A0D10),
+                                blurRadius: 42,
+                                offset: Offset(0, 18))
+                          ]),
                       padding: const EdgeInsets.all(6),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
@@ -206,7 +293,7 @@ class _AppShellState extends State<AppShell> {
                           final inactiveWidth =
                               (total - activeWidth) / (tabs.length - 1);
                           return SizedBox(
-                            height: 54,
+                            height: 52,
                             child: Row(
                               children: List.generate(tabs.length, (i) {
                                 final (label, icon, activeIcon) = tabs[i];
@@ -220,7 +307,7 @@ class _AppShellState extends State<AppShell> {
                                   badge: i == 2
                                       ? '2'
                                       : i == 3
-                                          ? '3'
+                                          ? '2'
                                           : null,
                                   reduced: reduced,
                                   onTap: () => _selectTab(i),
@@ -257,73 +344,68 @@ class _AppShellState extends State<AppShell> {
   }) {
     final duration =
         reduced ? Duration.zero : const Duration(milliseconds: 420);
-    final foreground = active ? PandaColors.ink : PandaColors.grey700;
+    final foreground = active ? PandaColors.ink : const Color(0xFFA9C2D4);
     return Semantics(
       button: true,
       selected: active,
       label: label,
       onTap: onTap,
       child: ExcludeSemantics(
-        child: PressScale(
-          child: AnimatedContainer(
-            duration: duration,
-            curve: AtlasMotion.spring,
-            width: width,
-            height: 54,
-            decoration: BoxDecoration(
-              color: active ? PandaColors.sky : Colors.transparent,
-              borderRadius: BorderRadius.circular(PandaRadius.pill),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(PandaRadius.pill),
-                splashColor: Colors.white.withValues(alpha: 0.35),
-                highlightColor: Colors.transparent,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Badge(
-                      isLabelVisible: badge != null,
-                      label: Text(badge ?? ''),
-                      backgroundColor: PandaColors.badgeRed,
-                      child: Icon(
-                        active ? activeIcon : icon,
-                        size: 23,
-                        color: foreground,
-                      ),
-                    ),
-                    // Label grows/shrinks with the pill instead of
-                    // popping; Flexible + ellipsis guard narrow screens
-                    // and long English labels (e.g. "Categories").
-                    Flexible(
-                      child: AnimatedSize(
-                        duration: duration,
-                        curve: AtlasMotion.spring,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: active
-                            ? Padding(
-                                padding:
-                                    const EdgeInsetsDirectional.only(start: 8),
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: PandaColors.ink,
-                                  ),
-                                ),
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                    ),
-                  ],
+        child: AnimatedContainer(
+          duration: duration,
+          curve: AtlasMotion.spring,
+          width: width,
+          height: 52,
+          decoration: BoxDecoration(
+            color: active ? PandaColors.sky : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          // No InkWell: its white splash/highlight framed the tab
+          // briefly on tap (device bug, 2027-01-01). The sky pill
+          // transition + PressScale are the only tap feedback.
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Badge(
+                  isLabelVisible: badge != null,
+                  label: Text(badge ?? ''),
+                  backgroundColor: PandaColors.badgeRed,
+                  child: Icon(
+                    active ? activeIcon : icon,
+                    size: 23,
+                    color: foreground,
+                  ),
                 ),
-              ),
+                // Label grows/shrinks with the pill instead of
+                // popping; Flexible + ellipsis guard narrow screens
+                // and long English labels (e.g. "Categories").
+                Flexible(
+                  child: AnimatedSize(
+                    duration: duration,
+                    curve: AtlasMotion.spring,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: active
+                        ? Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 8),
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: PandaColors.ink,
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

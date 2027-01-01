@@ -18,6 +18,17 @@ IconData backCaretIcon() =>
 /// Check marks sit at the reading-start side via leading/trailing + Directionality;
 /// the glyph itself is not mirrored (standard in both languages).
 const _en = <String, String>{
+  'ألعاب': 'Games',
+  'عناية': 'Care',
+  'حقائب': 'Bags',
+  'ملابس': 'Clothes',
+  'صوتيات': 'Audio',
+  'هواتف': 'Phones',
+  'كل الفئات': 'All categories',
+  'منتجات ليك': 'Products for you',
+  'بكرة بين 5 و8 مساءً': 'Tomorrow 5–8 PM',
+  'التوصيل إلى: البيت — حي الأندلس، طرابلس':
+      'Delivery to: Home — Hai Al-Andalus, Tripoli',
   'أهــلاً بيــك في أطـــلـــس للتوصيــل': 'Welcome to ATLAS Courier',
   'حسابك واحد في أطـــلـــس برقم هاتفك.':
       'One ATLAS account with your phone number.',
@@ -98,7 +109,7 @@ const _en = <String, String>{
   'مع إظهار النص الأصلي دائماً': 'Original text always shown',
   'حذف نهائي لبياناتك وطلباتك السابقة':
       'Permanently delete your data and past orders',
-  'فلاش سيل': 'Flash sale',
+  'عروض خاطفة': 'Flash offers',
   'ينتهي قريباً': 'Ending soon',
   'الأكثر مبيعاً': 'Best sellers',
   'أكبر خصم': 'Biggest discount',

@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../l10n.dart';
 import '../theme/panda_theme.dart';
+import '../widgets/otp_slots.dart';
 import 'courier_entry.dart'
     show AtlasCourierIcon, normalizeLibyaPhone, formatLibyaPhone;
 
@@ -49,8 +50,12 @@ class _CourierLoginPageState extends State<CourierLoginPage>
   int _focusSlot = 0;
 
   final _phone = TextEditingController();
-  final _slots = List.generate(6, (_) => TextEditingController());
-  final _slotFocus = List.generate(6, (_) => FocusNode());
+  late final _otpSlots =
+      OtpSlots(6, onChanged: _otpChanged, onFocusChanged: (i) {
+    if (mounted && _focusSlot != i) setState(() => _focusSlot = i);
+  });
+  List<TextEditingController> get _slots => _otpSlots.controllers;
+  List<FocusNode> get _slotFocus => _otpSlots.focusNodes;
   final _phoneFocus = FocusNode();
   Timer? _autoTimer;
   late final AnimationController _away = AnimationController(
@@ -69,12 +74,7 @@ class _CourierLoginPageState extends State<CourierLoginPage>
     _shake.dispose();
     _phone.dispose();
     _phoneFocus.dispose();
-    for (final c in _slots) {
-      c.dispose();
-    }
-    for (final f in _slotFocus) {
-      f.dispose();
-    }
+    _otpSlots.dispose();
     super.dispose();
   }
 
@@ -922,31 +922,8 @@ class _CourierLoginPageState extends State<CourierLoginPage>
                 isDense: true,
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.only(bottom: 12)),
-            onTap: () => setState(() => _focusSlot = i),
-            onChanged: (v) {
-              final digits = v.replaceAll(RegExp(r'\D'), '');
-              if (digits.length > 1) {
-                final start = digits.length >= 6 ? 0 : i;
-                for (var k = 0; k < digits.length && start + k < 6; k++) {
-                  _slots[start + k].text = digits[k];
-                }
-                final next = _slots.indexWhere((c) => c.text.isEmpty);
-                final t = next < 0 ? 5 : next;
-                setState(() => _focusSlot = t);
-                _slotFocus[t].requestFocus();
-              } else {
-                _slots[i].text = digits;
-                _slots[i].selection =
-                    TextSelection.collapsed(offset: digits.length);
-                if (digits.isNotEmpty && i < 5) {
-                  setState(() => _focusSlot = i + 1);
-                  _slotFocus[i + 1].requestFocus();
-                } else {
-                  setState(() => _focusSlot = i);
-                }
-              }
-              _otpChanged();
-            },
+            onTap: () => _otpSlots.handleTap(i),
+            onChanged: (v) => _otpSlots.handleChanged(i, v),
           ),
         ),
         AnimatedContainer(

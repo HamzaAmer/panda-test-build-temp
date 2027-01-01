@@ -117,7 +117,10 @@ class _MerchantShellState extends State<MerchantShell> {
                           final (label, icon, activeIcon, badge) = tabs[i];
                           final active = i == _tab;
                           return Expanded(
-                            child: InkWell(
+                            // No InkWell tap splash/highlight frame;
+                            // the moving pill is the only feedback.
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
                               onTap: () {
                                 if (i == 4) {
                                   Navigator.of(context).maybePop();
@@ -125,7 +128,6 @@ class _MerchantShellState extends State<MerchantShell> {
                                   setState(() => _tab = i);
                                 }
                               },
-                              borderRadius: BorderRadius.circular(24),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
