@@ -36,7 +36,7 @@ class AtlasCheckIcon extends StatelessWidget {
         ? icon
         : Transform(
             alignment: Alignment.center,
-            transform: Matrix4.identity()..scaleByDouble(-1.0, 1.0, 1.0, 1.0),
+            transform: Matrix4.identity()..scale(-1.0, 1.0, 1.0),
             child: icon);
   }
 }
@@ -47,7 +47,7 @@ Widget atlasMirrorCheck(Widget child) => isEnglish
     ? child
     : Transform(
         alignment: Alignment.center,
-        transform: Matrix4.identity()..scaleByDouble(-1.0, 1.0, 1.0, 1.0),
+        transform: Matrix4.identity()..scale(-1.0, 1.0, 1.0),
         child: child);
 const _en = <String, String>{
   'ألعاب': 'Games',
