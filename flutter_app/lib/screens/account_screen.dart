@@ -127,46 +127,51 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(_name,
-                            style: const TextStyle(
-                                fontSize: 21,
-                                height: 1.55,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white)),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: PandaColors.sky.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                                color: PandaColors.sky.withValues(alpha: 0.4)),
+                    Text(_name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 21,
+                            height: 1.55,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white)),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: PandaColors.sky.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                            color: PandaColors.sky.withValues(alpha: 0.4)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                              PhosphorIcons.crown(
+                                  PhosphorIconsStyle.duotone),
+                              size: 13,
+                              color: PandaColors.sky),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                                tr('عضو منذ 2026 · حساب موثّق برقم الهاتف'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    height: 1.55,
+                                    fontWeight: FontWeight.w800,
+                                    color: PandaColors.sky)),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                  PhosphorIcons.crown(
-                                      PhosphorIconsStyle.duotone),
-                                  size: 13,
-                                  color: PandaColors.sky),
-                              const SizedBox(width: 5),
-                              Text(tr('عضو منذ 2026 · حساب موثّق برقم الهاتف'),
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: PandaColors.sky)),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 3),
-                    Text('$_city · عضو منذ 2026 · حساب موثّق برقم الهاتف',
+                    const SizedBox(height: 4),
+                    Text(_city,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             fontSize: 12.5,
                             height: 1.65,
@@ -482,7 +487,7 @@ class _AccountScreenState extends State<AccountScreen> {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 6,
             crossAxisSpacing: 4,
-            childAspectRatio: 1.15,
+            mainAxisExtent: 86,
             children: [
               for (final (icon, label, count, onTap) in states)
                 InkWell(
@@ -491,19 +496,53 @@ class _AccountScreenState extends State<AccountScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Badge(
-                        isLabelVisible: count > 0,
-                        label: Text('$count'),
-                        backgroundColor: PandaColors.badgeRed,
-                        child: Icon(icon, size: 27, color: PandaColors.ink),
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          clipBehavior: Clip.none,
+                          children: [
+                            Icon(icon, size: 27, color: PandaColors.ink),
+                            if (count > 0)
+                              PositionedDirectional(
+                                top: 0,
+                                end: 2,
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                      minWidth: 18, minHeight: 18),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 5),
+                                  alignment: Alignment.center,
+                                  decoration: const BoxDecoration(
+                                    color: PandaColors.badgeRed,
+                                    borderRadius:
+                                        BorderRadius.all(Radius.circular(99)),
+                                  ),
+                                  child: Text('$count',
+                                      style: const TextStyle(
+                                          fontSize: 11,
+                                          height: 1.3,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white)),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(label,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: PandaColors.grey700)),
+                      const SizedBox(height: 4),
+                      SizedBox(
+                        height: 30,
+                        child: Text(label,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 12,
+                                height: 1.25,
+                                fontWeight: FontWeight.w700,
+                                color: PandaColors.grey700)),
+                      ),
                     ],
                   ),
                 ),

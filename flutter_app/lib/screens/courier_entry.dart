@@ -27,12 +27,16 @@ import 'auth_flow.dart';
 /// dependency. Same viewBox (100), shapes and colours — not redrawn
 /// with a font or a substitute glyph.
 class AtlasCourierIcon extends StatelessWidget {
-  const AtlasCourierIcon({super.key, this.size = 104});
+  const AtlasCourierIcon({super.key, this.size = 104, this.shadow = false});
   final double size;
+
+  /// Preview: shadow only on the scene brand (.scene-brand .bag),
+  /// never on the splash icon, and no border ring anywhere.
+  final bool shadow;
 
   @override
   Widget build(BuildContext context) {
-    final radius = size * 0.24;
+    final radius = size * 32 / 118;
     return Semantics(
       image: true,
       label: tr('أيقونة تطبيق أطـــلـــس للمندوب'),
@@ -41,15 +45,15 @@ class AtlasCourierIcon extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(
-              color: PandaColors.sky.withValues(alpha: 0.4), width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: 44 * size / 118,
-              offset: Offset(0, 20 * size / 118),
-            ),
-          ],
+          boxShadow: shadow
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.45),
+                    blurRadius: 24 * size / 44,
+                    offset: Offset(0, 10 * size / 44),
+                  ),
+                ]
+              : null,
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius),
@@ -71,23 +75,20 @@ class _CourierIconPainter extends CustomPainter {
     final s = size.width / 100;
     canvas.scale(s);
     // <rect width="100" height="100" fill="#03668D"/>
-    canvas.drawRect(
-        const Rect.fromLTWH(0, 0, 100, 100),
+    canvas.drawRect(const Rect.fromLTWH(0, 0, 100, 100),
         Paint()..color = const Color(0xFF03668D));
     // White van body path, verbatim coordinates from the SVG.
     final body = Path()
       ..moveTo(20, 28)
       ..lineTo(55.5, 28)
-      ..arcToPoint(const Offset(60, 32.5),
-          radius: const Radius.circular(4.5))
+      ..arcToPoint(const Offset(60, 32.5), radius: const Radius.circular(4.5))
       ..lineTo(60, 34)
       ..lineTo(68.4, 34)
       ..cubicTo(71.2, 34, 73.1, 35.1, 74.7, 37.4)
       ..lineTo(84.5, 51.9)
       ..cubicTo(85.6, 52.8, 86.5, 54.6, 86.5, 56.6)
       ..lineTo(86.5, 61.8)
-      ..arcToPoint(const Offset(81.8, 66.5),
-          radius: const Radius.circular(4.7))
+      ..arcToPoint(const Offset(81.8, 66.5), radius: const Radius.circular(4.7))
       ..lineTo(78.2, 66.5)
       ..arcToPoint(const Offset(59.2, 66.5),
           radius: const Radius.circular(9.5), clockwise: false)
@@ -95,11 +96,9 @@ class _CourierIconPainter extends CustomPainter {
       ..arcToPoint(const Offset(21.4, 66.5),
           radius: const Radius.circular(9.5), clockwise: false)
       ..lineTo(20, 66.5)
-      ..arcToPoint(const Offset(14.5, 61),
-          radius: const Radius.circular(5.5))
+      ..arcToPoint(const Offset(14.5, 61), radius: const Radius.circular(5.5))
       ..lineTo(14.5, 33.5)
-      ..arcToPoint(const Offset(20, 28),
-          radius: const Radius.circular(5.5))
+      ..arcToPoint(const Offset(20, 28), radius: const Radius.circular(5.5))
       ..close();
     canvas.drawPath(body, Paint()..color = Colors.white);
     // Window.
@@ -154,7 +153,7 @@ class _CourierEntryBackground extends StatelessWidget {
             Color(0xFF0E5A7A),
             Color(0xFF0A4258),
             Color(0xFF07141C),
-            PandaColors.ink,
+            Color(0xFF0A0D11),
           ],
           stops: [0, 0.42, 0.78, 1],
         ),
@@ -174,8 +173,7 @@ class _CourierTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
         color: PandaColors.sky.withValues(alpha: 0.16),
-        border:
-            Border.all(color: PandaColors.sky.withValues(alpha: 0.45)),
+        border: Border.all(color: PandaColors.sky.withValues(alpha: 0.45)),
         borderRadius: BorderRadius.circular(PandaRadius.pill),
       ),
       child: Text(
@@ -183,6 +181,7 @@ class _CourierTag extends StatelessWidget {
         style: const TextStyle(
           fontFamily: 'Thmanyah',
           fontSize: 13.5,
+          height: 1.65,
           fontWeight: FontWeight.w700,
           color: Color(0xFFD9F2FF),
         ),
@@ -306,12 +305,14 @@ class CourierOpeningScreen extends StatefulWidget {
 
 class _CourierOpeningScreenState extends State<CourierOpeningScreen>
     with SingleTickerProviderStateMixin {
-  static const _total = Duration(milliseconds: 1600);
+  // Preview scheduleSplash: 1620ms, then splash-out 290ms.
+  static const _total = Duration(milliseconds: 1620);
   late final AnimationController _c =
       AnimationController(vsync: this, duration: _total);
   Timer? _timer;
   bool _started = false;
   bool _done = false;
+  bool _out = false;
 
   @override
   void didChangeDependencies() {
@@ -319,12 +320,16 @@ class _CourierOpeningScreenState extends State<CourierOpeningScreen>
     if (_started) return;
     _started = true;
     if (MediaQuery.disableAnimationsOf(context)) {
-      // Reduced motion: settled brand, short hold, no van travel.
+      // Reduced motion: settled brand, 650ms, straight to choice.
       _c.value = 1;
       _timer = Timer(const Duration(milliseconds: 650), _finish);
     } else {
       _c.forward();
-      _timer = Timer(_total, _finish);
+      _timer = Timer(_total, () {
+        if (!mounted || _done) return;
+        setState(() => _out = true);
+        _timer = Timer(const Duration(milliseconds: 290), _finish);
+      });
     }
   }
 
@@ -343,9 +348,9 @@ class _CourierOpeningScreenState extends State<CourierOpeningScreen>
   }
 
   /// Timeline helper: progress of a segment starting at [startMs]
-  /// lasting [durMs] within the 1600ms opening.
+  /// lasting [durMs] within the 1620ms opening.
   double _seg(double t, int startMs, int durMs, Curve curve) {
-    final raw = ((t * 1600 - startMs) / durMs).clamp(0.0, 1.0);
+    final raw = ((t * 1620 - startMs) / durMs).clamp(0.0, 1.0);
     return curve.transform(raw);
   }
 
@@ -354,73 +359,114 @@ class _CourierOpeningScreenState extends State<CourierOpeningScreen>
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return Scaffold(
       body: _CourierEntryBackground(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _finish, // tap skips the opening
-          child: SafeArea(
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (context, _) {
-                final t = _c.value;
-                final vanP = _seg(
-                    t, 90, 1080, const Cubic(0.45, 0.02, 0.25, 1));
-                final iconP = _seg(t, 1020, 550, AtlasMotion.spring);
-                final logoP = _seg(t, 1120, 440, AtlasMotion.ease);
-                final latinP = _seg(t, 1200, 400, AtlasMotion.ease);
-                final tagP = _seg(t, 1280, 320, AtlasMotion.spring);
-                final stageW =
-                    math.min(340.0, MediaQuery.sizeOf(context).width * 0.86);
-                return Center(
-                  child: SingleChildScrollView(
-                    physics: const ClampingScrollPhysics(),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Route stage mirrors in RTL (preview scaleX(-1)).
-                        Transform(
-                          alignment: Alignment.center,
-                          transform:
-                              Matrix4.diagonal3Values(rtl ? -1 : 1, 1, 1),
-                          child: CustomPaint(
-                            size: Size(stageW, stageW * 212 / 340),
-                            painter: _RouteStagePainter(progress: vanP),
-                          ),
-                        ),
-                        Transform.translate(
-                          offset: const Offset(0, -30),
-                          child: Opacity(
-                            opacity: iconP.clamp(0.0, 1.0),
-                            child: Transform.scale(
-                              scale: 0.86 + 0.14 * iconP,
-                              child: const AtlasCourierIcon(size: 118),
+        // Preview splash has no buttons and no tap-skip.
+        child: SafeArea(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              final t = _c.value;
+              final routeP = _seg(t, 90, 1020, AtlasMotion.ease);
+              final vanP = _seg(t, 90, 1080, const Cubic(0.45, 0.02, 0.25, 1));
+              final pinP = _seg(t, 980, 420, AtlasMotion.spring);
+              final iconP = _seg(t, 1020, 550, AtlasMotion.spring);
+              final logoP = _seg(t, 1120, 440, AtlasMotion.ease);
+              final latinP = _seg(t, 1200, 400, AtlasMotion.ease);
+              final tagP = _seg(t, 1280, 320, AtlasMotion.spring);
+              final stageW =
+                  math.min(340.0, MediaQuery.sizeOf(context).width * 0.86);
+              return Center(
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Route stage mirrors in RTL (preview scaleX(-1)).
+                      Transform(
+                        alignment: Alignment.center,
+                        transform: Matrix4.diagonal3Values(rtl ? -1 : 1, 1, 1),
+                        child: AnimatedOpacity(
+                          opacity: _out ? 0 : 1,
+                          duration: const Duration(milliseconds: 290),
+                          curve: AtlasMotion.ease,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 290),
+                            curve: AtlasMotion.ease,
+                            transform: Matrix4.translationValues(
+                                0, _out ? (rtl ? 14 : -14) : 0, 0),
+                            child: CustomPaint(
+                              size: Size(stageW, stageW * 212 / 340),
+                              painter: _RouteStagePainter(
+                                  progress: routeP,
+                                  vanProgress: vanP,
+                                  pinP: pinP),
                             ),
                           ),
                         ),
-                        Opacity(
-                          opacity: logoP.clamp(0.0, 1.0),
-                          child: Transform.translate(
-                            offset: Offset(0, 12 * (1 - logoP)),
-                            child: const AtlasWordmark(height: 62),
+                      ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 290),
+                        curve: AtlasMotion.ease,
+                        transform: Matrix4.translationValues(
+                            0, -30 + (_out ? -52 : 0), 0),
+                        child: Opacity(
+                          opacity: iconP.clamp(0.0, 1.0),
+                          child: Transform.scale(
+                            scale: (0.86 + 0.14 * iconP) * (_out ? .79 : 1),
+                            child: const AtlasCourierIcon(size: 118),
                           ),
                         ),
-                        Opacity(
-                          opacity: latinP.clamp(0.0, 1.0),
-                          child: const AtlasLatin(),
+                      ),
+                      AnimatedOpacity(
+                        opacity: _out ? .25 : logoP.clamp(0.0, 1.0),
+                        duration: const Duration(milliseconds: 290),
+                        curve: AtlasMotion.ease,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 290),
+                          curve: AtlasMotion.ease,
+                          transform: Matrix4.translationValues(
+                              0, 12 * (1 - logoP) + (_out ? -30 : 0), 0),
+                          child: Transform.scale(
+                            scale: _out ? .92 : 1,
+                            // Preview .logo-ar: 64px/900, kashida.
+                            child: const AtlasWordmark(height: 88),
+                          ),
                         ),
-                        Opacity(
-                          opacity: tagP.clamp(0.0, 1.0),
+                      ),
+                      AnimatedOpacity(
+                        opacity: _out ? 0 : latinP.clamp(0.0, 1.0),
+                        duration: const Duration(milliseconds: 290),
+                        curve: AtlasMotion.ease,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 290),
+                          curve: AtlasMotion.ease,
+                          transform:
+                              Matrix4.translationValues(0, _out ? -14 : 0, 0),
+                          // Preview .logo-en: 17px, .55em tracking.
+                          child: const AtlasLatin(
+                              fontSize: 17, letterSpacing: 9.35),
+                        ),
+                      ),
+                      AnimatedOpacity(
+                        opacity: _out ? 0 : tagP.clamp(0.0, 1.0),
+                        duration: const Duration(milliseconds: 290),
+                        curve: AtlasMotion.ease,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 290),
+                          curve: AtlasMotion.ease,
+                          transform:
+                              Matrix4.translationValues(0, _out ? -14 : 0, 0),
                           child: Transform.scale(
                             scale: 0.82 + 0.18 * tagP,
                             child: const _CourierTag(),
                           ),
                         ),
-                        const SizedBox(height: 28),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 28),
+                    ],
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -433,8 +479,11 @@ class _CourierOpeningScreenState extends State<CourierOpeningScreen>
 /// draw-on, start dot, destination pin pop, van travelling the
 /// curve with tangent rotation and spinning wheels.
 class _RouteStagePainter extends CustomPainter {
-  const _RouteStagePainter({required this.progress});
+  const _RouteStagePainter(
+      {required this.progress, required this.vanProgress, this.pinP = 1});
   final double progress;
+  final double vanProgress;
+  final double pinP;
 
   Path _routePath() => Path()
     ..moveTo(18, 182)
@@ -466,8 +515,8 @@ class _RouteStagePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(metric.extractPath(0, metric.length * progress), drawn);
     // Start dot.
-    canvas.drawCircle(const Offset(18, 182), 6.5,
-        Paint()..color = Colors.white);
+    canvas.drawCircle(
+        const Offset(18, 182), 6.5, Paint()..color = Colors.white);
     canvas.drawCircle(
         const Offset(18, 182),
         6.5,
@@ -475,42 +524,55 @@ class _RouteStagePainter extends CustomPainter {
           ..color = PandaColors.sky
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3.5);
-    // Destination pin pops near arrival.
-    final pinP = ((progress - 0.82) / 0.18).clamp(0.0, 1.0);
+    // Destination pin pops at 980ms (preview pinPop).
     if (pinP > 0) {
       canvas.save();
-      canvas.translate(302, 34);
+      canvas.translate(304, 22);
       final scale = (0.5 + 0.62 * pinP) * (pinP >= 1 ? 0.89 : 1);
       canvas.scale(scale);
       canvas.translate(0, -14 * (1 - pinP));
       final pin = Path()
         ..moveTo(0, 17)
         ..cubicTo(-10, 7, -14, 1, -14, -6)
-        ..arcToPoint(const Offset(14, -6),
-            radius: const Radius.circular(14))
+        ..arcToPoint(const Offset(14, -6), radius: const Radius.circular(14))
         ..cubicTo(14, 1, 10, 7, 0, 17)
         ..close();
       canvas.drawPath(pin, Paint()..color = PandaColors.sky);
-      canvas.drawCircle(const Offset(0, -6), 5.4,
-          Paint()..color = const Color(0xFF0A4258));
+      canvas.drawCircle(
+          const Offset(0, -6), 5.4, Paint()..color = const Color(0xFF0A4258));
       canvas.restore();
     }
-    // Van travelling the curve; fades/scales into the icon at the end.
-    if (progress > 0 && progress < 1) {
-      final tangent = metric.getTangentForOffset(metric.length * progress);
-      if (tangent != null) {
-        final fadeIn = (progress / 0.1).clamp(0.0, 1.0);
-        final fadeOut = ((1 - progress) / 0.1).clamp(0.0, 1.0);
-        final alpha = math.min(fadeIn, fadeOut);
-        canvas.save();
-        canvas.translate(tangent.position.dx, tangent.position.dy);
-        canvas.rotate(tangent.angle);
-        final vanScale = 0.92 + 0.08 * fadeIn - 0.2 * (1 - fadeOut);
-        canvas.scale(vanScale);
-        canvas.translate(-36, -34);
-        _paintVan(canvas, alpha, progress);
-        canvas.restore();
+    // Van: preview vanDrive keyframes verbatim (translate/rotate/
+    // scale/opacity), 1.08s from 90ms.
+    if (vanProgress > 0 && vanProgress < 1) {
+      const keys = <(double, double, double, double, double, double)>[
+        // t, x, y, rotateDeg, scale, opacity
+        (0, -16, 146, 0, .92, 0),
+        (.1, 5, 139, -11, .95, 1),
+        (.3, 48, 124, -34, 1, 1),
+        (.52, 104, 72, -16, 1, 1),
+        (.72, 172, 52, -26, .97, 1),
+        (.9, 232, 12, -8, .9, 1),
+        (1, 258, 4, 0, .72, 0),
+      ];
+      var a = keys.first, b = keys.last;
+      for (var i = 0; i < keys.length - 1; i++) {
+        if (vanProgress >= keys[i].$1 && vanProgress <= keys[i + 1].$1) {
+          a = keys[i];
+          b = keys[i + 1];
+          break;
+        }
       }
+      final k = b.$1 == a.$1
+          ? 0.0
+          : ((vanProgress - a.$1) / (b.$1 - a.$1)).clamp(0.0, 1.0);
+      double lerp(double x, double y) => x + (y - x) * k;
+      canvas.save();
+      canvas.translate(lerp(a.$2, b.$2), lerp(a.$3, b.$3));
+      canvas.rotate(lerp(a.$4, b.$4) * math.pi / 180);
+      canvas.scale(lerp(a.$5, b.$5));
+      _paintVan(canvas, lerp(a.$6, b.$6).clamp(0.0, 1.0), vanProgress);
+      canvas.restore();
     }
   }
 
@@ -529,8 +591,7 @@ class _RouteStagePainter extends CustomPainter {
       ..lineTo(66, 27)
       ..cubicTo(66.9, 28.1, 67.4, 29.5, 67.4, 30.8)
       ..lineTo(67.4, 38)
-      ..arcToPoint(const Offset(64.4, 41),
-          radius: const Radius.circular(3))
+      ..arcToPoint(const Offset(64.4, 41), radius: const Radius.circular(3))
       ..lineTo(60.2, 41)
       ..arcToPoint(const Offset(41.8, 41),
           radius: const Radius.circular(9.5), clockwise: false)
@@ -579,7 +640,9 @@ class _RouteStagePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RouteStagePainter old) =>
-      old.progress != progress;
+      old.progress != progress ||
+      old.vanProgress != vanProgress ||
+      old.pinP != pinP;
 }
 
 // ---------------------------------------------------------------------------
@@ -750,9 +813,7 @@ class _CourierPhoneScreenState extends State<CourierPhoneScreen> {
                 ),
                 const SizedBox(height: 28),
                 Text(
-                  widget.signup
-                      ? tr('حساب مندوب جديد')
-                      : tr('تسجيل الدخول'),
+                  widget.signup ? tr('حساب مندوب جديد') : tr('تسجيل الدخول'),
                   style: const TextStyle(
                     fontFamily: 'Thmanyah',
                     fontSize: 31,
@@ -810,7 +871,9 @@ class _CourierPhoneScreenState extends State<CourierPhoneScreen> {
                           child: TextField(
                             controller: _phone,
                             keyboardType: TextInputType.phone,
-                            autofillHints: const [AutofillHints.telephoneNumber],
+                            autofillHints: const [
+                              AutofillHints.telephoneNumber
+                            ],
                             style: const TextStyle(
                               fontFamily: 'Thmanyah',
                               fontSize: 19,
@@ -926,8 +989,7 @@ class _CourierOtpScreenState extends State<CourierOtpScreen>
         await Future<void>.delayed(const Duration(milliseconds: 55));
       }
     }
-    await Future<void>.delayed(
-        Duration(milliseconds: reduced ? 60 : 150));
+    await Future<void>.delayed(Duration(milliseconds: reduced ? 60 : 150));
     _verify();
   }
 
@@ -985,7 +1047,8 @@ class _CourierOtpScreenState extends State<CourierOtpScreen>
                     children: [
                       TextSpan(text: '${tr('بعثنا رمز من 6 أرقام لرقمك')} '),
                       TextSpan(
-                        text: '\u200e+218 ${formatLibyaPhone(widget.phone)}\u200e',
+                        text:
+                            '\u200e+218 ${formatLibyaPhone(widget.phone)}\u200e',
                         style: const TextStyle(
                             fontWeight: FontWeight.w700, color: Colors.white),
                       ),
@@ -1069,8 +1132,7 @@ class _CourierOtpScreenState extends State<CourierOtpScreen>
                                 ),
                               ),
                               onTap: () => _otpSlots.handleTap(i),
-                              onChanged: (v) =>
-                                  _otpSlots.handleChanged(i, v),
+                              onChanged: (v) => _otpSlots.handleChanged(i, v),
                             ),
                           ),
                         ],
@@ -1086,8 +1148,7 @@ class _CourierOtpScreenState extends State<CourierOtpScreen>
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFC24B).withValues(alpha: 0.1),
                     border: Border.all(
-                        color:
-                            const Color(0xFFFFC24B).withValues(alpha: 0.55)),
+                        color: const Color(0xFFFFC24B).withValues(alpha: 0.55)),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Column(
@@ -1295,11 +1356,9 @@ class CourierApprovalScreen extends StatelessWidget {
                             if (i > 0)
                               Divider(
                                   height: 1,
-                                  color:
-                                      Colors.white.withValues(alpha: 0.09)),
+                                  color: Colors.white.withValues(alpha: 0.09)),
                             InkWell(
-                              onTap: () =>
-                                  _courierToast(context, steps[i].$5),
+                              onTap: () => _courierToast(context, steps[i].$5),
                               child: Padding(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 13),
@@ -1465,11 +1524,9 @@ class CourierConsentScreen extends StatelessWidget {
                             if (i > 0)
                               Divider(
                                   height: 1,
-                                  color:
-                                      Colors.white.withValues(alpha: 0.09)),
+                                  color: Colors.white.withValues(alpha: 0.09)),
                             Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 11),
+                              padding: const EdgeInsets.symmetric(vertical: 11),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [

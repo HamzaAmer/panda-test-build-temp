@@ -357,6 +357,30 @@ const _en = <String, String>{
       'The courier location is shared with their consent, only during an active delivery, and stops immediately if they leave the app.',
   'بياناتك ما تنباع ولا تنشارك للإعلانات.':
       'Your data is never sold or shared for advertising.',
+  'جارٍ الاتصال…': 'Connecting…',
+  '5 الوقفات بالترتيب': '5 stops in order',
+  'ما فيش مهمة توا': 'No task right now',
+  'خليك متاح، وأول مهمة قريبة منك حتطلع هنا بأرباحها ومسافتها قبل ما تقبل.':
+      'Stay available and the first nearby task will appear here with its earnings and distance before you accept.',
+  'فعّل روحك الأول': 'Activate yourself first',
+  'وافق على مشاركة الموقع وفعّل الإتاحة باش توصلك المهام.':
+      'Consent to location sharing and turn availability on so tasks can reach you.',
+  'تمام، رفضت المهمة — حتوصلك غيرها وانت متاح.':
+      "OK, you declined the task — another will arrive while you're available.",
+  'تفعّلت — المهام القريبة حتوصلك هنا.':
+      "You're live — nearby tasks will arrive here.",
+  'طفيت الإتاحة — مشاركة موقعك وقفت.':
+      'Availability off — location sharing stopped.',
+  'تأكيد قبول الجولة': 'Confirm accepting the round',
+  'غداً 5:00 – 8:00 مساءً · استلامان وثلاثة تسليمات · الأجر 35 د.ل · تحصيل كاش 584 د.ل.':
+      'Tomorrow 5:00 – 8:00 PM · two pickups, three deliveries · wage 35 LYD · collect 584 LYD cash.',
+  'تمام، اقبل الجولة': 'Yes, accept the round',
+  'استرجاع من الزبون': 'Customer return',
+  'تستلم الطرد من الزبون وتوصله لمتجر النور غداً 10:00 صباحاً.':
+      'Collect the parcel from the customer and deliver it to Al-Noor Store tomorrow at 10:00 AM.',
+  'تمام، اقبل الاسترجاع': 'Yes, accept the return',
+  'قبلت الاسترجاع — حيطلع لك غداً 10:00 صباحاً.':
+      'Return accepted — it appears tomorrow at 10:00 AM.',
   'سلام، أحمد': 'Hi, Ahmed',
   'مندوب معتمد — طرابلس': 'Approved courier — Tripoli',
   'متاح للشغل': 'Available for work',
@@ -487,9 +511,9 @@ const _en = <String, String>{
   'الزبون والمتجر والدعم — داخل التطبيق بس، بلا أرقام شخصية.':
       'Customer, store and support — inside the app only, no personal numbers.',
   'زبون — رحلة باب بن غشير': 'Customer — Bab Ben Ghashir trip',
-  'تمام، نستنى فيك عند العمارة': 'OK, waiting for you at the building',
+  'تمام، نستنى فيك عند العمارة': "OK, I'm waiting for you at the building",
   'متجر النور — حي الأندلس': 'Al-Noor Store — Hay Al-Andalus',
-  'الطرد جاهز عند الكاشير': 'The parcel is ready at the cashier',
+  'الطرد جاهز عند الكاشير': 'The parcel is ready at the till',
   'دعم أطـــلـــس': 'ATLAS Support',
   'أهلاً بيك، كيف نقدروا نعاونوك؟': 'Welcome, how can we help you?',
   'توا': 'Now',
@@ -498,13 +522,13 @@ const _en = <String, String>{
   'متجر رحلتك الحالية': "Your current trip's store",
   'يرد عليك فريق أطـــلـــس': 'The ATLAS team replies to you',
   'سلام، أنا المندوب واستلمت طلبك من المتجر.':
-      'Hi, I am the courier and I collected your order from the store.',
+      "Hi, I'm the courier and I've collected your order from the store.",
   'تمام، نستنى فيك عند العمارة. الباب الرئيسي مفتوح.':
-      'OK, waiting for you at the building. The main door is open.',
+      "Great, I'm waiting at the building. The main door is open.",
   'تمام، قربت نوصل. خلي رمز التسليم جاهز عندك.':
-      'OK, almost there. Keep your delivery code ready.',
+      'Almost there. Please keep your delivery code ready.',
   'سلام، الطرد جاهز عند الكاشير ورمز الاستلام مع الموظف.':
-      'Hi, the parcel is ready at the cashier and the pickup code is with the employee.',
+      'Hi, the parcel is ready at the till and the pickup code is with the staff.',
   'تمام، أنا في الطريق للمتجر.': 'OK, I am on my way to the store.',
   'أهلاً بيك في دعم أطـــلـــس، كيف نقدروا نعاونوك؟':
       'Welcome to ATLAS Support, how can we help you?',

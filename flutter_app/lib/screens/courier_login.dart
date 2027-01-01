@@ -62,6 +62,10 @@ class _CourierLoginPageState extends State<CourierLoginPage>
       vsync: this, duration: const Duration(milliseconds: 1260));
   late final AnimationController _shake = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 380));
+  // Preview slotPulse: focused empty slot dot, 1.15s ease-in-out.
+  late final AnimationController _pulse = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1150))
+    ..repeat(reverse: true);
 
   bool get _reduced => MediaQuery.disableAnimationsOf(context);
   bool get _rtl => Directionality.of(context) == TextDirection.rtl;
@@ -72,18 +76,20 @@ class _CourierLoginPageState extends State<CourierLoginPage>
     _autoTimer?.cancel();
     _away.dispose();
     _shake.dispose();
+    _pulse.dispose();
     _phone.dispose();
     _phoneFocus.dispose();
     _otpSlots.dispose();
     super.dispose();
   }
 
-  // Preview stage offsets (px in a 392-wide frame).
-  (double, double, double, double, double, double) get _offsets {
+  // Preview stage offsets (px in a 392-wide frame):
+  // far, mid, road, wheelDeg, riderX, riderScale, riderY.
+  (double, double, double, double, double, double, double) get _offsets {
     final base = switch (_stage) {
-      _Stage.choice => (0.0, 0.0, 0.0, 0.0, 14.0, 1.0),
-      _Stage.phone => (9.0, 24.0, 52.0, -132.0, -16.0, .965),
-      _Stage.otp => (18.0, 48.0, 104.0, -264.0, -46.0, .93),
+      _Stage.choice => (0.0, 0.0, 0.0, 0.0, 14.0, 1.0, 0.0),
+      _Stage.phone => (9.0, 24.0, 52.0, -132.0, -16.0, .965, -4.0),
+      _Stage.otp => (18.0, 48.0, 104.0, -264.0, -46.0, .93, -8.0),
     };
     final typeN = _stage == _Stage.phone
         ? _phoneDigits.toDouble()
@@ -100,12 +106,16 @@ class _CourierLoginPageState extends State<CourierLoginPage>
       base.$4 - typeN * rot,
       (base.$5 - typeN * px) * _dir,
       base.$6,
+      base.$7,
     );
   }
+
+  bool _ridingBack = false;
 
   void _go(_Stage stage) {
     if (_busy) return;
     setState(() {
+      _ridingBack = stage.index < _stage.index;
       _stage = stage;
       _riding = !_reduced;
     });
@@ -246,7 +256,8 @@ class _CourierLoginPageState extends State<CourierLoginPage>
       ..showSnackBar(SnackBar(
         content: Text(tr('تم، بعثنا رمز جديد لرقمك.'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontFamily: 'Thmanyah', fontSize: 13.5)),
+            style: const TextStyle(
+                fontFamily: 'Thmanyah', fontSize: 13.5, height: 1.65)),
         backgroundColor: const Color(0xFF1C2531),
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -259,307 +270,371 @@ class _CourierLoginPageState extends State<CourierLoginPage>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final sheetH = math.min(430.0, math.max(372.0, size.height * .44));
-    final o = _offsets;
-    return Scaffold(
-      backgroundColor: const Color(0xFF050E16),
-      body: Stack(
-        children: [
-          Column(
+    // Final preview cascade: min(400, max(348, 42%)); short screens
+    // (max-height 720) min(404, max(368, 52%)).
+    final sheetH = size.height <= 720
+        ? math.min(404.0, math.max(368.0, size.height * .52))
+        : math.min(400.0, math.max(348.0, size.height * .42));
+    // Back: visible button + iPhone edge swipe from the reading-start
+    // edge following the language (right in Arabic, left in English)
+    // + system back — all step phone->choice / otp->phone.
+    return PopScope(
+      canPop: _stage == _Stage.choice,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _backStage();
+      },
+      child: Stack(children: [
+        Scaffold(
+          backgroundColor: const Color(0xFF050E16),
+          body: Stack(
             children: [
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
+              // Parallax layers + wheels + rider travel together over
+              // 920ms, preview cubic-bezier(.3,.9,.25,1).
+              TweenAnimationBuilder<
+                  (double, double, double, double, double, double, double)>(
+                tween: _OffsetsTween(end: _offsets),
+                duration: Duration(milliseconds: _reduced ? 0 : 920),
+                curve: const Cubic(.3, .9, .25, 1),
+                builder: (context, o, _) => Column(
                   children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(end: _away.value),
-                      duration: const Duration(milliseconds: 16),
-                      builder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                    AnimatedBuilder(
-                      animation: _away,
-                      builder: (context, _) {
-                        final a = Curves.easeInCubic.transform(_away.value);
-                        return CustomPaint(
-                          painter: _StreetPainter(
-                            farX: o.$1 + 44 * _dir * a,
-                            midX: o.$2 + 148 * _dir * a,
-                            roadX: o.$3 + 330 * _dir * a,
+                    Expanded(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(end: _away.value),
+                            duration: const Duration(milliseconds: 16),
+                            builder: (_, __, ___) => const SizedBox.shrink(),
                           ),
-                        );
-                      },
-                    ),
-                    // Brand row.
-                    PositionedDirectional(
-                      top: MediaQuery.viewPaddingOf(context).top + 20,
-                      start: 20,
-                      end: 20,
-                      child: AnimatedOpacity(
-                        opacity: _away.value > 0 ? 0 : 1,
-                        duration: const Duration(milliseconds: 400),
-                        child: Row(
-                          children: [
-                            const AtlasCourierIcon(size: 46),
-                            const SizedBox(width: 11),
-                            const Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('أطـــلـــس',
-                                    style: TextStyle(
-                                        fontFamily: 'Thmanyah',
-                                        fontSize: 27,
-                                        height: 1.55,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white)),
-                                Text('ATLAS',
-                                    textDirection: TextDirection.ltr,
-                                    style: TextStyle(
-                                        fontFamily: 'Thmanyah',
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 4.4,
-                                        color: PandaColors.sky)),
-                              ],
-                            ),
-                            const Spacer(),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: const Color(0x8C051824),
-                                border: Border.all(
-                                    color:
-                                        PandaColors.sky.withValues(alpha: .45)),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(tr('تطبيق المندوب'),
-                                  style: const TextStyle(
-                                      fontFamily: 'Thmanyah',
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFFD9F2FF))),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Scooter.
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 14,
-                      child: Center(
-                        child: AnimatedBuilder(
-                          animation: _away,
-                          builder: (context, child) {
-                            final t = _away.value;
-                            // rideAway2 keyframes.
-                            double dx, dy, sc, rot, op;
-                            if (t == 0) {
-                              dx = 0;
-                              dy = 0;
-                              sc = 1;
-                              rot = 0;
-                              op =
-                                  1; // stage offset animated by container below
-                            } else if (t < .14) {
-                              final k = t / .14;
-                              dx = o.$5 + 11 * _dir * k;
-                              dy = -8 + 3 * k;
-                              sc = o.$6;
-                              rot = .8 * _dir * k;
-                              op = 1;
-                            } else if (t < .38) {
-                              final k = (t - .14) / .24;
-                              dx = o.$5 + (11 - 129 * k) * _dir;
-                              dy = -5 - 13 * k;
-                              sc = o.$6 * (1 - .2 * k);
-                              rot = (.8 - 1.4 * k) * _dir;
-                              op = 1;
-                            } else if (t < .72) {
-                              final k = (t - .38) / .34;
-                              dx = o.$5 + (-118 - 120 * k) * _dir;
-                              dy = -18 - 26 * k;
-                              sc = o.$6 * (.8 - .28 * k);
-                              rot = (-.6 - .6 * k) * _dir;
-                              op = 1 - .08 * k;
-                            } else {
-                              final k = (t - .72) / .28;
-                              dx = o.$5 + (-238 - 110 * k) * _dir;
-                              dy = -44 - 28 * k;
-                              sc = o.$6 * (.52 - .22 * k);
-                              rot = (-1.2 - .4 * k) * _dir;
-                              op = .92 * (1 - k);
-                            }
-                            return Opacity(
-                              opacity: op.clamp(0, 1),
-                              child: Transform.translate(
-                                offset: Offset(dx, dy),
-                                child: Transform.rotate(
-                                  angle: rot * math.pi / 180,
-                                  child:
-                                      Transform.scale(scale: sc, child: child),
+                          AnimatedBuilder(
+                            animation: Listenable.merge([_away, _pulse]),
+                            builder: (context, _) {
+                              final a =
+                                  Curves.easeInCubic.transform(_away.value);
+                              return CustomPaint(
+                                painter: _StreetPainter(
+                                  farX: o.$1 + 44 * _dir * a,
+                                  midX: o.$2 + 148 * _dir * a,
+                                  roadX: o.$3 + 330 * _dir * a,
+                                  glow: _reduced ? .5 : _pulse.value,
                                 ),
+                              );
+                            },
+                          ),
+                          // Brand row.
+                          PositionedDirectional(
+                            top: MediaQuery.viewPaddingOf(context).top + 20,
+                            start: 20,
+                            end: 20,
+                            child: AnimatedOpacity(
+                              opacity: _away.value > 0 ? 0 : 1,
+                              duration: const Duration(milliseconds: 400),
+                              child: Row(
+                                children: [
+                                  const AtlasCourierIcon(
+                                      size: 44, shadow: true),
+                                  const SizedBox(width: 12),
+                                  const Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text('أطـــلـــس',
+                                          style: TextStyle(
+                                              fontFamily: 'Thmanyah',
+                                              fontSize: 24,
+                                              height: 1.55,
+                                              fontWeight: FontWeight.w900,
+                                              color: Colors.white)),
+                                      Text('ATLAS',
+                                          textDirection: TextDirection.ltr,
+                                          style: TextStyle(
+                                              fontFamily: 'Thmanyah',
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 4.4,
+                                              color: PandaColors.sky)),
+                                    ],
+                                  ),
+                                  const Spacer(),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0x8C051824),
+                                      border: Border.all(
+                                          color: PandaColors.sky
+                                              .withValues(alpha: .45)),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(tr('تطبيق المندوب'),
+                                        style: const TextStyle(
+                                            fontFamily: 'Thmanyah',
+                                            fontSize: 12,
+                                            height: 1.65,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFFD9F2FF))),
+                                  ),
+                                ],
                               ),
-                            );
-                          },
-                          child: AnimatedContainer(
-                            duration:
-                                Duration(milliseconds: _reduced ? 0 : 920),
-                            curve: const Cubic(.3, .9, .25, 1),
-                            transform: Matrix4.translationValues(
-                                _away.value > 0 ? 0 : o.$5,
-                                _away.value > 0
-                                    ? 0
-                                    : (_stage == _Stage.choice
-                                        ? 0
-                                        : _stage == _Stage.phone
-                                            ? -4
-                                            : -8),
-                                0),
-                            child: Transform.scale(
-                              scale: _away.value > 0 ? 1 : o.$6,
-                              child: Transform(
-                                alignment: Alignment.center,
-                                transform: Matrix4.diagonal3Values(
-                                    _rtl ? 1 : -1, 1, 1),
-                                child: CustomPaint(
-                                  size: Size(
-                                      math.min(308, size.width * .86),
-                                      math.min(308, size.width * .86) *
-                                          220 /
-                                          340),
-                                  painter: _ScooterPainter(
-                                    wheelDeg: o.$4 -
-                                        760 *
-                                            Curves.easeIn
-                                                .transform(_away.value),
-                                    rev: _rev,
-                                    riding: _riding || _away.value > 0,
+                            ),
+                          ),
+                          // Scooter.
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: size.height <= 720 ? 8 : 14,
+                            child: Center(
+                              child: AnimatedBuilder(
+                                animation: _away,
+                                builder: (context, child) {
+                                  final t = _away.value;
+                                  // rideAway2 keyframes.
+                                  double dx, dy, sc, rot, op;
+                                  if (t == 0) {
+                                    dx = 0;
+                                    dy = 0;
+                                    sc = 1;
+                                    rot = 0;
+                                    op =
+                                        1; // stage offset animated by container below
+                                  } else if (t < .14) {
+                                    final k = t / .14;
+                                    dx = o.$5 + 11 * _dir * k;
+                                    dy = -8 + 3 * k;
+                                    sc = o.$6;
+                                    rot = .8 * _dir * k;
+                                    op = 1;
+                                  } else if (t < .38) {
+                                    final k = (t - .14) / .24;
+                                    dx = o.$5 + (11 - 129 * k) * _dir;
+                                    dy = -5 - 13 * k;
+                                    sc = o.$6 * (1 - .2 * k);
+                                    rot = (.8 - 1.4 * k) * _dir;
+                                    op = 1;
+                                  } else if (t < .72) {
+                                    final k = (t - .38) / .34;
+                                    dx = o.$5 + (-118 - 120 * k) * _dir;
+                                    dy = -18 - 26 * k;
+                                    sc = o.$6 * (.8 - .28 * k);
+                                    rot = (-.6 - .6 * k) * _dir;
+                                    op = 1 - .08 * k;
+                                  } else {
+                                    final k = (t - .72) / .28;
+                                    dx = o.$5 + (-238 - 110 * k) * _dir;
+                                    dy = -44 - 28 * k;
+                                    sc = o.$6 * (.52 - .22 * k);
+                                    rot = (-1.2 - .4 * k) * _dir;
+                                    op = .92 * (1 - k);
+                                  }
+                                  return Opacity(
+                                    opacity: op.clamp(0, 1),
+                                    child: Transform.translate(
+                                      offset: Offset(dx, dy),
+                                      child: Transform.rotate(
+                                        angle: rot * math.pi / 180,
+                                        child: Transform.scale(
+                                            scale: sc, child: child),
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: Transform.translate(
+                                  offset: Offset(_away.value > 0 ? 0 : o.$5,
+                                      _away.value > 0 ? 0 : o.$7),
+                                  child: Transform.scale(
+                                    scale: _away.value > 0 ? 1 : o.$6,
+                                    child: Transform(
+                                      alignment: Alignment.center,
+                                      transform: Matrix4.diagonal3Values(
+                                          _rtl ? 1 : -1, 1, 1),
+                                      child: CustomPaint(
+                                        size: Size(
+                                            math.min(
+                                                size.height <= 720 ? 262 : 308,
+                                                size.width * .86),
+                                            math.min(
+                                                    size.height <= 720
+                                                        ? 262
+                                                        : 308,
+                                                    size.width * .86) *
+                                                220 /
+                                                340),
+                                        painter: _ScooterPainter(
+                                          wheelDeg: o.$4 -
+                                              760 *
+                                                  Curves.easeIn
+                                                      .transform(_away.value),
+                                          rev: _rev,
+                                          riding: _riding || _away.value > 0,
+                                          ridingBack: _ridingBack,
+                                          glow: _reduced ? .5 : _pulse.value,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                    // Sheet.
+                    AnimatedBuilder(
+                      animation: _away,
+                      builder: (context, child) => Transform.translate(
+                        offset: Offset(
+                            0,
+                            sheetH *
+                                1.12 *
+                                Curves.easeIn.transform(_away.value)),
+                        child: Opacity(
+                            opacity: 1 - .75 * _away.value, child: child),
+                      ),
+                      child: Container(
+                        height: sheetH,
+                        margin: const EdgeInsets.only(top: 0),
+                        transform: Matrix4.translationValues(0, -20, 0),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0xFF10161F), Color(0xFF0A0D11)],
+                            stops: [0, .325],
+                          ),
+                          border: Border(
+                              top: BorderSide(
+                                  color: PandaColors.sky.withValues(alpha: .35),
+                                  width: 1)),
+                          borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(32)),
+                          boxShadow: const [
+                            BoxShadow(
+                                color: Color(0x80000000),
+                                blurRadius: 40,
+                                offset: Offset(0, -16))
+                          ],
+                        ),
+                        padding: EdgeInsets.fromLTRB(24, 16, 24,
+                            24 + MediaQuery.viewPaddingOf(context).bottom),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (var i = 0; i < 3; i++) ...[
+                                  if (i > 0) const SizedBox(width: 8),
+                                  AnimatedContainer(
+                                    duration: const Duration(milliseconds: 450),
+                                    curve: AtlasMotion.spring,
+                                    width: i == _stage.index ? 24 : 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: i < _stage.index
+                                          ? const Color(0xFF3DDC97)
+                                          : i == _stage.index
+                                              ? PandaColors.sky
+                                              : Colors.white
+                                                  .withValues(alpha: .18),
+                                      borderRadius: BorderRadius.circular(999),
+                                      boxShadow: i == _stage.index
+                                          ? [
+                                              BoxShadow(
+                                                  color: PandaColors.sky
+                                                      .withValues(alpha: .45),
+                                                  blurRadius: 14,
+                                                  offset: const Offset(0, 4))
+                                            ]
+                                          : null,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            Expanded(child: _panel()),
+                          ],
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              // Sheet.
+              // Sky veil morph.
               AnimatedBuilder(
                 animation: _away,
-                builder: (context, child) => Transform.translate(
-                  offset: Offset(
-                      0, sheetH * 1.12 * Curves.easeIn.transform(_away.value)),
-                  child: Opacity(opacity: 1 - .75 * _away.value, child: child),
-                ),
-                child: Container(
-                  height: sheetH,
-                  margin: const EdgeInsets.only(top: 0),
-                  transform: Matrix4.translationValues(0, -20, 0),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFF10161F), Color(0xFF0B0E13)],
-                      stops: [0, .3],
-                    ),
-                    border: Border(
-                        top: BorderSide(
-                            color: PandaColors.sky.withValues(alpha: .5),
-                            width: 1.5)),
-                    borderRadius:
-                        const BorderRadius.vertical(top: Radius.circular(34)),
-                    boxShadow: const [
-                      BoxShadow(
-                          color: Color(0x8C000000),
-                          blurRadius: 48,
-                          offset: Offset(0, -22))
-                    ],
-                  ),
-                  padding: EdgeInsets.fromLTRB(24, 16, 24,
-                      22 + MediaQuery.viewPaddingOf(context).bottom),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          for (var i = 0; i < 3; i++) ...[
-                            if (i > 0) const SizedBox(width: 7),
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 450),
-                              curve: AtlasMotion.spring,
-                              width: i == _stage.index ? 30 : 9,
-                              height: 9,
-                              decoration: BoxDecoration(
-                                color: i < _stage.index
-                                    ? const Color(0xFF3DDC97)
-                                    : i == _stage.index
-                                        ? PandaColors.sky
-                                        : Colors.white.withValues(alpha: .18),
-                                borderRadius: BorderRadius.circular(999),
-                                boxShadow: i == _stage.index
-                                    ? [
-                                        BoxShadow(
-                                            color: PandaColors.sky
-                                                .withValues(alpha: .45),
-                                            blurRadius: 14,
-                                            offset: const Offset(0, 4))
-                                      ]
-                                    : null,
-                              ),
+                builder: (context, _) {
+                  final p = ((_away.value - .49) / .49).clamp(0.0, 1.0);
+                  if (p == 0) return const SizedBox.shrink();
+                  return Positioned.fill(
+                    child: IgnorePointer(
+                      child: ClipPath(
+                        clipper: _CircleClipper(
+                            center: Offset(size.width * (_rtl ? .22 : .78),
+                                size.height * .36),
+                            radius: size.longestSide *
+                                1.35 *
+                                const Cubic(.5, 0, .75, .4).transform(p)),
+                        child: const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              center: Alignment(-.56, -.28),
+                              radius: 1.2,
+                              colors: [
+                                Color(0xFF8FD8F8),
+                                Color(0xFF3FA9DC),
+                                Color(0xFF0A6C8F),
+                                Color(0xFF06222F)
+                              ],
+                              stops: [0, .34, .62, 1],
                             ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Expanded(child: _panel()),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          // Sky veil morph.
-          AnimatedBuilder(
-            animation: _away,
-            builder: (context, _) {
-              final p = ((_away.value - .49) / .49).clamp(0.0, 1.0);
-              if (p == 0) return const SizedBox.shrink();
-              return Positioned.fill(
-                child: IgnorePointer(
-                  child: ClipPath(
-                    clipper: _CircleClipper(
-                        center: Offset(
-                            size.width * (_rtl ? .22 : .78), size.height * .36),
-                        radius: size.longestSide *
-                            1.35 *
-                            const Cubic(.5, 0, .75, .4).transform(p)),
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          center: Alignment(-.56, -.28),
-                          radius: 1.2,
-                          colors: [
-                            Color(0xFF8FD8F8),
-                            Color(0xFF3FA9DC),
-                            Color(0xFF0A6C8F),
-                            Color(0xFF06222F)
-                          ],
-                          stops: [0, .34, .62, 1],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
+                  );
+                },
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        if (_stage != _Stage.choice)
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            width: 24,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragStart: (_) => _edgeDrag = 0,
+              onHorizontalDragUpdate: (d) => _edgeDrag += d.delta.dx,
+              onHorizontalDragEnd: (d) {
+                final v = d.primaryVelocity ?? 0;
+                // Arabic: from the right edge leftwards; English:
+                // from the left edge rightwards.
+                final passed = _rtl
+                    ? (_edgeDrag < -56 || v < -420)
+                    : (_edgeDrag > 56 || v > 420);
+                if (passed) _backStage();
+              },
+            ),
+          ),
+      ]),
     );
+  }
+
+  double _edgeDrag = 0;
+
+  void _backStage() {
+    if (_busy || _btnBusy) return;
+    switch (_stage) {
+      case _Stage.otp:
+        _go(_Stage.phone);
+      case _Stage.phone:
+        _go(_Stage.choice);
+      case _Stage.choice:
+        break;
+    }
   }
 
   Widget _panel() {
@@ -585,9 +660,9 @@ class _CourierLoginPageState extends State<CourierLoginPage>
     );
   }
 
-  TextStyle get _h2 => const TextStyle(
+  TextStyle get _h2 => TextStyle(
       fontFamily: 'Thmanyah',
-      fontSize: 29,
+      fontSize: MediaQuery.sizeOf(context).height <= 720 ? 25 : 28,
       height: 1.55,
       fontWeight: FontWeight.w900,
       color: Colors.white);
@@ -599,14 +674,14 @@ class _CourierLoginPageState extends State<CourierLoginPage>
           const Spacer(),
           _skyButton(
             label: tr('تسجيل الدخول'),
-            icon: PhosphorIcons.userCircle(),
+            icon: PhosphorIcons.user(),
             onTap: () {
               _revPulse();
               setState(() => _signup = false);
               _go(_Stage.phone);
             },
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 12),
           _ghostButton(
             label: tr('إنشاء حساب جديد'),
             icon: PhosphorIcons.car(),
@@ -617,14 +692,14 @@ class _CourierLoginPageState extends State<CourierLoginPage>
             },
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 14),
+            padding: const EdgeInsets.only(top: 16),
             child: Text(tr('حسابك واحد في أطـــلـــس برقم هاتفك.'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                     fontFamily: 'Thmanyah',
                     fontSize: 13,
-                    height: 1.8,
-                    color: Color(0xFF8FB4C9))),
+                    height: 1.75,
+                    color: Color(0xFF9DB4C6))),
           ),
         ],
       );
@@ -638,9 +713,9 @@ class _CourierLoginPageState extends State<CourierLoginPage>
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .08),
+                color: const Color(0xFF1A222E),
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: .09)),
+                border: Border.all(color: Colors.white.withValues(alpha: .07)),
               ),
               child: Icon(backArrowIcon(), size: 20, color: Colors.white),
             ),
@@ -680,7 +755,7 @@ class _CourierLoginPageState extends State<CourierLoginPage>
                             fontFamily: 'Thmanyah',
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFFA8BCCB))),
+                            color: Color(0xFF9DB4C6))),
                     const SizedBox(width: 12),
                     Expanded(
                       child: TextField(
@@ -689,13 +764,15 @@ class _CourierLoginPageState extends State<CourierLoginPage>
                         keyboardType: TextInputType.phone,
                         autofillHints: const [AutofillHints.telephoneNumber],
                         textDirection: TextDirection.ltr,
-                        style: const TextStyle(
+                        // Preview clamp(26px, 8.4vw, 33px), .05em.
+                        style: TextStyle(
                             fontFamily: 'Thmanyah',
-                            fontSize: 33,
+                            fontSize: (MediaQuery.sizeOf(context).width * .084)
+                                .clamp(26.0, 33.0),
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 1.6,
+                            letterSpacing: 1.65,
                             color: Colors.white,
-                            fontFeatures: [FontFeature.tabularFigures()]),
+                            fontFeatures: const [FontFeature.tabularFigures()]),
                         decoration: InputDecoration(
                           isDense: true,
                           border: InputBorder.none,
@@ -705,6 +782,15 @@ class _CourierLoginPageState extends State<CourierLoginPage>
                               fontWeight: FontWeight.w900),
                         ),
                         onChanged: (v) {
+                          // Preview onPhoneInput: reformat grouped
+                          // digits, caret stays after the same digit.
+                          final caret = _phone.selection.baseOffset < 0
+                              ? v.length
+                              : _phone.selection.baseOffset;
+                          final before = v
+                              .substring(0, caret.clamp(0, v.length))
+                              .replaceAll(RegExp(r'\D'), '')
+                              .length;
                           final n = normalizeLibyaPhone(v);
                           final raw = v.replaceAll(RegExp(r'\D'), '');
                           final fmt = n.isNotEmpty
@@ -713,10 +799,15 @@ class _CourierLoginPageState extends State<CourierLoginPage>
                                   ? raw.substring(raw.length - 9)
                                   : raw);
                           if (v != fmt) {
+                            var pos = 0, seen = 0;
+                            while (pos < fmt.length && seen < before) {
+                              if (RegExp(r'\d').hasMatch(fmt[pos])) seen++;
+                              pos++;
+                            }
                             _phone.value = TextEditingValue(
                                 text: fmt,
-                                selection: TextSelection.collapsed(
-                                    offset: fmt.length));
+                                selection:
+                                    TextSelection.collapsed(offset: pos));
                           }
                           setState(() {
                             _phoneDigits = normalizeLibyaPhone(fmt).isNotEmpty
@@ -735,10 +826,11 @@ class _CourierLoginPageState extends State<CourierLoginPage>
                       child: AnimatedOpacity(
                         opacity: valid ? 1 : 0,
                         duration: const Duration(milliseconds: 220),
-                        child: Icon(
+                        // Arabic check direction: mirrored glyph.
+                        child: atlasMirrorCheck(Icon(
                             PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
                             size: 22,
-                            color: const Color(0xFF3DDC97)),
+                            color: const Color(0xFF3DDC97))),
                       ),
                     ),
                   ],
@@ -786,13 +878,14 @@ class _CourierLoginPageState extends State<CourierLoginPage>
   }
 
   Widget _err(String e) => SizedBox(
-        height: 19,
+        height: 18,
         child: Text(e,
             textAlign: TextAlign.center,
             style: const TextStyle(
                 fontFamily: 'Thmanyah',
                 fontSize: 13.5,
-                color: Color(0xFFFF8A8A))),
+                height: 1.65,
+                color: Color(0xFFFF9B9B))),
       );
 
   Widget _otpPanel() {
@@ -807,7 +900,7 @@ class _CourierLoginPageState extends State<CourierLoginPage>
             style: const TextStyle(
                 fontFamily: 'Thmanyah',
                 fontSize: 15,
-                height: 1.8,
+                height: 1.75,
                 color: Color(0xFFC9E6F5)),
             children: [
               TextSpan(text: '${tr('وصل لرقمك')} '),
@@ -882,7 +975,7 @@ class _CourierLoginPageState extends State<CourierLoginPage>
         const Spacer(),
         _morphButton(
             label: tr('تأكيد'), ready: _code.length == 6, onTap: _verify),
-        const SizedBox(height: 9),
+        const SizedBox(height: 12),
         TextButton(
           onPressed: _resend,
           style: TextButton.styleFrom(
@@ -892,6 +985,7 @@ class _CourierLoginPageState extends State<CourierLoginPage>
               style: const TextStyle(
                   fontFamily: 'Thmanyah',
                   fontSize: 15,
+                  height: 1.6,
                   fontWeight: FontWeight.w700)),
         ),
       ],
@@ -900,30 +994,62 @@ class _CourierLoginPageState extends State<CourierLoginPage>
 
   Widget _slot(int i) {
     final filled = _slots[i].text.isNotEmpty;
+    final focused = _focusSlot == i && _stage == _Stage.otp;
     return Column(
       children: [
         SizedBox(
           height: 56,
-          child: TextField(
-            controller: _slots[i],
-            focusNode: _slotFocus[i],
-            keyboardType: TextInputType.number,
-            autofillHints: i == 0 ? const [AutofillHints.oneTimeCode] : null,
-            textAlign: TextAlign.center,
-            showCursor: filled,
-            cursorColor: PandaColors.sky,
-            style: const TextStyle(
-                fontFamily: 'Thmanyah',
-                fontSize: 31,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
-                fontFeatures: [FontFeature.tabularFigures()]),
-            decoration: const InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.only(bottom: 12)),
-            onTap: () => _otpSlots.handleTap(i),
-            onChanged: (v) => _otpSlots.handleChanged(i, v),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              TextField(
+                controller: _slots[i],
+                focusNode: _slotFocus[i],
+                keyboardType: TextInputType.number,
+                autofillHints:
+                    i == 0 ? const [AutofillHints.oneTimeCode] : null,
+                textAlign: TextAlign.center,
+                showCursor: filled,
+                cursorColor: PandaColors.sky,
+                style: const TextStyle(
+                    fontFamily: 'Thmanyah',
+                    fontSize: 31,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    fontFeatures: [FontFeature.tabularFigures()]),
+                decoration: const InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.only(bottom: 12)),
+                onTap: () => _otpSlots.handleTap(i),
+                onChanged: (v) => _otpSlots.handleChanged(i, v),
+              ),
+              if (focused && !filled)
+                Positioned(
+                  top: 56 * .36 - 3.5,
+                  child: IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _pulse,
+                      builder: (context, _) {
+                        final k = _reduced ? .5 : _pulse.value;
+                        return Opacity(
+                          opacity: .45 + .55 * k,
+                          child: Transform.scale(
+                            scale: .72 + .46 * k,
+                            child: Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                  color: PandaColors.sky,
+                                  shape: BoxShape.circle),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
         AnimatedContainer(
@@ -952,15 +1078,18 @@ class _CourierLoginPageState extends State<CourierLoginPage>
       onPressed: onTap,
       style: FilledButton.styleFrom(
         backgroundColor: PandaColors.sky,
-        foregroundColor: const Color(0xFF06222F),
-        minimumSize: const Size.fromHeight(56),
+        foregroundColor: const Color(0xFF052231),
+        minimumSize: const Size.fromHeight(54),
+        elevation: 6,
+        shadowColor: PandaColors.sky.withValues(alpha: .24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       icon: Icon(icon, size: 21),
       label: Text(label,
           style: const TextStyle(
               fontFamily: 'Thmanyah',
-              fontSize: 16.5,
+              fontSize: 16,
+              height: 1.6,
               fontWeight: FontWeight.w700)),
     );
   }
@@ -972,18 +1101,19 @@ class _CourierLoginPageState extends State<CourierLoginPage>
     return FilledButton.icon(
       onPressed: onTap,
       style: FilledButton.styleFrom(
-        backgroundColor: Colors.white.withValues(alpha: .04),
+        backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(56),
+        minimumSize: const Size.fromHeight(54),
         side: BorderSide(
-            color: PandaColors.sky.withValues(alpha: .65), width: 1.5),
+            color: PandaColors.sky.withValues(alpha: .55), width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       icon: Icon(icon, size: 21),
       label: Text(label,
           style: const TextStyle(
               fontFamily: 'Thmanyah',
-              fontSize: 16.5,
+              fontSize: 16,
+              height: 1.6,
               fontWeight: FontWeight.w700)),
     );
   }
@@ -1005,10 +1135,10 @@ class _CourierLoginPageState extends State<CourierLoginPage>
             backgroundColor:
                 _btnDone ? const Color(0xFF3DDC97) : PandaColors.sky,
             foregroundColor:
-                _btnDone ? const Color(0xFF05301F) : const Color(0xFF06222F),
+                _btnDone ? const Color(0xFF05301F) : const Color(0xFF052231),
             disabledBackgroundColor:
                 _btnDone ? const Color(0xFF3DDC97) : PandaColors.sky,
-            disabledForegroundColor: const Color(0xFF06222F),
+            disabledForegroundColor: const Color(0xFF052231),
             padding: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(999)),
@@ -1017,7 +1147,8 @@ class _CourierLoginPageState extends State<CourierLoginPage>
             opacity: !ready && !morphing ? .42 : 1,
             duration: const Duration(milliseconds: 300),
             child: _btnDone
-                ? Icon(PhosphorIcons.check(), size: 26)
+                ? const AtlasCheckIcon(
+                    size: 26, color: Color(0xFF05301F), bold: true)
                 : _btnBusy
                     ? const SizedBox(
                         width: 24,
@@ -1033,7 +1164,8 @@ class _CourierLoginPageState extends State<CourierLoginPage>
                           Text(label,
                               style: const TextStyle(
                                   fontFamily: 'Thmanyah',
-                                  fontSize: 16.5,
+                                  fontSize: 16,
+                                  height: 1.6,
                                   fontWeight: FontWeight.w700)),
                           const SizedBox(width: 8),
                           Icon(forwardCaretIcon(), size: 19),
@@ -1042,6 +1174,26 @@ class _CourierLoginPageState extends State<CourierLoginPage>
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Component-wise tween for the parallax offsets record.
+class _OffsetsTween
+    extends Tween<(double, double, double, double, double, double, double)> {
+  _OffsetsTween({super.end});
+  @override
+  (double, double, double, double, double, double, double) lerp(double t) {
+    final a = begin!, b = end!;
+    double m(double x, double y) => x + (y - x) * t;
+    return (
+      m(a.$1, b.$1),
+      m(a.$2, b.$2),
+      m(a.$3, b.$3),
+      m(a.$4, b.$4),
+      m(a.$5, b.$5),
+      m(a.$6, b.$6),
+      m(a.$7, b.$7)
     );
   }
 }
@@ -1063,8 +1215,15 @@ class _CircleClipper extends CustomClipper<Path> {
 // ---------------------------------------------------------------------------
 class _StreetPainter extends CustomPainter {
   const _StreetPainter(
-      {required this.farX, required this.midX, required this.roadX});
+      {required this.farX,
+      required this.midX,
+      required this.roadX,
+      this.glow = .5});
   final double farX, midX, roadX;
+
+  /// 0..1 breathing phase: star twinkle + lamp glow (preview
+  /// twinkle/lampGlow; frozen at .5 under reduced motion).
+  final double glow;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1098,20 +1257,28 @@ class _StreetPainter extends CustomPainter {
       canvas.drawCircle(
           Offset(stars[i][0].toDouble(), stars[i][1].toDouble()),
           i % 3 == 0 ? 1.9 : 1.2,
-          Paint()..color = const Color(0xFFD9F2FF).withValues(alpha: .6));
+          Paint()
+            ..color = const Color(0xFFD9F2FF)
+                .withValues(alpha: .2 + .6 * ((glow + i * .13) % 1)));
     }
     canvas.drawCircle(const Offset(338, 42), 15,
         Paint()..color = const Color(0xFFD9F2FF).withValues(alpha: .9));
     canvas.drawCircle(
         const Offset(347, 36), 12, Paint()..color = const Color(0xFF06263C));
     for (final c in [
-      [88.0, 62.0, 44.0],
-      [272.0, 92.0, 50.0]
+      [88.0, 62.0, 44.0, 120.0, 54.0, 27.0, .10],
+      [272.0, 92.0, 50.0, 308.0, 84.0, 28.0, .08]
     ]) {
+      final paint = Paint()
+        ..color = const Color(0xFFD9F2FF).withValues(alpha: c[6]);
       canvas.drawOval(
           Rect.fromCenter(
               center: Offset(c[0], c[1]), width: c[2] * 2, height: 22),
-          Paint()..color = const Color(0xFFD9F2FF).withValues(alpha: .09));
+          paint);
+      canvas.drawOval(
+          Rect.fromCenter(
+              center: Offset(c[3], c[4]), width: c[5] * 2, height: 18),
+          paint);
     }
     _far(canvas, farX);
     _mid(canvas, midX);
@@ -1120,10 +1287,25 @@ class _StreetPainter extends CustomPainter {
         Paint()..color = const Color(0xFF0C1C2A));
     canvas.drawRect(const Rect.fromLTWH(-200, 406, 800, 5),
         Paint()..color = const Color(0xFF17384E));
-    canvas.drawRect(const Rect.fromLTWH(-200, 411, 800, 49),
-        Paint()..color = const Color(0xFF060D14));
+    canvas.drawRect(
+        const Rect.fromLTWH(-200, 411, 800, 49),
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF0A141D), Color(0xFF04080D)],
+          ).createShader(const Rect.fromLTWH(0, 411, 400, 49)));
     canvas.save();
     canvas.translate(roadX, 0);
+    // Sidewalk tiles travel with the road layer.
+    for (var i = 0; i < 16; i++) {
+      canvas.drawLine(
+          Offset(-220 + i * 56, 394),
+          Offset(-220 + i * 56, 408),
+          Paint()
+            ..color = Colors.white.withValues(alpha: .07)
+            ..strokeWidth = 2);
+    }
     for (var i = 0; i < 11; i++) {
       canvas.drawRRect(
           RRect.fromRectAndRadius(Rect.fromLTWH(-220 + i * 84, 436, 44, 6),
@@ -1134,7 +1316,19 @@ class _StreetPainter extends CustomPainter {
       _lamp(canvas, x);
     }
     canvas.restore();
-    // Vignette + bottom fade.
+    // Vignette (preview .entry-scene::before) + bottom fade.
+    canvas.drawRect(
+        const Rect.fromLTWH(-200, 0, 800, 460),
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(0, -.4),
+            radius: 1.15,
+            colors: [
+              Colors.transparent,
+              const Color(0xFF02080D).withValues(alpha: .5)
+            ],
+            stops: const [.55, 1],
+          ).createShader(const Rect.fromLTWH(0, 0, 400, 460)));
     canvas.drawRect(
         const Rect.fromLTWH(-200, 396, 800, 64),
         Paint()
@@ -1156,10 +1350,16 @@ class _StreetPainter extends CustomPainter {
           ..moveTo(x, 272)
           ..quadraticBezierTo(x + 14, 262, x + 32, 266),
         p..strokeWidth = 5);
-    canvas.drawCircle(Offset(x + 34, 270), 26,
-        Paint()..color = const Color(0xFFFFC98A).withValues(alpha: .2));
+    canvas.drawCircle(
+        Offset(x + 34, 270),
+        26,
+        Paint()
+          ..color =
+              const Color(0xFFFFC98A).withValues(alpha: .11 + .09 * glow));
     canvas.drawCircle(
         Offset(x + 34, 270), 7.5, Paint()..color = const Color(0xFFFFE3B8));
+    canvas.drawCircle(
+        Offset(x + 34, 270), 3.6, Paint()..color = const Color(0xFFFFC98A));
     canvas.drawOval(
         Rect.fromCenter(center: Offset(x + 34, 442), width: 60, height: 10),
         Paint()..color = const Color(0xFFFFC98A).withValues(alpha: .1));
@@ -1288,6 +1488,11 @@ class _StreetPainter extends CustomPainter {
           RRect.fromRectAndRadius(
               Rect.fromLTWH(x + 84, 214, 26, 17), const Radius.circular(3)),
           Paint()..color = const Color(0xFF081826));
+      final vent = Paint()
+        ..color = const Color(0xFF8FD8F8).withValues(alpha: .35)
+        ..strokeWidth = 2;
+      canvas.drawLine(Offset(x + 89, 219), Offset(x + 105, 219), vent);
+      canvas.drawLine(Offset(x + 89, 224), Offset(x + 105, 224), vent);
     }
     // Sign band + icon.
     canvas.drawRRect(
@@ -1366,6 +1571,13 @@ class _StreetPainter extends CustomPainter {
             ..color =
                 k % 2 == 1 ? const Color(0xFFDCEFF9) : const Color(0xFF2E8FBE));
     }
+    canvas.drawLine(
+        Offset(x + 7, 304),
+        Offset(x + 117, 304),
+        Paint()
+          ..color = const Color(0xFF04141E).withValues(alpha: .6)
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round);
     // Warm arched window.
     final win = Path()
       ..moveTo(x + 16, 392)
@@ -1394,6 +1606,14 @@ class _StreetPainter extends CustomPainter {
     canvas.drawLine(Offset(x + 17, 354), Offset(x + 69, 354), mull);
     canvas.drawRect(Rect.fromLTWH(x + 22, 366, 42, 6),
         Paint()..color = const Color(0xFF081826).withValues(alpha: .5));
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(x + 27, 348, 11, 18), const Radius.circular(2)),
+        Paint()..color = const Color(0xFF081826).withValues(alpha: .45));
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(x + 48, 342, 12, 24), const Radius.circular(2)),
+        Paint()..color = const Color(0xFF081826).withValues(alpha: .4));
     // Arched door.
     final door = Path()
       ..moveTo(x + 84, 392)
@@ -1402,13 +1622,24 @@ class _StreetPainter extends CustomPainter {
       ..lineTo(x + 114, 392)
       ..close();
     canvas.drawPath(door, Paint()..color = const Color(0xFF07141F));
+    final doorInner = Path()
+      ..moveTo(x + 89, 392)
+      ..lineTo(x + 89, 340)
+      ..arcToPoint(Offset(x + 109, 340), radius: const Radius.circular(10))
+      ..lineTo(x + 109, 392)
+      ..close();
+    canvas.drawPath(doorInner,
+        Paint()..color = const Color(0xFF8FD8F8).withValues(alpha: .16));
     canvas.drawCircle(
         Offset(x + 106, 362), 2.4, Paint()..color = PandaColors.sky);
   }
 
   @override
   bool shouldRepaint(_StreetPainter old) =>
-      old.farX != farX || old.midX != midX || old.roadX != roadX;
+      old.farX != farX ||
+      old.midX != midX ||
+      old.roadX != roadX ||
+      old.glow != glow;
 }
 
 // ---------------------------------------------------------------------------
@@ -1417,10 +1648,16 @@ class _StreetPainter extends CustomPainter {
 // ---------------------------------------------------------------------------
 class _ScooterPainter extends CustomPainter {
   const _ScooterPainter(
-      {required this.wheelDeg, required this.rev, required this.riding});
+      {required this.wheelDeg,
+      required this.rev,
+      required this.riding,
+      this.ridingBack = false,
+      this.glow = .5});
   final double wheelDeg;
   final bool rev;
   final bool riding;
+  final bool ridingBack;
+  final double glow;
 
   Paint _fill(Color c) => Paint()..color = c;
   Paint _stroke(Color c, double w) => Paint()
@@ -1433,6 +1670,12 @@ class _ScooterPainter extends CustomPainter {
   void _wheel(Canvas canvas, double cx) {
     canvas.drawCircle(Offset(cx, 178), 30, _fill(const Color(0xFF0A0F14)));
     canvas.drawCircle(Offset(cx, 178), 30, _stroke(const Color(0xFF22303E), 3));
+    canvas.drawArc(
+        Rect.fromCircle(center: Offset(cx, 178), radius: 30),
+        math.pi * 1.08,
+        math.pi * .42,
+        false,
+        _stroke(Colors.white.withValues(alpha: .16), 3));
     canvas.drawCircle(
         Offset(cx, 178), 18.5, _stroke(const Color(0xFF3A4A58), 4));
     final a0 = wheelDeg * math.pi / 180;
@@ -1451,7 +1694,13 @@ class _ScooterPainter extends CustomPainter {
     canvas.scale(size.width / 340, size.height / 220);
     if (rev || riding) {
       canvas.translate(0, rev ? 2.5 : 0);
-      canvas.rotate((rev ? .7 : .55) * math.pi / 180);
+      canvas.rotate((rev
+              ? .7
+              : ridingBack
+                  ? -.85
+                  : .55) *
+          math.pi /
+          180);
     }
     // Beam + shadows.
     canvas.drawPath(
@@ -1468,6 +1717,12 @@ class _ScooterPainter extends CustomPainter {
     canvas.drawOval(
         Rect.fromCenter(center: const Offset(172, 207), width: 240, height: 16),
         _fill(Colors.black.withValues(alpha: .5)));
+    canvas.drawOval(
+        Rect.fromCenter(center: const Offset(66, 205), width: 96, height: 10),
+        _fill(const Color(0xFF8FD8F8).withValues(alpha: .16)));
+    canvas.drawOval(
+        Rect.fromCenter(center: const Offset(290, 205), width: 52, height: 8),
+        _fill(const Color(0xFFFF5A5A).withValues(alpha: .14)));
     if (riding) {
       for (final s in [
         [296.0, 40.0, 30.0],
@@ -1499,15 +1754,25 @@ class _ScooterPainter extends CustomPainter {
         _stroke(const Color(0xFF16222E), 10));
     canvas.drawCircle(
         const Offset(202, 170), 13, _fill(const Color(0xFF1A2836)));
+    canvas.drawCircle(
+        const Offset(202, 170), 13, _stroke(const Color(0xFF2E4256), 2.5));
     canvas.drawArc(const Rect.fromLTWH(46, 140, 68, 56), math.pi * .95,
         math.pi * .85, false, _stroke(const Color(0xFF1E7FA8), 9));
     canvas.drawArc(const Rect.fromLTWH(230, 140, 68, 56), math.pi * .95,
         math.pi * .85, false, _stroke(const Color(0xFF0E5A7A), 9));
-    // Exhaust.
+    // Exhaust pipe + muffler + tip.
+    canvas.drawPath(
+        Path()
+          ..moveTo(208, 186)
+          ..cubicTo(230, 191, 252, 191, 274, 185),
+        _stroke(const Color(0xFF54687A), 8));
     canvas.drawRRect(
         RRect.fromRectAndRadius(
             const Rect.fromLTWH(246, 177, 40, 16), const Radius.circular(8)),
         _fill(const Color(0xFF2A3A4A)));
+    canvas.drawOval(
+        Rect.fromCenter(center: const Offset(288, 185), width: 8, height: 12),
+        _fill(const Color(0xFF0B141D)));
     if (rev || riding) {
       for (var i = 0; i < 3; i++) {
         canvas.drawCircle(Offset(296 + i * 4.0, 185 - i.toDouble()),
@@ -1516,6 +1781,8 @@ class _ScooterPainter extends CustomPainter {
     }
     // Delivery box on rack.
     canvas.drawLine(const Offset(250, 120), const Offset(284, 146),
+        _stroke(const Color(0xFF16222E), 6));
+    canvas.drawLine(const Offset(282, 120), const Offset(276, 148),
         _stroke(const Color(0xFF16222E), 6));
     canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -1530,6 +1797,8 @@ class _ScooterPainter extends CustomPainter {
         RRect.fromRectAndRadius(
             const Rect.fromLTWH(254, 54, 68, 14), const Radius.circular(7)),
         _fill(PandaColors.deep));
+    canvas.drawRect(const Rect.fromLTWH(306, 68, 16, 50),
+        _fill(const Color(0xFF04202E).withValues(alpha: .16)));
     canvas.drawRect(const Rect.fromLTWH(254, 104, 68, 6),
         _fill(const Color(0xFFEAF7FE).withValues(alpha: .85)));
     canvas.drawPath(
@@ -1568,6 +1837,19 @@ class _ScooterPainter extends CustomPainter {
               ]).createShader(const Rect.fromLTWH(166, 118, 136, 50)));
     canvas.drawPath(
         Path()
+          ..moveTo(192, 142)
+          ..cubicTo(222, 134, 256, 134, 284, 142),
+        _stroke(const Color(0xFFEAF7FE).withValues(alpha: .5), 3));
+    canvas.drawLine(const Offset(264, 122), const Offset(284, 150),
+        _stroke(const Color(0xFF101A24), 6));
+    canvas.drawLine(const Offset(292, 122), const Offset(288, 152),
+        _stroke(const Color(0xFF101A24), 6));
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(248, 115, 76, 7), const Radius.circular(3.5)),
+        _fill(const Color(0xFF101A24)));
+    canvas.drawPath(
+        Path()
           ..moveTo(112, 166)
           ..lineTo(196, 166)
           ..lineTo(206, 150)
@@ -1575,6 +1857,10 @@ class _ScooterPainter extends CustomPainter {
           ..cubicTo(130, 152, 116, 158, 112, 166)
           ..close(),
         _fill(const Color(0xFF0A4A66)));
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(126, 160, 62, 7), const Radius.circular(3.5)),
+        _fill(const Color(0xFF0B141D)));
     canvas.drawPath(
         Path()
           ..moveTo(172, 118)
@@ -1584,6 +1870,11 @@ class _ScooterPainter extends CustomPainter {
           ..cubicTo(172, 128, 166, 122, 172, 118)
           ..close(),
         _fill(const Color(0xFF0B141D)));
+    canvas.drawPath(
+        Path()
+          ..moveTo(182, 119)
+          ..cubicTo(202, 113, 228, 112, 246, 116),
+        _stroke(const Color(0xFF8FD8F8).withValues(alpha: .4), 2.4));
     // Leg shield + headlight.
     canvas.drawPath(
         Path()
@@ -1600,13 +1891,20 @@ class _ScooterPainter extends CustomPainter {
                   end: Alignment.bottomCenter,
                   colors: [Color(0xFF7BD0F5), Color(0xFF0A5A7A)])
               .createShader(const Rect.fromLTWH(88, 78, 40, 98)));
+    canvas.drawPath(
+        Path()
+          ..moveTo(112, 92)
+          ..cubicTo(118, 110, 121, 134, 120, 158),
+        _stroke(const Color(0xFFEAF7FE).withValues(alpha: .55), 3));
     canvas.drawCircle(const Offset(94, 108), 17,
-        _fill(const Color(0xFFFFE6AA).withValues(alpha: .35)));
+        _fill(const Color(0xFFFFE6AA).withValues(alpha: .24 + .11 * glow)));
     canvas.save();
     canvas.translate(96, 108);
     canvas.rotate(12 * math.pi / 180);
     canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 14, height: 21),
         _fill(const Color(0xFFFFF3D6)));
+    canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 14, height: 21),
+        _stroke(PandaColors.deep, 2.5));
     canvas.restore();
     canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -1617,6 +1915,10 @@ class _ScooterPainter extends CustomPainter {
         _stroke(const Color(0xFF16222E), 7));
     canvas.drawLine(const Offset(84, 70), const Offset(118, 70),
         _stroke(const Color(0xFF16222E), 6));
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(82, 65, 19, 9.5), const Radius.circular(4.75)),
+        _fill(const Color(0xFF0B141D)));
     canvas.drawPath(
         Path()
           ..moveTo(112, 70)
@@ -1627,6 +1929,8 @@ class _ScooterPainter extends CustomPainter {
     canvas.rotate(-18 * math.pi / 180);
     canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 22, height: 14),
         _fill(const Color(0xFFBFE9FB)));
+    canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 22, height: 14),
+        _stroke(const Color(0xFF16222E), 3));
     canvas.restore();
     // Rider leg / torso / arm.
     final leg = Path()
@@ -1635,6 +1939,8 @@ class _ScooterPainter extends CustomPainter {
       ..lineTo(170, 164);
     canvas.drawPath(leg, _stroke(const Color(0xFF0A141F), 21));
     canvas.drawPath(leg, _stroke(const Color(0xFF2A3F54), 16));
+    canvas.drawLine(const Offset(198, 104), const Offset(163, 123),
+        _stroke(const Color(0xFF8FD8F8).withValues(alpha: .55), 4));
     canvas.drawPath(
         Path()
           ..moveTo(154, 164)
@@ -1643,6 +1949,8 @@ class _ScooterPainter extends CustomPainter {
           ..lineTo(154, 173)
           ..quadraticBezierTo(150, 164, 154, 164),
         _fill(const Color(0xFFEAF7FE)));
+    canvas.drawLine(const Offset(152, 173), const Offset(196, 173),
+        _stroke(PandaColors.sky, 3.4));
     canvas.drawPath(
         Path()
           ..moveTo(196, 116)
@@ -1665,8 +1973,18 @@ class _ScooterPainter extends CustomPainter {
       ..lineTo(94, 71);
     canvas.drawPath(arm, _stroke(const Color(0xFF06283A), 19));
     canvas.drawPath(arm, _stroke(const Color(0xFF2E8FBE), 14));
+    canvas.drawLine(const Offset(140, 86), const Offset(104, 70),
+        _stroke(const Color(0xFFEAF7FE).withValues(alpha: .7), 3.4));
     canvas.drawCircle(const Offset(92, 70), 8, _fill(const Color(0xFF0B141D)));
     // Full-face helmet.
+    canvas.drawPath(
+        Path()
+          ..moveTo(138, 60)
+          ..lineTo(162, 60)
+          ..lineTo(166, 72)
+          ..lineTo(136, 72)
+          ..close(),
+        _fill(const Color(0xFF08344A)));
     canvas.drawPath(
         Path()
           ..moveTo(122, 48)
@@ -1703,9 +2021,17 @@ class _ScooterPainter extends CustomPainter {
           ..lineTo(126, 62)
           ..quadraticBezierTo(119, 62, 122, 52),
         _fill(const Color(0xFF16222E)));
+    canvas.drawCircle(
+        const Offset(132, 57), 1.8, _fill(const Color(0xFF3A4A58)));
+    canvas.drawCircle(
+        const Offset(140, 57), 1.8, _fill(const Color(0xFF3A4A58)));
   }
 
   @override
   bool shouldRepaint(_ScooterPainter old) =>
-      old.wheelDeg != wheelDeg || old.rev != rev || old.riding != riding;
+      old.wheelDeg != wheelDeg ||
+      old.rev != rev ||
+      old.riding != riding ||
+      old.ridingBack != ridingBack ||
+      old.glow != glow;
 }

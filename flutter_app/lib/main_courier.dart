@@ -5,6 +5,7 @@ import 'screens/additions.dart';
 import 'screens/courier_entry.dart';
 import 'screens/courier_login.dart';
 import 'theme/panda_theme.dart';
+import 'widgets/notification_permission.dart';
 
 /// ATLAS Courier app — separate entry/flavor (split architecture,
 /// adopted 2026-12-31; courier preview approved by Hamza).
@@ -38,7 +39,23 @@ class AtlasCourierApp extends StatefulWidget {
 class _AtlasCourierAppState extends State<AtlasCourierApp> {
   _Stage _stage = _Stage.opening;
 
-  void _go(_Stage stage) => setState(() => _stage = stage);
+  bool _notifAsked = false;
+
+  void _go(_Stage stage) {
+    setState(() => _stage = stage);
+    // First entry (Agent.md 2027-01-01): native notifications
+    // permission prompt as the entry screen appears — approve or
+    // decline is respected, nothing blocks either way. The native
+    // half (POST_NOTIFICATIONS / UNUserNotificationCenter) is
+    // ChatGPT's Swift/Kotlin work; until it registers the channel
+    // this fails soft. See widgets/notification_permission.dart.
+    if (stage == _Stage.login && !_notifAsked) {
+      _notifAsked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        AtlasNotifications.requestIfFirstEntry();
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

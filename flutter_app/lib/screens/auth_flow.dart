@@ -45,7 +45,7 @@ class AtlasWordmark extends StatelessWidget {
                       style: TextStyle(
                           fontFamily: 'Thmanyah',
                           fontSize: height * .72,
-                          height: 1.35,
+                          height: 1.55,
                           fontWeight: FontWeight.w900,
                           color: color))),
               PositionedDirectional(
@@ -59,9 +59,10 @@ class AtlasWordmark extends StatelessWidget {
                       style: TextStyle(
                           fontFamily: 'Thmanyah',
                           fontSize: height * .34,
-                          height: 1,
+                          height: 1.55,
                           fontWeight: FontWeight.w900,
-                          color: color))),
+                          // Preview .logo-ar .hamza: sky, always.
+                          color: PandaColors.sky))),
             ]),
           ),
         ),
@@ -71,21 +72,23 @@ class AtlasWordmark extends StatelessWidget {
 /// Preview .lat: 12px w800, letter-spacing 7, sky, margin-top 5,
 /// padding-inline-start 7 so the spaced letters sit optically centred.
 class AtlasLatin extends StatelessWidget {
-  const AtlasLatin({super.key});
+  const AtlasLatin({super.key, this.fontSize = 12, this.letterSpacing = 7});
+  final double fontSize;
+  final double letterSpacing;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsetsDirectional.only(top: 5, start: 7),
+    return Padding(
+      padding: EdgeInsetsDirectional.only(top: 5, start: letterSpacing),
       child: Text(
         'ATLAS',
         textDirection: TextDirection.ltr,
         style: TextStyle(
           fontFamily: 'Thmanyah',
-          fontSize: 12,
+          fontSize: fontSize,
           height: 1.55,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 7,
+          fontWeight: FontWeight.w700,
+          letterSpacing: letterSpacing,
           color: PandaColors.sky,
         ),
       ),

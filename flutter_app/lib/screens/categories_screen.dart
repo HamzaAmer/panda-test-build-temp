@@ -326,29 +326,34 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   // ---- two panes: photo rail + pane ----
   Widget _panes(BuildContext context) {
     final category = DemoData.categories[_selected];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _rail(context),
-        const SizedBox(width: 12),
-        Expanded(
-          child: AtlasStateSwitcher(
-            child: _loadingPane
-                ? KeyedSubtree(
-                    key: const ValueKey('pane-loading'), child: _skeleton())
-                : KeyedSubtree(
-                    key: ValueKey('pane-${category.name}'),
-                    child: _pane(context, category)),
+    // IntrinsicHeight + stretch: the rail fills the full height of the
+    // pane beside it, so it never ends early with a blank tail below the
+    // last category (Hamza device video, 2027-01-01).
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _rail(context),
+          const SizedBox(width: 12),
+          Expanded(
+            child: AtlasStateSwitcher(
+              child: _loadingPane
+                  ? KeyedSubtree(
+                      key: const ValueKey('pane-loading'), child: _skeleton())
+                  : KeyedSubtree(
+                      key: ValueKey('pane-${category.name}'),
+                      child: _pane(context, category)),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _rail(BuildContext context) {
     return Container(
       width: 86,
-      height: 560,
+      // No fixed height: stretched by the Row to the pane's full height.
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.72),
@@ -361,127 +366,141 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               offset: const Offset(0, 6)),
         ],
       ),
-      child: Stack(
-        children: [
-          // Sliding sky indicator bar (preview .catpill).
-          AnimatedPositionedDirectional(
-            duration: const Duration(milliseconds: 450),
-            curve: Curves.easeOutBack,
-            start: 0,
-            top: _selected * 82.0 + 8,
-            child: Container(
-              width: 4,
-              height: 47,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [PandaColors.sky, PandaColors.deep],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                      color: PandaColors.sky.withValues(alpha: 0.75),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4)),
-                ],
-              ),
-            ),
-          ),
-          ListView.builder(
-            controller: _railController,
-            itemCount: DemoData.categories.length,
-            itemExtent: 82,
-            itemBuilder: (context, i) {
-              final c = DemoData.categories[i];
-              final active = i == _selected;
-              return InkWell(
-                onTap: () => _select(i),
-                borderRadius: BorderRadius.circular(19),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Spread the categories over the rail's full height so there
+          // is no blank space under the last one; 82 stays the minimum
+          // (shorter pane -> the rail scrolls instead).
+          final count = DemoData.categories.length;
+          final fillExtent = constraints.maxHeight / count;
+          final itemExtent = fillExtent > 82 ? fillExtent : 82.0;
+          return Stack(
+            children: [
+              // Sliding sky indicator bar (preview .catpill).
+              AnimatedPositionedDirectional(
+                duration: const Duration(milliseconds: 450),
+                curve: Curves.easeOutBack,
+                start: 0,
+                top: _selected * itemExtent + (itemExtent - 47) / 2,
+                child: Container(
+                  width: 4,
+                  height: 47,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(19),
-                    gradient: active
-                        ? const LinearGradient(
-                            begin: Alignment.topRight,
-                            end: Alignment.bottomLeft,
-                            colors: [Color(0xF2EAF7FD), Color(0x8CFFFFFF)],
-                          )
-                        : null,
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimatedScale(
-                        scale: active ? 1.07 : 1,
-                        duration: const Duration(milliseconds: 350),
-                        curve: Curves.easeOutBack,
-                        child: Container(
-                          width: 47,
-                          height: 47,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(15),
-                            boxShadow: active
-                                ? [
-                                    const BoxShadow(
-                                        color: Colors.white, spreadRadius: 2),
-                                    const BoxShadow(
-                                        color: PandaColors.sky,
-                                        spreadRadius: 4),
-                                    BoxShadow(
-                                        color: PandaColors.sky
-                                            .withValues(alpha: 0.55),
-                                        blurRadius: 22,
-                                        offset: const Offset(0, 10)),
-                                  ]
-                                : [
-                                    BoxShadow(
-                                        color: PandaColors.ink
-                                            .withValues(alpha: 0.14),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 3)),
-                                  ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(15),
-                            child: Image.asset(
-                              c.imageUrl,
-                              fit: BoxFit.cover,
-                              semanticLabel: c.name,
-                              errorBuilder: (context, error, stack) =>
-                                  ColoredBox(
-                                color: PandaColors.softBlue,
-                                child: Icon(c.icon,
-                                    size: 24, color: PandaColors.deep),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        c.name,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          height: 1.55,
-                          fontWeight:
-                              active ? FontWeight.w800 : FontWeight.w700,
-                          color:
-                              active ? PandaColors.deep : PandaColors.grey500,
-                        ),
-                      ),
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [PandaColors.sky, PandaColors.deep],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                          color: PandaColors.sky.withValues(alpha: 0.75),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4)),
                     ],
                   ),
                 ),
-              );
-            },
-          ),
-        ],
+              ),
+              ListView.builder(
+                controller: _railController,
+                // Clamping: no overscroll blank tail past the last category.
+                physics: const ClampingScrollPhysics(),
+                itemCount: DemoData.categories.length,
+                itemExtent: itemExtent,
+                itemBuilder: (context, i) {
+                  final c = DemoData.categories[i];
+                  final active = i == _selected;
+                  return InkWell(
+                    onTap: () => _select(i),
+                    borderRadius: BorderRadius.circular(19),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(19),
+                        gradient: active
+                            ? const LinearGradient(
+                                begin: Alignment.topRight,
+                                end: Alignment.bottomLeft,
+                                colors: [Color(0xF2EAF7FD), Color(0x8CFFFFFF)],
+                              )
+                            : null,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedScale(
+                            scale: active ? 1.07 : 1,
+                            duration: const Duration(milliseconds: 350),
+                            curve: Curves.easeOutBack,
+                            child: Container(
+                              width: 47,
+                              height: 47,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(15),
+                                boxShadow: active
+                                    ? [
+                                        const BoxShadow(
+                                            color: Colors.white,
+                                            spreadRadius: 2),
+                                        const BoxShadow(
+                                            color: PandaColors.sky,
+                                            spreadRadius: 4),
+                                        BoxShadow(
+                                            color: PandaColors.sky
+                                                .withValues(alpha: 0.55),
+                                            blurRadius: 22,
+                                            offset: const Offset(0, 10)),
+                                      ]
+                                    : [
+                                        BoxShadow(
+                                            color: PandaColors.ink
+                                                .withValues(alpha: 0.14),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 3)),
+                                      ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(15),
+                                child: Image.asset(
+                                  c.imageUrl,
+                                  fit: BoxFit.cover,
+                                  semanticLabel: c.name,
+                                  errorBuilder: (context, error, stack) =>
+                                      ColoredBox(
+                                    color: PandaColors.softBlue,
+                                    child: Icon(c.icon,
+                                        size: 24, color: PandaColors.deep),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            c.name,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1.55,
+                              fontWeight:
+                                  active ? FontWeight.w800 : FontWeight.w700,
+                              color: active
+                                  ? PandaColors.deep
+                                  : PandaColors.grey500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -11,6 +14,7 @@ import '../widgets/panda_map.dart';
 import 'final_pages.dart';
 import 'gaps.dart';
 import 'orders_screen.dart';
+import 'courier_entry.dart' show AtlasCourierIcon;
 
 /// Preview additions approved by Hamza 2026-12-30, matching the web
 /// preview as closely as feasible in demo UI. Everything here is demo
@@ -642,9 +646,16 @@ class CourierTabs extends StatefulWidget {
 
 class _CourierTabsState extends State<CourierTabs> {
   int _tab = 0;
-  bool _available = true;
-  bool _consented = true;
-  bool _appClosed = false;
+  // Preview initial state: approved courier rides home offline and
+  // not yet consented; consent -> available -> connecting -> online.
+  bool _available = false;
+  bool _consented = false;
+  bool _online = false;
+  bool _connecting = false;
+  bool _barHidden = false;
+  double _lastTasksScroll = 0;
+  Timer? _statusTimer;
+  Timer? _declineTimer;
 
   /// Agent.md: leaving مساري during an active trip pauses location.
   bool _paused = false;
@@ -655,6 +666,8 @@ class _CourierTabsState extends State<CourierTabs> {
   DateTime _lastUpdate = DateTime.now();
 
   final _threadInput = TextEditingController();
+  final _threadFocus = FocusNode();
+  final _threadScroll = ScrollController();
 
   final _threadMsgs = <String, List<(String, bool)>>{
     'customer': [
@@ -672,9 +685,21 @@ class _CourierTabsState extends State<CourierTabs> {
   };
 
   @override
+  void initState() {
+    super.initState();
+    _threadFocus.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
   void dispose() {
     _threadInput.dispose();
+    _threadFocus.dispose();
+    _threadScroll.dispose();
     _stopSlots.dispose();
+    _statusTimer?.cancel();
+    _declineTimer?.cancel();
     super.dispose();
   }
 
@@ -706,6 +731,8 @@ class _CourierTabsState extends State<CourierTabs> {
 
   void _goTab(int i) {
     setState(() {
+      _barHidden = false;
+      _lastTasksScroll = 0;
       _overlay = null;
       if (_tab == 1 && i != 1 && _activeTask) {
         // Leaving مساري mid-trip: location pauses (Agent.md), the
@@ -715,6 +742,7 @@ class _CourierTabsState extends State<CourierTabs> {
       }
       if (i == 1) _paused = false;
       _tab = i;
+      if (i == 3) _earnCountKey++;
       if (i != 2) {
         _thread = null;
       }
@@ -759,7 +787,8 @@ class _CourierTabsState extends State<CourierTabs> {
               _backToRoundBtn(),
             if (_paused && _activeTask && _tab != 1 && _overlay == null)
               _returnBanner(),
-            _courierBar(),
+            if (!(_tab == 2 && _thread != null && _overlay == null))
+              _courierBar(),
           ],
         ),
       ),
@@ -832,8 +861,9 @@ class _CourierTabsState extends State<CourierTabs> {
     );
   }
 
-  /// GNav expanding pill (approved): active tab icon+label in sky pill,
-  /// others icon-only, badge on messages. Dark courier surface.
+  /// GNav expanding pill (preview final): floating glass, active tab
+  /// icon+label in sky pill, others icon-only, amber messages badge,
+  /// no tap frame; hides on scroll down, returns on scroll up.
   Widget _courierBar() {
     final tabs = <(String, IconData)>[
       (tr('مهامي'), PhosphorIcons.listChecks()),
@@ -842,67 +872,113 @@ class _CourierTabsState extends State<CourierTabs> {
       (tr('أرباحي'), PhosphorIcons.wallet()),
     ];
     final active = _overlay == 'account' ? 0 : _tab;
-    return Container(
-      color: PandaColors.ink,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-          child: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-                color: const Color(0xFF14181F),
-                border: Border.all(color: const Color(0xFF232B36)),
-                borderRadius: BorderRadius.circular(99)),
-            child: Row(children: [
-              for (var i = 0; i < tabs.length; i++)
-                Expanded(
-                  flex: active == i ? 2 : 1,
-                  // No InkWell: no tap splash/highlight frame around
-                  // the tab (device bug, 2027-01-01); sky pill only.
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _goTab(i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 380),
-                      curve: Curves.easeOutBack,
-                      height: 52,
-                      decoration: BoxDecoration(
-                          color: active == i
-                              ? PandaColors.sky
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(99)),
-                      child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Badge(
-                              isLabelVisible: i == 2,
-                              label: const Text('2'),
-                              backgroundColor: PandaColors.badgeRed,
-                              child: Icon(tabs[i].$2,
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: _barHidden
+          ? const SizedBox(width: double.infinity, height: 0)
+          : Container(
+              color: PandaColors.ink,
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xE00F141B),
+                    border:
+                        Border.all(color: Colors.white.withValues(alpha: 0.11)),
+                    borderRadius: BorderRadius.circular(99),
+                    boxShadow: [
+                      BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.5),
+                          blurRadius: 40,
+                          offset: const Offset(0, 16)),
+                    ],
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 0; i < tabs.length; i++)
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _goTab(i),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 340),
+                          curve: Curves.easeOutCubic,
+                          height: 48,
+                          constraints: const BoxConstraints(minWidth: 52),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: active == i ? 17 : 13),
+                          decoration: BoxDecoration(
+                              color: active == i
+                                  ? PandaColors.sky
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(99),
+                              boxShadow: active == i
+                                  ? [
+                                      BoxShadow(
+                                          color: PandaColors.sky
+                                              .withValues(alpha: 0.30),
+                                          blurRadius: 22,
+                                          offset: const Offset(0, 8))
+                                    ]
+                                  : null),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Stack(clipBehavior: Clip.none, children: [
+                              Icon(tabs[i].$2,
                                   size: 23,
                                   color: active == i
-                                      ? PandaColors.ink
-                                      : const Color(0xFF9FB3C4)),
+                                      ? const Color(0xFF052231)
+                                      : const Color(0xFFA8BCCB)),
+                              if (i == 2)
+                                PositionedDirectional(
+                                  top: -8,
+                                  end: -11,
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                        minWidth: 18, minHeight: 18),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
+                                    decoration: BoxDecoration(
+                                        color: const Color(0xFFFFC24B),
+                                        borderRadius: BorderRadius.circular(99),
+                                        border: Border.all(
+                                            color: const Color(0xFF0F141B),
+                                            width: 2)),
+                                    alignment: Alignment.center,
+                                    child: const Text('2',
+                                        style: TextStyle(
+                                            fontFamily: 'Thmanyah',
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w900,
+                                            height: 1.2,
+                                            color: Color(0xFF3A2A00))),
+                                  ),
+                                ),
+                            ]),
+                            AnimatedSize(
+                              duration: const Duration(milliseconds: 340),
+                              curve: Curves.easeOutCubic,
+                              child: active == i
+                                  ? Padding(
+                                      padding: const EdgeInsetsDirectional.only(
+                                          start: 7),
+                                      child: Text(tabs[i].$1,
+                                          style: const TextStyle(
+                                              fontFamily: 'Thmanyah',
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.65,
+                                              color: Color(0xFF052231))),
+                                    )
+                                  : const SizedBox.shrink(),
                             ),
-                            if (active == i) ...[
-                              const SizedBox(width: 7),
-                              Text(tabs[i].$1,
-                                  style: const TextStyle(
-                                      fontFamily: 'Thmanyah',
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w900,
-                                      height: 1.55,
-                                      color: PandaColors.ink)),
-                            ],
                           ]),
-                    ),
-                  ),
+                        ),
+                      ),
+                  ]),
                 ),
-            ]),
-          ),
-        ),
-      ),
+              ),
+            ),
     );
   }
 
@@ -932,8 +1008,20 @@ class _CourierTabsState extends State<CourierTabs> {
   int _failReason = 1;
   String _stopErr = '';
   bool _roundDone = false;
+  bool _stopCodeOk = false;
+  bool _stopBusy = false;
+  int _codeShake = 0;
+  int _cashShake = 0;
+  int? _cashRecordedIdx;
   late final _stopSlots = OtpSlots(4, onChanged: () {
-    if (mounted) setState(() => _stopErr = '');
+    if (mounted) {
+      setState(() {
+        _stopErr = '';
+        _stopCodeOk = false;
+      });
+    }
+  }, onFocusChanged: (_) {
+    if (mounted) setState(() {});
   });
   List<TextEditingController> get _stopCodeC => _stopSlots.controllers;
   List<FocusNode> get _stopCodeF => _stopSlots.focusNodes;
@@ -972,489 +1060,1054 @@ class _CourierTabsState extends State<CourierTabs> {
   bool get _roundActive => _roundAccepted && !_roundDone;
   String get _stopCode => _stopCodeC.map((c) => c.text).join();
 
+  Widget _payPill(String label, IconData icon, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+            color: fg.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (label == 'مدفوع إلكترونياً')
+            AtlasCheckIcon(size: 13, color: fg)
+          else
+            Icon(icon, size: 13, color: fg),
+          const SizedBox(width: 4),
+          Text(tr(label),
+              style: TextStyle(
+                  fontFamily: 'Thmanyah',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  height: 1.65,
+                  color: fg)),
+        ]),
+      );
+
+  /// Round numbers ticket row (preview .round-nums): wage first in
+  /// green, distance/time beside it, perforated divider above.
+  Widget _roundNums() {
+    Widget cell(String value, String label, {bool wage = false}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.05),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+              borderRadius: BorderRadius.circular(16)),
+          child: Column(children: [
+            Text(value,
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                    fontFamily: 'Thmanyah',
+                    fontSize: wage ? 21 : 17,
+                    fontWeight: FontWeight.w900,
+                    height: 1.5,
+                    color: wage ? const Color(0xFF3DDC97) : Colors.white)),
+            Text(tr(label),
+                style: const TextStyle(
+                    fontFamily: 'Thmanyah',
+                    fontSize: 11,
+                    height: 1.65,
+                    color: Color(0xFFA8BCCB))),
+          ]),
+        );
+    return Container(
+      margin: const EdgeInsets.only(top: 16, bottom: 6),
+      padding: const EdgeInsets.only(top: 16),
+      decoration: const BoxDecoration(
+          border:
+              Border(top: BorderSide(color: Color(0x5963C6F1), width: 1.5))),
+      child: Row(children: [
+        Expanded(
+            flex: 5, child: cell('+35 ${tr('د.ل')}', 'أجر الجولة', wage: true)),
+        const SizedBox(width: 8),
+        Expanded(flex: 4, child: cell('11.8 ${tr('كم')}', 'مسافة الجولة')),
+        const SizedBox(width: 8),
+        Expanded(flex: 4, child: cell('95 ${tr('دقيقة')}', 'وقت الجولة')),
+      ]),
+    );
+  }
+
   Widget _tasks() {
-    const panel = Color(0xFF14181F);
-    const line = Color(0xFF232B36);
-    const muted = Color(0xFF9FB3C4);
+    const panel = Color(0xFF131922);
+    const line = Color(0x12FFFFFF);
+    const muted = Color(0xFFA8BCCB);
     const good = Color(0xFF3DDC97);
     const warnC = Color(0xFFFFC24B);
+    final reduced = MediaQuery.disableAnimationsOf(context);
     TextStyle h(double s, [Color c = Colors.white]) => TextStyle(
         fontFamily: 'Thmanyah',
         fontSize: s,
         fontWeight: FontWeight.w900,
-        height: 1.55,
+        height: 1.5,
         color: c);
     TextStyle m(double s) => TextStyle(
-        fontFamily: 'Thmanyah', fontSize: s, height: 1.65, color: muted);
-    Widget card(Widget child, {Color? bg, Color? bd}) => Container(
+        fontFamily: 'Thmanyah', fontSize: s, height: 1.7, color: muted);
+    Widget card(Widget child, {Color? bg, Color? bd, Gradient? grad}) =>
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-              color: bg ?? panel,
+              color: grad == null ? (bg ?? panel) : null,
+              gradient: grad,
               border: Border.all(color: bd ?? line),
               borderRadius: BorderRadius.circular(24)),
           child: child,
         );
     Widget pill(String t, IconData? ic, Color fg, Color bg) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          constraints: const BoxConstraints(minHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration:
               BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (ic != null) ...[
-              Icon(ic, size: 13, color: fg),
-              const SizedBox(width: 5)
+              Icon(ic, size: 14, color: fg),
+              const SizedBox(width: 6)
             ],
             Text(tr(t),
                 style: TextStyle(
                     fontFamily: 'Thmanyah',
                     fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    height: 1.55,
+                    fontWeight: FontWeight.w700,
+                    height: 1.65,
                     color: fg)),
           ]),
         );
-    const stops = <(bool, String, String, String, String?)>[
-      (
-        true,
-        'متجر النور للإلكترونيات',
-        'استلام السماعات + طرد باب بن غشير',
-        '5:05',
-        null
-      ),
-      (true, 'دار الأناقة', 'استلام حقيبة الجلد + طرد عين زارة', '5:20', null),
-      (
-        false,
-        'زبون — باب بن غشير',
-        'قرب جزيرة الدوران، عمارة 4',
-        '5:45',
-        'مدفوع إلكترونياً'
-      ),
-      (
-        false,
-        'زبون — حي الأندلس · طلب مجمع',
-        'سماعات + حقيبة — حي الأندلس',
-        '6:15',
-        'تحصيل كاش · 584 د.ل'
-      ),
-      (
-        false,
-        'زبون — عين زارة',
-        'طريق الشوك، عمارة النور',
-        '6:45',
-        'مدفوع إلكترونياً'
-      ),
-    ];
+    Widget mapTag(String t, IconData ic, Color icColor) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
+              color: const Color(0xC708141D),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+              borderRadius: BorderRadius.circular(99)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(ic, size: 14, color: icColor),
+            const SizedBox(width: 5),
+            Text(tr(t),
+                style: const TextStyle(
+                    fontFamily: 'Thmanyah',
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.65,
+                    color: Colors.white)),
+          ]),
+        );
+    final status = _connecting
+        ? ('جارٍ الاتصال…', warnC)
+        : _online
+            ? ('متصل الآن', good)
+            : ('غير متصل', Colors.white);
     return Container(
       color: PandaColors.ink,
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          // Map header: route, pickup/drop tags, van, greeting, status.
-          SizedBox(
-            height: 300,
-            child: Stack(fit: StackFit.expand, children: [
-              Image.asset('assets/images/tripoli-route.png',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) =>
-                      const ColoredBox(color: Color(0xFF0C2E3E))),
-              const DecoratedBox(
-                  decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, PandaColors.ink],
-                          stops: [0.55, 1]))),
-              PositionedDirectional(
-                  top: 14,
-                  start: 16,
-                  child: Row(children: [
-                    ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.asset(
-                            'assets/images/atlas-app-icon-bag.png',
-                            width: 44,
-                            height: 44,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                                width: 44,
-                                height: 44,
-                                color: PandaColors.deep,
-                                child: Icon(
-                                    PhosphorIcons.truck(
-                                        PhosphorIconsStyle.fill),
-                                    color: Colors.white)))),
-                    const SizedBox(width: 10),
-                    Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(tr('سلام، أحمد'), style: h(19)),
-                          Text(tr('مندوب معتمد — طرابلس'), style: m(12.5)),
-                        ]),
-                  ])),
-              PositionedDirectional(
-                  top: 14,
-                  end: 16,
-                  child: IconButton(
-                      onPressed: () => setState(() => _overlay = 'account'),
-                      icon: Icon(PhosphorIcons.user(), color: Colors.white))),
-              PositionedDirectional(
-                  bottom: 52,
-                  start: 16,
-                  child: pill('استلام', PhosphorIcons.storefront(),
-                      PandaColors.ink, PandaColors.sky)),
-              PositionedDirectional(
-                  bottom: 52,
-                  end: 16,
-                  child: pill(
-                      'تسليم', PhosphorIcons.house(), PandaColors.ink, good)),
-              PositionedDirectional(
-                  bottom: 14,
-                  start: 16,
-                  child: pill(
-                      _available ? 'متصل الآن' : 'غير متصل',
-                      PhosphorIcons.circle(PhosphorIconsStyle.fill),
-                      _available ? good : muted,
-                      panel)),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
-            child: Column(children: [
-              // Availability morph card.
-              card(
-                  Row(children: [
-                    Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          Text(tr('متاح للشغل'), style: h(17)),
-                          Text(
-                              tr(_available
-                                  ? 'متاح — المهام توصلك هنا'
-                                  : 'مش متاح — ما توصلكش مهام'),
-                              style: m(13)),
-                        ])),
-                    Switch(
-                        value: _available,
-                        activeTrackColor: good,
-                        onChanged: (_) => _toggleAvail()),
-                  ]),
-                  bd: _available ? good.withValues(alpha: 0.5) : line),
-              // Today earnings + week bars + metrics.
-              card(Column(children: [
-                Row(children: [
-                  Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text(tr('أرباح اليوم'), style: m(13)),
-                        Text('${68 + (_roundDone ? 35 : 0)} ${tr('د.ل')}',
-                            style: h(30)),
-                        Text(
-                            '${4 + (_roundDone ? 3 : 0)} ${tr('رحلات اليوم')} · ${tr('كاش محصّل')}: $_cashTotal ${tr('د.ل')}',
-                            style: m(12.5)),
-                      ])),
-                  Column(children: [
-                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      for (final v in [38, 55, 46, 72, 62, 88, 100])
-                        Container(
-                            width: 9,
-                            height: 44 * v / 100,
-                            margin: const EdgeInsetsDirectional.only(start: 4),
-                            decoration: BoxDecoration(
-                                color: v == 100
-                                    ? PandaColors.sky
-                                    : PandaColors.sky.withValues(alpha: 0.35),
-                                borderRadius: BorderRadius.circular(4))),
-                    ]),
-                    const SizedBox(height: 5),
-                    Text(tr('أرباح الأسبوع'), style: m(11)),
-                  ]),
-                ]),
-                const SizedBox(height: 14),
-                Row(children: [
-                  for (final (ic, val, lbl) in [
-                    (PhosphorIcons.target(), '96%', 'نسبة القبول'),
-                    (PhosphorIcons.lightning(), '98%', 'الالتزام بالوقت'),
-                    (
-                      PhosphorIcons.star(PhosphorIconsStyle.fill),
-                      '4.9',
-                      'تقييمك'
-                    ),
-                    (PhosphorIcons.clock(), '5.5', 'ساعات الشغل'),
-                  ])
-                    Expanded(
-                        child: Column(children: [
-                      Icon(ic, size: 19, color: PandaColors.sky),
-                      Text(val, style: h(16)),
-                      Text(tr(lbl), textAlign: TextAlign.center, style: m(11)),
-                    ])),
-                ]),
-              ])),
-              // Grouped scheduled round / states.
-              if (_roundDeclined)
-                card(Column(children: [
-                  Icon(PhosphorIcons.calendar(), size: 30, color: muted),
-                  Text(tr('ما فيش جولة توا'), style: h(17)),
-                  Text(tr('أول ما توصلك جولة جديدة تطلع هنا.'), style: m(13)),
-                ]))
-              else if (_roundDone)
-                card(Column(children: [
-                  Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
-                      size: 34, color: good),
-                  const SizedBox(height: 8),
-                  Text(tr('تمت الرحلة'), style: h(17)),
-                  Text(
-                      tr('يعطيك الصحة! أرباح الرحلة تزادت في أرباحي، وعنوان الزبون اختفى من عندك.'),
-                      textAlign: TextAlign.center,
-                      style: m(13)),
-                ]))
-              else if (_roundAccepted)
-                card(Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Expanded(child: Text(tr('جولتك شغالة'), style: h(17))),
-                        pill('${_stopIdx + 1} / 5', null, good,
-                            good.withValues(alpha: 0.14)),
-                      ]),
-                      const SizedBox(height: 10),
-                      Row(children: [
-                        for (var i = 0; i < 5; i++)
-                          Expanded(
-                              child: Container(
-                                  height: 5,
-                                  margin: EdgeInsetsDirectional.only(
-                                      end: i < 4 ? 5 : 0),
-                                  decoration: BoxDecoration(
-                                      color: i < _stopIdx
-                                          ? good
-                                          : i == _stopIdx
-                                              ? PandaColors.sky
-                                              : line,
-                                      borderRadius:
-                                          BorderRadius.circular(99)))),
-                      ]),
-                      const SizedBox(height: 12),
-                      Text(tr('الوقفة الجاية'), style: m(12.5)),
-                      Text(
-                          '${tr(stops[_stopIdx.clamp(0, 4)].$2)} · ${stops[_stopIdx.clamp(0, 4)].$4}',
-                          style: h(16)),
-                      Text(tr(stops[_stopIdx.clamp(0, 4)].$3), style: m(13)),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                          onPressed: () => setState(() => _overlay =
-                              _failedIdx != null ? 'returning' : 'stop'),
-                          style: FilledButton.styleFrom(
-                              backgroundColor: PandaColors.sky,
-                              foregroundColor: PandaColors.ink,
-                              minimumSize: const Size.fromHeight(52)),
-                          child: Text(tr('كمّل الجولة'))),
-                    ]))
-              else
-                card(Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        pill(
-                            'جولة مجدولة',
-                            PhosphorIcons.calendar(),
-                            PandaColors.sky,
-                            PandaColors.sky.withValues(alpha: 0.14)),
-                        const Spacer(),
-                        pill('5 وقفات', null, muted, line),
-                      ]),
-                      const SizedBox(height: 12),
-                      Text(tr('غداً · 5:00 – 8:00 مساءً'), style: h(20)),
-                      Text(
-                          tr('استلام من متجرين وتوصيل لثلاثة زبائن، منهم طلب مجمع برسوم توصيل واحدة.'),
-                          style: m(13)),
-                      const SizedBox(height: 14),
-                      Row(children: [
-                        for (final (val, lbl) in [
-                          ('+35 ${tr('د.ل')}', 'أجر الجولة'),
-                          ('11.8 ${tr('كم')}', 'مسافة الجولة'),
-                          ('95 ${tr('دقيقة')}', 'وقت الجولة'),
-                        ])
-                          Expanded(
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                Text(val, style: h(17, PandaColors.sky)),
-                                Text(tr(lbl), style: m(11.5)),
-                              ])),
-                      ]),
-                      const SizedBox(height: 14),
-                      Text(tr('الوقفات بالترتيب'), style: h(14, muted)),
-                      const SizedBox(height: 8),
-                      for (var i = 0; i < stops.length; i++)
-                        Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Column(children: [
-                                Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(
-                                        color: stops[i].$1
-                                            ? PandaColors.sky
-                                                .withValues(alpha: 0.14)
-                                            : good.withValues(alpha: 0.14),
-                                        shape: BoxShape.circle),
-                                    child: Icon(
-                                        stops[i].$1
-                                            ? PhosphorIcons.storefront()
-                                            : PhosphorIcons.house(),
-                                        size: 18,
-                                        color: stops[i].$1
-                                            ? PandaColors.sky
-                                            : good)),
-                                if (i < stops.length - 1)
-                                  Container(width: 2, height: 26, color: line),
-                              ]),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                    Row(children: [
-                                      Flexible(
-                                          child: Text(tr(stops[i].$2),
-                                              style: h(14.5))),
-                                      if (i == 0) ...[
-                                        const SizedBox(width: 6),
-                                        pill('الخطوة الجاية', null,
-                                            PandaColors.ink, PandaColors.sky),
-                                      ],
-                                    ]),
-                                    Text(tr(stops[i].$3), style: m(12.5)),
-                                    if (stops[i].$5 != null)
-                                      pill(
-                                          stops[i].$5!,
-                                          PhosphorIcons.money(),
-                                          stops[i].$5!.contains('كاش')
-                                              ? warnC
-                                              : good,
-                                          (stops[i].$5!.contains('كاش')
-                                                  ? warnC
-                                                  : good)
-                                              .withValues(alpha: 0.14)),
-                                    const SizedBox(height: 10),
-                                  ])),
-                              Text(stops[i].$4, style: m(12.5)),
-                            ]),
-                      Container(
-                          padding: const EdgeInsets.all(12),
+      child: Column(children: [
+        // Map-first header (302) overlapped by the sheet (-34).
+        SizedBox(
+          height: 268,
+          child: Stack(clipBehavior: Clip.none, children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 302,
+              child: Stack(fit: StackFit.expand, children: [
+                Image.asset('assets/images/tripoli-route.png',
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0.16, -0.16),
+                    errorBuilder: (_, __, ___) =>
+                        const ColoredBox(color: Color(0xFF0A2E42))),
+                const DecoratedBox(
+                    decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                      Color(0xB304121C),
+                      Colors.transparent,
+                      Colors.transparent,
+                      Color(0xEB0A0D11)
+                    ],
+                            stops: [
+                      0,
+                      0.36,
+                      0.62,
+                      1
+                    ]))),
+                const CustomPaint(painter: _TasksRoutePainter()),
+                LayoutBuilder(builder: (_, box) {
+                  return Stack(children: [
+                    Positioned(
+                        left: box.maxWidth * 0.09,
+                        top: 302 * 0.61,
+                        child: mapTag('استلام', PhosphorIcons.storefront(),
+                            PandaColors.sky)),
+                    Positioned(
+                        right: box.maxWidth * 0.06,
+                        top: 302 * 0.25,
+                        child: mapTag('تسليم', PhosphorIcons.house(), good)),
+                    Positioned(
+                      left: box.maxWidth * 0.37,
+                      top: 302 * 0.45,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: reduced ? 0 : 1),
+                        duration: const Duration(milliseconds: 2600),
+                        curve: Curves.easeInOut,
+                        builder: (_, v, child) => Transform.translate(
+                            offset:
+                                Offset(0, -4 * math.sin(v * math.pi * 2).abs()),
+                            child: child),
+                        child: Container(
+                          width: 48,
+                          height: 48,
                           decoration: BoxDecoration(
-                              color: warnC.withValues(alpha: 0.10),
-                              borderRadius: BorderRadius.circular(16)),
-                          child: Row(children: [
-                            Icon(PhosphorIcons.money(), size: 19, color: warnC),
-                            const SizedBox(width: 8),
-                            Expanded(
-                                child: Text(
-                                    tr('أجر الجولة 35 د.ل في أرباحك، وكاش الطلب المجمع 584 د.ل تحصّله من الزبون ويتسجل بروحه.'),
-                                    style: m(12.5))),
-                          ])),
-                      if (!_available) ...[
-                        const SizedBox(height: 10),
-                        Text(tr('فعّل «متاح للشغل» الأول باش تقبل الجولة.'),
-                            style: m(13)),
-                      ],
-                      const SizedBox(height: 14),
-                      FilledButton(
-                          onPressed: _available
-                              ? () {
-                                  setState(() {
-                                    _roundAccepted = true;
-                                    _stopIdx = 0;
-                                    _stopPhoto = false;
-                                    _cashGot = false;
-                                    _overlay = 'stop';
-                                  });
-                                  _toast(tr(
-                                      'قبلت الجولة — أول خطوة: استلم من متجر النور.'));
-                                }
-                              : null,
-                          style: FilledButton.styleFrom(
-                              backgroundColor: PandaColors.sky,
-                              foregroundColor: PandaColors.ink,
-                              minimumSize: const Size.fromHeight(54)),
-                          child: Text(tr('اقبل الجولة'))),
-                      const SizedBox(height: 8),
-                      OutlinedButton(
-                          onPressed: () =>
-                              setState(() => _roundDeclined = true),
-                          style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: const BorderSide(color: line),
-                              minimumSize: const Size.fromHeight(50)),
-                          child: Text(tr('مش مناسبة، ارفض'))),
-                    ])),
-              // Return task (separate from failed delivery).
-              card(Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      Icon(PhosphorIcons.arrowUUpLeft(),
-                          size: 24, color: PandaColors.sky),
-                      const SizedBox(width: 10),
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border:
+                                  Border.all(color: PandaColors.sky, width: 3),
+                              boxShadow: [
+                                BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.5),
+                                    blurRadius: 28,
+                                    offset: const Offset(0, 12))
+                              ]),
+                          child: Icon(PhosphorIcons.truck(),
+                              size: 30, color: PandaColors.deep),
+                        ),
+                      ),
+                    ),
+                  ]);
+                }),
+                PositionedDirectional(
+                    top: 18,
+                    start: 18,
+                    end: 18,
+                    child: Row(children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.35)),
+                            boxShadow: [
+                              BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.45),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 10))
+                            ]),
+                        child: const ClipRRect(
+                            borderRadius: BorderRadius.all(Radius.circular(15)),
+                            child: AtlasCourierIcon(size: 48)),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                            Text(tr('مهمة استرجاع'), style: h(16)),
-                            Text(
-                                tr('غداً 10:00 صباحاً — استلم مرتجعاً من زبون في حي الأندلس وسلّمه لمتجر النور.'),
-                                style: m(12.5)),
-                            const SizedBox(height: 6),
-                            pill('أجرها 12 د.ل', PhosphorIcons.money(), warnC,
-                                warnC.withValues(alpha: 0.14)),
+                            Text(tr('سلام، أحمد'),
+                                style: h(23).copyWith(shadows: [
+                                  Shadow(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.6),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 2))
+                                ])),
+                            Text(tr('مندوب معتمد — طرابلس'),
+                                style: const TextStyle(
+                                    fontFamily: 'Thmanyah',
+                                    fontSize: 12.5,
+                                    height: 1.75,
+                                    color: Color(0xFFD9F2FF))),
                           ])),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _overlay = 'account'),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                              color: const Color(0x9908141D),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.26))),
+                          child: Icon(PhosphorIcons.user(),
+                              size: 21, color: Colors.white),
+                        ),
+                      ),
+                    ])),
+                PositionedDirectional(
+                  bottom: 46,
+                  start: 18,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 34),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(
+                        color: const Color(0xC708141D),
+                        border: Border.all(
+                            color: _connecting
+                                ? warnC.withValues(alpha: 0.55)
+                                : _online
+                                    ? good.withValues(alpha: 0.55)
+                                    : Colors.white.withValues(alpha: 0.26)),
+                        borderRadius: BorderRadius.circular(99)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                              color: status.$2, shape: BoxShape.circle)),
+                      const SizedBox(width: 6),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 140),
+                        child: Text(tr(status.$1),
+                            key: ValueKey(status.$1),
+                            style: TextStyle(
+                                fontFamily: 'Thmanyah',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                height: 1.65,
+                                color: status.$2)),
+                      ),
                     ]),
-                    const SizedBox(height: 13),
-                    FilledButton(
-                        onPressed: _returnAccepted
-                            ? null
-                            : () => setState(() => _returnAccepted = true),
-                        style: FilledButton.styleFrom(
-                            backgroundColor: line,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size.fromHeight(50)),
-                        child: Text(tr(_returnAccepted
-                            ? 'مقبول — يطلع لك في وقته'
-                            : 'اقبل الاسترجاع'))),
+                  ),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+        Expanded(
+          child: Container(
+            decoration: const BoxDecoration(
+                color: PandaColors.ink,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                boxShadow: [
+                  BoxShadow(
+                      color: Color(0x80000000),
+                      blurRadius: 40,
+                      offset: Offset(0, -16))
+                ]),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) {
+                if (n is ScrollUpdateNotification) {
+                  final y = n.metrics.pixels;
+                  final dy = y - _lastTasksScroll;
+                  if (dy.abs() >= 6) {
+                    _lastTasksScroll = y;
+                    final nearBottom = y + n.metrics.viewportDimension >=
+                        n.metrics.maxScrollExtent +
+                            n.metrics.viewportDimension -
+                            28;
+                    final hide = !(y < 48 || nearBottom || dy < 0) && y > 96;
+                    if (hide != _barHidden) {
+                      setState(() => _barHidden = hide);
+                    }
+                  }
+                }
+                return false;
+              },
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 104),
+                children: [
+                  Center(
+                      child: Container(
+                          width: 44,
+                          height: 5,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.24),
+                              borderRadius: BorderRadius.circular(99)))),
+                  // Availability morph card.
+                  card(
+                      Row(children: [
+                        Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                              Text(tr('متاح للشغل'),
+                                  style: h(17).copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.6)),
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 150),
+                                child: Text(
+                                    tr(_available
+                                        ? 'متاح — المهام توصلك هنا'
+                                        : 'مش متاح — ما توصلكش مهام'),
+                                    key: ValueKey(_available),
+                                    style: m(13)),
+                              ),
+                            ])),
+                        Semantics(
+                          button: true,
+                          toggled: _available,
+                          label: tr('متاح للشغل'),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _toggleAvail,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 280),
+                              curve: Curves.easeOutCubic,
+                              width: 64,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                  color: _connecting
+                                      ? warnC
+                                      : _available
+                                          ? good
+                                          : const Color(0xFF26303D),
+                                  borderRadius: BorderRadius.circular(99),
+                                  boxShadow: _available
+                                      ? [
+                                          BoxShadow(
+                                              color:
+                                                  good.withValues(alpha: 0.26),
+                                              blurRadius: 20,
+                                              offset: const Offset(0, 8))
+                                        ]
+                                      : null),
+                              child: Stack(children: [
+                                AnimatedPositionedDirectional(
+                                  duration: const Duration(milliseconds: 280),
+                                  curve: Curves.easeOutCubic,
+                                  top: 4,
+                                  start: _available ? 30 : 4,
+                                  child: Container(
+                                      width: 30,
+                                      height: 30,
+                                      decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                                color: Colors.black
+                                                    .withValues(alpha: 0.4),
+                                                blurRadius: 12,
+                                                offset: const Offset(0, 4))
+                                          ])),
+                                ),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ]),
+                      bd: _connecting
+                          ? warnC.withValues(alpha: 0.45)
+                          : _online
+                              ? good.withValues(alpha: 0.45)
+                              : line,
+                      grad: _online
+                          ? LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [good.withValues(alpha: 0.10), panel],
+                              stops: const [0, 0.62])
+                          : null),
+                  // Today earnings + week bars + metrics.
+                  card(Column(children: [
+                    Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(tr('أرباح اليوم'), style: m(13)),
+                                Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.baseline,
+                                    textBaseline: TextBaseline.alphabetic,
+                                    children: [
+                                      CountUpText(
+                                          value: 68 + (_roundDone ? 35 : 0),
+                                          style: h(37)),
+                                      const SizedBox(width: 6),
+                                      Text(tr('د.ل'),
+                                          style: const TextStyle(
+                                              fontFamily: 'Thmanyah',
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.65,
+                                              color: PandaColors.sky)),
+                                    ]),
+                                Text.rich(
+                                    TextSpan(children: [
+                                      TextSpan(
+                                          text:
+                                              '${4 + (_roundDone ? 3 : 0)} ${tr('رحلات اليوم')} · ${tr('كاش محصّل')}: '),
+                                      TextSpan(
+                                          text: '$_cashTotal ${tr('د.ل')}',
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w900,
+                                              color: warnC)),
+                                    ]),
+                                    style: m(13)),
+                              ])),
+                          Column(children: [
+                            SizedBox(
+                              height: 50,
+                              child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    for (var i = 0; i < 7; i++) ...[
+                                      if (i > 0) const SizedBox(width: 5),
+                                      TweenAnimationBuilder<double>(
+                                        tween: Tween(
+                                            begin: reduced ? 1 : 0, end: 1),
+                                        duration: Duration(
+                                            milliseconds: 600 + i * 50),
+                                        curve: Curves.easeOutBack,
+                                        builder: (_, v, __) => Container(
+                                            width: 9,
+                                            height: 50 *
+                                                [
+                                                  38,
+                                                  55,
+                                                  46,
+                                                  72,
+                                                  62,
+                                                  88,
+                                                  100
+                                                ][i] /
+                                                100 *
+                                                v.clamp(0, 1),
+                                            decoration: BoxDecoration(
+                                                gradient: i < 2
+                                                    ? null
+                                                    : const LinearGradient(
+                                                        begin:
+                                                            Alignment.topCenter,
+                                                        end: Alignment
+                                                            .bottomCenter,
+                                                        colors: [
+                                                            PandaColors.sky,
+                                                            PandaColors.deep
+                                                          ]),
+                                                color: i < 2
+                                                    ? PandaColors.sky
+                                                        .withValues(alpha: 0.28)
+                                                    : null,
+                                                borderRadius:
+                                                    BorderRadius.circular(99))),
+                                      ),
+                                    ],
+                                  ]),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(tr('أرباح الأسبوع'),
+                                style: m(11).copyWith(height: 1.65)),
+                          ]),
+                        ]),
+                    Container(
+                      margin: const EdgeInsets.only(top: 16),
+                      padding: const EdgeInsets.only(top: 16),
+                      decoration: const BoxDecoration(
+                          border: Border(top: BorderSide(color: line))),
+                      child: Row(children: [
+                        for (var i = 0; i < 4; i++)
+                          Expanded(
+                              child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            decoration: BoxDecoration(
+                                border: i == 0
+                                    ? null
+                                    : const BorderDirectional(
+                                        start: BorderSide(color: line))),
+                            child: Column(children: [
+                              Padding(
+                                  padding: const EdgeInsets.only(bottom: 5),
+                                  child: Icon(
+                                      [
+                                        PhosphorIcons.target(),
+                                        PhosphorIcons.lightning(),
+                                        PhosphorIcons.star(
+                                            PhosphorIconsStyle.fill),
+                                        PhosphorIcons.clock()
+                                      ][i],
+                                      size: i == 2 ? 18 : 19,
+                                      color: i == 2 ? warnC : PandaColors.sky)),
+                              Text(['96%', '98%', '4.9', '5.5'][i],
+                                  textDirection: TextDirection.ltr,
+                                  style: h(16.5)),
+                              Text(
+                                  tr([
+                                    'نسبة القبول',
+                                    'الالتزام بالوقت',
+                                    'تقييمك',
+                                    'ساعات الشغل'
+                                  ][i]),
+                                  textAlign: TextAlign.center,
+                                  style: m(11).copyWith(height: 1.65)),
+                            ]),
+                          )),
+                      ]),
+                    ),
                   ])),
-            ]),
+                  // Grouped scheduled round / states.
+                  if (_roundDeclined)
+                    card(
+                        Column(children: [
+                          Container(
+                              width: 66,
+                              height: 66,
+                              margin: const EdgeInsets.only(bottom: 13),
+                              decoration: BoxDecoration(
+                                  color:
+                                      PandaColors.sky.withValues(alpha: 0.13),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                      color: PandaColors.sky
+                                          .withValues(alpha: 0.22))),
+                              child: Icon(PhosphorIcons.calendar(),
+                                  size: 30, color: PandaColors.sky)),
+                          Text(tr('ما فيش مهمة توا'),
+                              style: h(17).copyWith(
+                                  fontWeight: FontWeight.w700, height: 1.6)),
+                          Text(
+                              tr('خليك متاح، وأول مهمة قريبة منك حتطلع هنا بأرباحها ومسافتها قبل ما تقبل.'),
+                              textAlign: TextAlign.center,
+                              style: m(13)),
+                        ]),
+                        bg: panel)
+                  else if (_roundDone)
+                    card(Column(children: [
+                      Container(
+                          width: 66,
+                          height: 66,
+                          margin: const EdgeInsets.only(bottom: 13),
+                          decoration: BoxDecoration(
+                              color: good.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                  color: good.withValues(alpha: 0.4))),
+                          child: const AtlasCheckIcon(size: 30, color: good)),
+                      Text(tr('تمت الرحلة'),
+                          style: h(17).copyWith(
+                              fontWeight: FontWeight.w700, height: 1.6)),
+                      Text(
+                          tr('يعطيك الصحة! أرباح الرحلة تزادت في أرباحي، وعنوان الزبون اختفى من عندك.'),
+                          textAlign: TextAlign.center,
+                          style: m(13)),
+                    ]))
+                  else if (_roundAccepted)
+                    card(
+                        Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                Expanded(
+                                    child: Text(tr('جولتك شغالة'),
+                                        style: h(17).copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.6))),
+                                pill('${_stopIdx + 1} / 5', null, good,
+                                    good.withValues(alpha: 0.13)),
+                              ]),
+                              _segs(),
+                              Text(tr('الوقفة الجاية'), style: m(13)),
+                              Text(
+                                  '${tr(_roundStops[_stopIdx.clamp(0, 4)].$2)} · ${_roundStops[_stopIdx.clamp(0, 4)].$4}',
+                                  style: h(17).copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.6)),
+                              Text(tr(_roundStops[_stopIdx.clamp(0, 4)].$3),
+                                  style: m(13)),
+                              _payBadge(_roundStops[_stopIdx.clamp(0, 4)]),
+                              const SizedBox(height: 14),
+                              FilledButton(
+                                  onPressed: () => setState(() => _overlay =
+                                      _failedIdx != null
+                                          ? 'returning'
+                                          : 'stop'),
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor: PandaColors.sky,
+                                      foregroundColor: const Color(0xFF052231),
+                                      minimumSize: const Size.fromHeight(54),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(99))),
+                                  child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(tr('كمّل الجولة'),
+                                            style: const TextStyle(
+                                                fontFamily: 'Thmanyah',
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700,
+                                                height: 1.6)),
+                                        const SizedBox(width: 8),
+                                        Icon(forwardCaretIcon(), size: 18),
+                                      ])),
+                            ]),
+                        bd: PandaColors.sky.withValues(alpha: 0.38),
+                        grad: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0x330A6C8F), panel],
+                            stops: [0, 0.58]))
+                  else
+                    card(
+                        Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                pill(
+                                    'جولة مجدولة',
+                                    PhosphorIcons.calendar(),
+                                    PandaColors.sky,
+                                    PandaColors.sky.withValues(alpha: 0.13)),
+                                const Spacer(),
+                                pill('5 الوقفات بالترتيب', null, muted,
+                                    Colors.white.withValues(alpha: 0.08)),
+                              ]),
+                              const SizedBox(height: 10),
+                              Text(tr('غداً · 5:00 – 8:00 مساءً'),
+                                  style: h(23).copyWith(height: 1.5)),
+                              const SizedBox(height: 3),
+                              Text(
+                                  tr('استلام من متجرين وتوصيل لثلاثة زبائن، منهم طلب مجمع برسوم توصيل واحدة.'),
+                                  style: m(13)),
+                              _roundNums(),
+                              Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(0, 14, 0, 10),
+                                  child: Text(tr('الوقفات بالترتيب'),
+                                      style: h(14, muted).copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          height: 1.6))),
+                              _stopsList(upcoming: true),
+                              Container(
+                                  margin:
+                                      const EdgeInsets.fromLTRB(0, 6, 0, 14),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 15, vertical: 13),
+                                  decoration: BoxDecoration(
+                                      color: warnC.withValues(alpha: 0.09),
+                                      border: Border.all(
+                                          color: warnC.withValues(alpha: 0.35)),
+                                      borderRadius: BorderRadius.circular(18)),
+                                  child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 2),
+                                            child: Icon(PhosphorIcons.money(),
+                                                size: 19, color: warnC)),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                            child: Text(
+                                                tr(
+                                                    'أجر الجولة 35 د.ل في أرباحك، وكاش الطلب المجمع 584 د.ل تحصّله من الزبون ويتسجل بروحه.'),
+                                                style: const TextStyle(
+                                                    fontFamily: 'Thmanyah',
+                                                    fontSize: 13,
+                                                    height: 1.75,
+                                                    color: Color(0xFFFFE9BC)))),
+                                      ])),
+                              if (!_consented)
+                                Container(
+                                    margin: const EdgeInsets.only(bottom: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 15, vertical: 14),
+                                    decoration: BoxDecoration(
+                                        color: warnC.withValues(alpha: 0.10),
+                                        border: Border.all(
+                                            color:
+                                                warnC.withValues(alpha: 0.4)),
+                                        borderRadius:
+                                            BorderRadius.circular(18)),
+                                    child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Icon(PhosphorIcons.lock(),
+                                              size: 20, color: warnC),
+                                          const SizedBox(width: 11),
+                                          Expanded(
+                                              child: Text.rich(
+                                                  TextSpan(children: [
+                                                    TextSpan(
+                                                        text:
+                                                            '${tr('فعّل روحك الأول')}\n',
+                                                        style: const TextStyle(
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w900)),
+                                                    TextSpan(
+                                                        text: tr(
+                                                            'وافق على مشاركة الموقع وفعّل الإتاحة باش توصلك المهام.')),
+                                                  ]),
+                                                  style: const TextStyle(
+                                                      fontFamily: 'Thmanyah',
+                                                      fontSize: 13.5,
+                                                      height: 1.75,
+                                                      color:
+                                                          Color(0xFFFFE9BC)))),
+                                        ]))
+                              else if (!_available)
+                                Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: Text(
+                                        tr('فعّل «متاح للشغل» الأول باش تقبل الجولة.'),
+                                        style: m(13))),
+                              FilledButton(
+                                  onPressed: () {
+                                    if (!_consented) {
+                                      _consentSheet();
+                                    } else if (!_available) {
+                                      _toast(tr(
+                                          'فعّل «متاح للشغل» الأول باش تقبل الجولة.'));
+                                    } else {
+                                      _acceptRoundSheet();
+                                    }
+                                  },
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor: PandaColors.sky,
+                                      foregroundColor: const Color(0xFF052231),
+                                      minimumSize: const Size.fromHeight(54),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(99))),
+                                  child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const AtlasCheckIcon(
+                                            size: 20, color: Color(0xFF052231)),
+                                        const SizedBox(width: 8),
+                                        Text(tr('اقبل الجولة'),
+                                            style: const TextStyle(
+                                                fontFamily: 'Thmanyah',
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700,
+                                                height: 1.6)),
+                                      ])),
+                              const SizedBox(height: 10),
+                              OutlinedButton(
+                                  onPressed: () {
+                                    setState(() => _roundDeclined = true);
+                                    _toast(tr(
+                                        'تمام، رفضت المهمة — حتوصلك غيرها وانت متاح.'));
+                                    _declineTimer?.cancel();
+                                    _declineTimer =
+                                        Timer(const Duration(seconds: 6), () {
+                                      if (mounted && _roundDeclined) {
+                                        setState(() => _roundDeclined = false);
+                                      }
+                                    });
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF1A222E),
+                                      foregroundColor: Colors.white,
+                                      side: const BorderSide(color: line),
+                                      minimumSize: const Size.fromHeight(54),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(99))),
+                                  child: Text(tr('مش مناسبة، ارفض'),
+                                      style: const TextStyle(
+                                          fontFamily: 'Thmanyah',
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          height: 1.6))),
+                            ]),
+                        bd: PandaColors.sky.withValues(alpha: 0.38),
+                        grad: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0x330A6C8F), panel],
+                            stops: [0, 0.58])),
+                  // Return task (separate from failed delivery).
+                  CustomPaint(
+                    foregroundPainter:
+                        _DashedRRectPainter(warnC.withValues(alpha: 0.45), 24),
+                    child: card(Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                    width: 48,
+                                    height: 48,
+                                    decoration: BoxDecoration(
+                                        color: warnC.withValues(alpha: 0.13),
+                                        borderRadius:
+                                            BorderRadius.circular(16)),
+                                    child: Icon(PhosphorIcons.arrowUUpLeft(),
+                                        size: 24, color: warnC)),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                      Text(tr('مهمة استرجاع'),
+                                          style: h(17).copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.6)),
+                                      Text(
+                                          tr('غداً 10:00 صباحاً — استلم مرتجعاً من زبون في حي الأندلس وسلّمه لمتجر النور.'),
+                                          style: m(13)),
+                                      const SizedBox(height: 6),
+                                      _payPill('أجرها 12 د.ل',
+                                          PhosphorIcons.money(), warnC),
+                                    ])),
+                              ]),
+                          const SizedBox(height: 13),
+                          OutlinedButton(
+                              onPressed:
+                                  _returnAccepted ? null : _returnTaskSheet,
+                              style: OutlinedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF1A222E),
+                                  foregroundColor: Colors.white,
+                                  disabledForegroundColor: muted,
+                                  side: const BorderSide(color: line),
+                                  minimumSize: const Size.fromHeight(50),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(99))),
+                              child: Text(
+                                  tr(_returnAccepted
+                                      ? 'مقبول — يطلع لك في وقته'
+                                      : 'اقبل الاسترجاع'),
+                                  style: const TextStyle(
+                                      fontFamily: 'Thmanyah',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.6))),
+                        ])),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ],
-      ),
+        ),
+      ]),
     );
   }
 
   // --- task actions --------------------------------------------------------
 
+  void _goOnline() {
+    _statusTimer?.cancel();
+    setState(() {
+      _connecting = true;
+      _online = false;
+    });
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    _statusTimer = Timer(Duration(milliseconds: reduced ? 0 : 620), () {
+      if (!mounted || !_available) return;
+      setState(() {
+        _connecting = false;
+        _online = true;
+        _lastUpdate = DateTime.now();
+      });
+    });
+  }
+
+  void _setOffline() {
+    _statusTimer?.cancel();
+    _connecting = false;
+    _online = false;
+  }
+
   void _toggleAvail() {
-    if (_appClosed) {
-      _toast('التطبيق مغلق نهائياً والتتبع واقف — افتحه من زر '
-          'المحاكاة وارجع متاح باش يكمل تحديث موقعك.');
-      return;
-    }
-    if (!_available && !_consented) {
+    if (!_consented) {
       _consentSheet();
       return;
     }
     setState(() {
       _available = !_available;
+      _online = false;
       if (_available) _lastUpdate = DateTime.now();
     });
-    _toast(_available
-        ? (_activeTask
-            ? 'انت متاح توا — موقعك يتبع لأن عندك مهمة جارية، وزبون هذا الطلب بس يشوفك أثناء التوصيل.'
-            : 'انت متاح توا — المهام القريبة بتوصلك، وما فيش زبون يشوف موقعك لين تبدأ توصيل جارٍ.')
-        : 'انت غير متاح — وقف تتبع موقعك فوراً وما توصلكش مهام جديدة. مهمتك الجارية تقدر تكملها، والزبون يشوف آخر موقع معروف ووقت آخر تحديث.');
+    if (_available) {
+      _goOnline();
+    } else {
+      setState(_setOffline);
+    }
+    _toast(tr(_available
+        ? 'تفعّلت — المهام القريبة حتوصلك هنا.'
+        : 'طفيت الإتاحة — مشاركة موقعك وقفت.'));
+  }
+
+  void _acceptRoundSheet() {
+    _eSheet(Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _eSheetHead('تأكيد قبول الجولة',
+              'غداً 5:00 – 8:00 مساءً · استلامان وثلاثة تسليمات · الأجر 35 د.ل · تحصيل كاش 584 د.ل.'),
+          const SizedBox(height: 16),
+          _roundNums(),
+          const SizedBox(height: 16),
+          _eSkyBtn('تمام، اقبل الجولة', () {
+            Navigator.of(context).pop();
+            setState(() {
+              _roundAccepted = true;
+              _stopIdx = 0;
+              _stopPhoto = false;
+              _cashGot = false;
+              _overlay = 'stop';
+            });
+            _toast(tr('قبلت الجولة — أول خطوة: استلم من متجر النور.'));
+          }, check: true),
+          const SizedBox(height: 10),
+          _eDarkBtn('إلغاء', () => Navigator.of(context).pop()),
+        ]));
+  }
+
+  void _returnTaskSheet() {
+    _eSheet(Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _eSheetHead('استرجاع من الزبون',
+              'تستلم الطرد من الزبون وتوصله لمتجر النور غداً 10:00 صباحاً.'),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+                color: const Color(0xFF131922),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+                borderRadius: BorderRadius.circular(24)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                      color: PandaColors.sky.withValues(alpha: 0.13),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: PandaColors.sky.withValues(alpha: 0.45),
+                          width: 1.5)),
+                  child: Icon(PhosphorIcons.arrowUUpLeft(),
+                      size: 18, color: PandaColors.sky)),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(tr('مهمة استرجاع'), style: _ph(15.5)),
+                    Text(
+                        tr('غداً 10:00 صباحاً — استلم مرتجعاً من زبون في حي الأندلس وسلّمه لمتجر النور.'),
+                        style: _pm(12.5)),
+                    const SizedBox(height: 6),
+                    _payPill('أجرها 12 د.ل', PhosphorIcons.money(),
+                        const Color(0xFFFFC24B)),
+                  ])),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          _eSkyBtn('تمام، اقبل الاسترجاع', () {
+            Navigator.of(context).pop();
+            setState(() => _returnAccepted = true);
+            _toast(tr('قبلت الاسترجاع — حيطلع لك غداً 10:00 صباحاً.'));
+          }, check: true),
+          const SizedBox(height: 10),
+          _eDarkBtn('إلغاء', () => Navigator.of(context).pop()),
+        ]));
   }
 
   // --- PAGE 3: مساري + الوقفة (approved preview scr-route / scr-stop /
@@ -1467,31 +2120,33 @@ class _CourierTabsState extends State<CourierTabs> {
   // pill on delivery stops. Hold 1.8s: confirm delivery, confirm
   // return. Pickup confirm / cash / photo / accept: one tap.
 
-  static const _pPanel = Color(0xFF14181F);
-  static const _pPanel2 = Color(0xFF1A1F28);
-  static const _pLine = Color(0xFF232B36);
-  static const _pMuted = Color(0xFF9FB3C4);
+  static const _pPanel = Color(0xFF131922);
+  static const _pPanel2 = Color(0xFF1A222E);
+  static const _pLine = Color(0x12FFFFFF);
+  static const _pMuted = Color(0xFF9DB4C6);
   static const _pGood = Color(0xFF3DDC97);
   static const _pWarn = Color(0xFFFFC24B);
   static const _pBad = Color(0xFFFF6B6B);
 
-  TextStyle _ph(double s, [Color c = Colors.white]) => TextStyle(
-      fontFamily: 'Thmanyah',
-      fontSize: s,
-      fontWeight: FontWeight.w900,
-      height: 1.55,
-      color: c);
+  TextStyle _ph(double s,
+          [Color c = Colors.white, FontWeight w = FontWeight.w900]) =>
+      TextStyle(
+          fontFamily: 'Thmanyah',
+          fontSize: s,
+          fontWeight: w,
+          height: 1.55,
+          color: c);
   TextStyle _pm(double s) => TextStyle(
       fontFamily: 'Thmanyah', fontSize: s, height: 1.65, color: _pMuted);
 
   Widget _pCard(Widget child) => Container(
         width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(17),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
             color: _pPanel,
             border: Border.all(color: _pLine),
-            borderRadius: BorderRadius.circular(22)),
+            borderRadius: BorderRadius.circular(24)),
         child: child,
       );
 
@@ -1500,21 +2155,24 @@ class _CourierTabsState extends State<CourierTabs> {
         ? ('استلام', PandaColors.sky, PhosphorIcons.package())
         : st.$5!.contains('كاش')
             ? (st.$5!, _pWarn, PhosphorIcons.money())
-            : (st.$5!, _pGood, PhosphorIcons.check());
+            : (st.$5!, _pGood, null);
     return Container(
-      margin: const EdgeInsets.only(top: 5),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
           color: fg.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(99)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 13, color: fg),
+        if (icon == null)
+          AtlasCheckIcon(size: 13, color: fg)
+        else
+          Icon(icon, size: 13, color: fg),
         const SizedBox(width: 4),
         Text(tr(label),
             style: TextStyle(
                 fontFamily: 'Thmanyah',
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
                 height: 1.55,
                 color: fg)),
       ]),
@@ -1532,101 +2190,108 @@ class _CourierTabsState extends State<CourierTabs> {
           final cur = active && i == _stopIdx;
           final next = upcoming && i == 0;
           final fg = st.$1 ? PandaColors.sky : _pGood;
-          return Opacity(
-            opacity: done ? 0.55 : 1,
-            child: IntrinsicHeight(
-              child:
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Column(children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: (done ? _pGood : fg).withValues(alpha: 0.14),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: fg.withValues(alpha: 0.45), width: 1.5),
-                      boxShadow: cur
-                          ? [
-                              BoxShadow(
-                                  color:
-                                      PandaColors.sky.withValues(alpha: 0.18),
-                                  spreadRadius: 5)
-                            ]
-                          : null,
-                    ),
-                    child: Icon(
-                        done
-                            ? PhosphorIcons.check()
-                            : st.$1
-                                ? PhosphorIcons.storefront()
-                                : PhosphorIcons.house(),
-                        size: 18,
-                        color: done ? _pGood : fg),
-                  ),
-                  if (i < _roundStops.length - 1)
-                    Expanded(
-                        child: Container(
-                            width: 2,
-                            margin: const EdgeInsets.symmetric(vertical: 3),
-                            color: PandaColors.sky.withValues(alpha: 0.35))),
-                ]),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(0, 4, 0, 15),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Flexible(child: Text(tr(st.$2), style: _ph(15))),
-                            if (cur || next) ...[
-                              const SizedBox(width: 7),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 9, vertical: 3),
-                                decoration: BoxDecoration(
-                                    color: PandaColors.sky,
-                                    borderRadius: BorderRadius.circular(99)),
-                                child: Text(tr('الخطوة الجاية'),
-                                    style: const TextStyle(
-                                        fontFamily: 'Thmanyah',
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w900,
-                                        height: 1.55,
-                                        color: Color(0xFF052231))),
-                              ),
-                            ],
-                          ]),
-                          Text(tr(st.$3), style: _pm(12.5)),
-                          _payBadge(st),
+          return StaggeredEntrance(
+              index: i,
+              child: Opacity(
+                opacity: done ? 0.55 : 1,
+                child: IntrinsicHeight(
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Column(children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: (done ? _pGood : fg)
+                                  .withValues(alpha: done ? 0.2 : 0.13),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: fg.withValues(alpha: 0.45),
+                                  width: 1.5),
+                              boxShadow: cur
+                                  ? [
+                                      BoxShadow(
+                                          color: PandaColors.sky
+                                              .withValues(alpha: 0.18),
+                                          spreadRadius: 5)
+                                    ]
+                                  : null,
+                            ),
+                            child: done
+                                ? const AtlasCheckIcon(size: 18, color: _pGood)
+                                : Icon(
+                                    st.$1
+                                        ? PhosphorIcons.storefront()
+                                        : PhosphorIcons.house(),
+                                    size: 18,
+                                    color: fg),
+                          ),
+                          if (i < _roundStops.length - 1)
+                            const Expanded(
+                                child: CustomPaint(
+                                    size: Size(2, double.infinity),
+                                    painter: _DashedLinePainter())),
                         ]),
-                  ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(0, 3, 0, 17),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(children: [
+                                    Flexible(
+                                        child:
+                                            Text(tr(st.$2), style: _ph(15.5))),
+                                    if (cur || next) ...[
+                                      const SizedBox(width: 7),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                            color: PandaColors.sky,
+                                            borderRadius:
+                                                BorderRadius.circular(99)),
+                                        child: Text(tr('الخطوة الجاية'),
+                                            style: const TextStyle(
+                                                fontFamily: 'Thmanyah',
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w900,
+                                                height: 1.55,
+                                                color: Color(0xFF052231))),
+                                      ),
+                                    ],
+                                  ]),
+                                  Text(tr(st.$3), style: _pm(12.5)),
+                                  _payBadge(st),
+                                ]),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(st.$4,
+                              style: const TextStyle(
+                                  fontFamily: 'Thmanyah',
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.55,
+                                  color: Colors.white)),
+                        ),
+                      ]),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(st.$4,
-                      style: const TextStyle(
-                          fontFamily: 'Thmanyah',
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w900,
-                          height: 1.55,
-                          color: Colors.white)),
-                ),
-              ]),
-            ),
-          );
+              ));
         }),
     ]);
   }
 
   Widget _segs() => Padding(
-        padding: const EdgeInsets.fromLTRB(0, 6, 0, 16),
+        padding: const EdgeInsets.fromLTRB(0, 10, 0, 18),
         child: Row(children: [
           for (var i = 0; i < _roundStops.length; i++)
             Expanded(
                 child: Container(
-                    height: 5,
+                    height: 6,
                     margin: EdgeInsetsDirectional.only(
                         end: i < _roundStops.length - 1 ? 6 : 0),
                     decoration: BoxDecoration(
@@ -1635,28 +2300,21 @@ class _CourierTabsState extends State<CourierTabs> {
                             : i == _stopIdx
                                 ? PandaColors.sky
                                 : Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(99),
-                        boxShadow: i == _stopIdx
-                            ? [
-                                BoxShadow(
-                                    color:
-                                        PandaColors.sky.withValues(alpha: 0.55),
-                                    blurRadius: 12)
-                              ]
-                            : null))),
+                        borderRadius: BorderRadius.circular(99)))),
         ]),
       );
 
-  Widget _pTopBar(String title, {VoidCallback? onBack}) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+  Widget _pTopBar(String title, {VoidCallback? onBack, String? titleText}) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 26, 20, 10),
         child: Row(children: [
           if (onBack != null) ...[
             InkWell(
               onTap: onBack,
               customBorder: const CircleBorder(),
               child: Container(
-                width: 42,
-                height: 42,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                     color: _pPanel2,
                     shape: BoxShape.circle,
@@ -1666,39 +2324,42 @@ class _CourierTabsState extends State<CourierTabs> {
             ),
             const SizedBox(width: 12),
           ],
-          Expanded(child: Text(tr(title), style: _ph(23))),
+          Expanded(child: Text(titleText ?? tr(title), style: _ph(27))),
         ]),
       );
 
-  Widget _skyBtn(String label, IconData? icon, VoidCallback? onTap) =>
+  Widget _skyBtn(String label, Widget? icon, VoidCallback? onTap) =>
       FilledButton(
         onPressed: onTap,
         style: FilledButton.styleFrom(
             backgroundColor: PandaColors.sky,
-            foregroundColor: const Color(0xFF06222F),
-            minimumSize: const Size.fromHeight(56),
+            foregroundColor: const Color(0xFF052231),
+            minimumSize: const Size.fromHeight(54),
+            elevation: 6,
+            shadowColor: PandaColors.sky.withValues(alpha: 0.24),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(99))),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 9)],
+          if (icon != null) ...[icon, const SizedBox(width: 8)],
           Flexible(
               child: Text(tr(label),
                   style: const TextStyle(
                       fontFamily: 'Thmanyah',
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w800,
-                      height: 1.55))),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.6))),
         ]),
       );
 
-  Widget _darkBtn(String label, IconData icon, VoidCallback onTap) =>
+  Widget _darkBtn(String label, IconData icon, VoidCallback onTap,
+          {double height = 54}) =>
       OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
             backgroundColor: _pPanel2,
             foregroundColor: Colors.white,
             side: const BorderSide(color: _pLine),
-            minimumSize: const Size.fromHeight(50),
+            minimumSize: Size.fromHeight(height),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(99))),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -1711,8 +2372,8 @@ class _CourierTabsState extends State<CourierTabs> {
                   style: const TextStyle(
                       fontFamily: 'Thmanyah',
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      height: 1.55))),
+                      fontWeight: FontWeight.w700,
+                      height: 1.6))),
         ]),
       );
 
@@ -1721,10 +2382,60 @@ class _CourierTabsState extends State<CourierTabs> {
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
         child: _skyBtn(
             'ارجع للجولة',
-            PhosphorIcons.navigationArrow(),
+            Icon(PhosphorIcons.path(), size: 20),
             () => setState(
                 () => _overlay = _failedIdx != null ? 'returning' : 'stop')),
       );
+
+  /// Bottom bar hides scrolling down, returns scrolling up / at top /
+  /// near bottom (preview bindBarScroll on every .scroll).
+  Widget _barScroll(Widget child) => _BarScrollHide(
+      onHide: (hide) {
+        if (hide != _barHidden && mounted) {
+          setState(() => _barHidden = hide);
+        }
+      },
+      child: child);
+
+  /// Reading-start edge swipe back (right in Arabic, left in English)
+  /// beside the visible back button, same rule as courier entry.
+  Widget _edgeBack(Widget child, VoidCallback onBack) {
+    var drag = 0.0;
+    return Stack(children: [
+      child,
+      PositionedDirectional(
+        start: 0,
+        top: 0,
+        bottom: 0,
+        width: 24,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: (_) => drag = 0,
+          onHorizontalDragUpdate: (d) => drag += d.delta.dx,
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            final rtl = Directionality.of(context) == TextDirection.rtl;
+            final passed =
+                rtl ? (drag < -56 || v < -420) : (drag > 56 || v > 420);
+            if (passed) onBack();
+          },
+        ),
+      ),
+    ]);
+  }
+
+  /// Preview shakeEl: short horizontal shake on a failed confirm.
+  Widget _shake(int tick, Widget child) {
+    if (tick == 0 || MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(tick),
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 340),
+      builder: (_, t, c) => Transform.translate(
+          offset: Offset(math.sin(t * math.pi * 4) * 7 * (1 - t), 0), child: c),
+      child: child,
+    );
+  }
 
   // --- مساري (scr-route) ----------------------------------------------------
 
@@ -1732,43 +2443,62 @@ class _CourierTabsState extends State<CourierTabs> {
     final active = _roundActive || _failedIdx != null;
     return Container(
       color: PandaColors.ink,
-      child: ListView(padding: EdgeInsets.zero, children: [
+      child: _barScroll(ListView(padding: EdgeInsets.zero, children: [
         _pTopBar('مساري'),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 2, 20, 40),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 104),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 tr(active
                     ? 'مسار رحلتك الحالية في طرابلس.'
                     : 'ما عندكش رحلة نشطة توا — أول ما تقبل مهمة يطلع مسارها هنا.'),
-                style: _pm(13.5)),
+                style: _pm(13)),
             const SizedBox(height: 14),
             // Real Tripoli map + route (OSM), pickup/drop pins, courier
             // marker travelling only while heading to the current stop.
             Container(
+              margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
+                  color: const Color(0xFF10151C),
+                  borderRadius: BorderRadius.circular(28),
                   border: Border.all(color: _pLine)),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: PandaMap(height: 400, stale: !active, moving: active),
+                borderRadius: BorderRadius.circular(28),
+                child: PandaMap(
+                    height: 382,
+                    stale: !active,
+                    moving: active,
+                    courierRoute: true),
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(2, 8, 2, 14),
-              child: Text('© OpenStreetMap contributors',
-                  style: TextStyle(fontSize: 11, color: _pMuted)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
+              child: RichText(
+                  text: const TextSpan(
+                      style: TextStyle(
+                          fontFamily: 'Thmanyah',
+                          fontSize: 11,
+                          height: 1.65,
+                          color: _pMuted),
+                      children: [
+                    TextSpan(text: '© OpenStreetMap contributors, '),
+                    TextSpan(
+                        text: 'Map Data Legal Notices',
+                        style: TextStyle(color: PandaColors.sky)),
+                  ])),
             ),
             _pCard(Column(children: [
               Row(children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
                       color: PandaColors.sky.withValues(alpha: 0.13),
-                      borderRadius: BorderRadius.circular(15)),
-                  child: Icon(PhosphorIcons.navigationArrow(),
+                      border: Border.all(
+                          color: PandaColors.sky.withValues(alpha: 0.22)),
+                      borderRadius: BorderRadius.circular(18)),
+                  child: Icon(PhosphorIcons.path(),
                       size: 24, color: PandaColors.sky),
                 ),
                 const SizedBox(width: 12),
@@ -1777,7 +2507,8 @@ class _CourierTabsState extends State<CourierTabs> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                       Text(tr('الوصول المتوقع'), style: _pm(13)),
-                      Text(tr('بعد 14 دقيقة تقريباً'), style: _ph(16)),
+                      Text(tr('بعد 14 دقيقة تقريباً'),
+                          style: _ph(16, Colors.white, FontWeight.w700)),
                     ])),
                 OutlinedButton(
                   onPressed: () => _toast(tr('تابع موقعي')),
@@ -1786,7 +2517,7 @@ class _CourierTabsState extends State<CourierTabs> {
                       foregroundColor: Colors.white,
                       side: const BorderSide(color: _pLine),
                       minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 17),
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(99))),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1806,7 +2537,7 @@ class _CourierTabsState extends State<CourierTabs> {
             ])),
           ]),
         ),
-      ]),
+      ])),
     );
   }
 
@@ -1817,6 +2548,7 @@ class _CourierTabsState extends State<CourierTabs> {
       c.clear();
     }
     _stopErr = '';
+    _stopCodeOk = false;
   }
 
   void _advanceStop() {
@@ -1829,6 +2561,8 @@ class _CourierTabsState extends State<CourierTabs> {
       if (_stopIdx >= _roundStops.length) {
         _roundDone = true;
         if (!_roundPaid) {
+          // Wage 35 lands in أرباحي; the 584 cash stays recorded
+          // separately (preview finishRound + tx rows).
           _roundPaid = true;
           _balance += 35;
         }
@@ -1843,40 +2577,69 @@ class _CourierTabsState extends State<CourierTabs> {
   }
 
   void _confirmStopPickup() {
+    if (_stopBusy) return;
     if (!_stopPhoto || _stopCode.length != 4) {
-      setState(
-          () => _stopErr = tr('صوّر الطرد واكتب رمز الاستلام الصحيح الأول.'));
+      setState(() {
+        _stopErr = tr('صوّر الطرد واكتب رمز الاستلام الصحيح الأول.');
+        _codeShake++;
+      });
       return;
     }
-    _advanceStop();
+    _succeedStop();
+  }
+
+  /// Code boxes turn green, then the next stop shows (preview
+  /// morph-success 380–420ms; instant under reduced motion).
+  void _succeedStop() {
+    setState(() {
+      _stopCodeOk = true;
+      _stopBusy = true;
+    });
+    final delay = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 400);
+    Future.delayed(delay, () {
+      if (!mounted) return;
+      _stopBusy = false;
+      _advanceStop();
+    });
   }
 
   void _confirmStopDelivery() {
+    if (_stopBusy) return;
     final st = _roundStops[_stopIdx];
     final isCash = st.$5 != null && st.$5!.contains('كاش');
+    // Cash first, then code/photo (preview doAction order).
     if (isCash && !_cashGot) {
-      setState(
-          () => _stopErr = tr('استلم الكاش وسجّله الأول قبل إغلاق التسليم.'));
+      setState(() {
+        _stopErr = tr('استلم الكاش وسجّله الأول قبل إغلاق التسليم.');
+        _cashShake++;
+      });
       return;
     }
     if (_stopCode.length != 4 && !_stopPhoto) {
-      setState(
-          () => _stopErr = tr('اكتب رمز الزبون الصحيح أو صوّر الطرد الأول.'));
+      setState(() {
+        _stopErr = tr('اكتب رمز الزبون الصحيح أو صوّر الطرد الأول.');
+        _codeShake++;
+      });
       return;
     }
-    if (isCash) _cashTotal += 584;
-    _advanceStop();
+    if (isCash && _cashRecordedIdx != _stopIdx) {
+      _cashRecordedIdx = _stopIdx;
+      _cashTotal += 584;
+    }
+    _succeedStop();
   }
 
   void _failedSheet() {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: _pPanel,
+      backgroundColor: const Color(0xFF151B24),
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, setSheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 26),
           child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1886,11 +2649,11 @@ class _CourierTabsState extends State<CourierTabs> {
                         width: 44,
                         height: 5,
                         decoration: BoxDecoration(
-                            color: _pLine,
+                            color: Colors.white.withValues(alpha: 0.26),
                             borderRadius: BorderRadius.circular(99)))),
-                const SizedBox(height: 16),
-                Text(tr('علاش تعذّر التسليم؟'), style: _ph(19)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 18),
+                Text(tr('علاش تعذّر التسليم؟'), style: _ph(21)),
+                const SizedBox(height: 8),
                 Text(
                     tr('اختار السبب، والطرد يرجع معاك لنفس المتجر، وبعدها تكمّل باقي وقفات الجولة.'),
                     style: _pm(14)),
@@ -1903,7 +2666,8 @@ class _CourierTabsState extends State<CourierTabs> {
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 54),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 15),
                         decoration: BoxDecoration(
                             color: _failReason == n
                                 ? PandaColors.sky.withValues(alpha: 0.10)
@@ -1912,7 +2676,7 @@ class _CourierTabsState extends State<CourierTabs> {
                                 color:
                                     _failReason == n ? PandaColors.sky : _pLine,
                                 width: 1.5),
-                            borderRadius: BorderRadius.circular(16)),
+                            borderRadius: BorderRadius.circular(18)),
                         child: Row(children: [
                           Container(
                             width: 22,
@@ -1944,7 +2708,8 @@ class _CourierTabsState extends State<CourierTabs> {
                               style: const TextStyle(
                                   fontFamily: 'Thmanyah',
                                   fontSize: 15,
-                                  height: 1.55,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.65,
                                   color: Colors.white)),
                         ]),
                       ),
@@ -1953,12 +2718,13 @@ class _CourierTabsState extends State<CourierTabs> {
                 const SizedBox(height: 8),
                 HoldToConfirmButton(
                   label: tr('أكّد الرجوع للمتجر'),
-                  icon: PhosphorIcons.arrowCounterClockwise(),
+                  hint: tr('اضغط مطوّلاً'),
+                  showIcon: false,
                   backgroundColor: PandaColors.sky,
-                  foregroundColor: const Color(0xFF06222F),
+                  foregroundColor: const Color(0xFF052231),
                   fillColor: const Color(0xFF06222F).withValues(alpha: 0.28),
                   holdDuration: const Duration(milliseconds: 1800),
-                  height: 56,
+                  height: 54,
                   onConfirmed: () {
                     Navigator.of(sheet).pop();
                     setState(() {
@@ -1968,7 +2734,7 @@ class _CourierTabsState extends State<CourierTabs> {
                     });
                   },
                 ),
-                const SizedBox(height: 13),
+                const SizedBox(height: 10),
                 _darkBtn('إلغاء', PhosphorIcons.x(),
                     () => Navigator.of(sheet).pop()),
               ]),
@@ -1983,367 +2749,464 @@ class _CourierTabsState extends State<CourierTabs> {
     final isCash = !isPickup && st.$5 != null && st.$5!.contains('كاش');
     return Container(
       color: PandaColors.ink,
-      child: ListView(padding: EdgeInsets.zero, children: [
-        _pTopBar(isPickup ? 'استلام من المتجر' : 'تسليم للزبون',
-            onBack: () => setState(() => _overlay = null)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            RichText(
-                text: TextSpan(style: _pm(13.5), children: [
-              TextSpan(text: '${tr('الوقفة')} '),
-              TextSpan(text: '${_stopIdx + 1}', style: _ph(13.5)),
-              TextSpan(text: ' ${tr('من')} ${_roundStops.length} · ${st.$4}'),
-            ])),
-            _segs(),
-            _pCard(
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                      color: (isPickup ? PandaColors.sky : _pGood)
-                          .withValues(alpha: 0.13),
-                      borderRadius: BorderRadius.circular(15)),
-                  child: Icon(
-                      isPickup
-                          ? PhosphorIcons.storefront()
-                          : PhosphorIcons.house(),
-                      size: 24,
-                      color: isPickup ? PandaColors.sky : _pGood),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                    child: Column(
+      child: _edgeBack(
+          _barScroll(ListView(padding: EdgeInsets.zero, children: [
+            _pTopBar(isPickup ? 'استلام من المتجر' : 'تسليم للزبون',
+                onBack: () => setState(() => _overlay = null)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 104),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RichText(
+                        text: TextSpan(style: _pm(13), children: [
+                      TextSpan(text: '${tr('الوقفة')} '),
+                      TextSpan(text: '${_stopIdx + 1}', style: _ph(13)),
+                      TextSpan(
+                          text:
+                              ' ${tr('من')} ${_roundStops.length} · ${st.$4}'),
+                    ])),
+                    _segs(),
+                    _pCard(Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                      Text(tr(st.$2), style: _ph(16.5)),
-                      Text(tr(st.$3), style: _pm(13.5)),
-                      _payBadge(st),
-                    ])),
-              ]),
-              if (!isPickup) ...[
-                const SizedBox(height: 13),
-                // Live heading: customer map opens only while the
-                // courier heads to this customer (PRD).
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-                  decoration: BoxDecoration(
-                      color: _pGood.withValues(alpha: 0.14),
-                      border: Border.all(color: _pGood.withValues(alpha: 0.45)),
-                      borderRadius: BorderRadius.circular(99)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                            color: _pGood, shape: BoxShape.circle)),
-                    const SizedBox(width: 7),
-                    Text(
-                        '${tr('الوصول المتوقع')} · ${tr('بعد 14 دقيقة تقريباً')}',
+                          Row(children: [
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                  color:
+                                      PandaColors.sky.withValues(alpha: 0.13),
+                                  border: Border.all(
+                                      color: PandaColors.sky
+                                          .withValues(alpha: 0.22)),
+                                  borderRadius: BorderRadius.circular(18)),
+                              child: Icon(
+                                  isPickup
+                                      ? PhosphorIcons.storefront()
+                                      : PhosphorIcons.house(),
+                                  size: 24,
+                                  color: PandaColors.sky),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  Text(tr(st.$2),
+                                      style: _ph(
+                                          17, Colors.white, FontWeight.w700)),
+                                  Text(tr(st.$3), style: _pm(13)),
+                                  _payBadge(st),
+                                ])),
+                          ]),
+                          if (!isPickup) ...[
+                            const SizedBox(height: 13),
+                            // Live heading: customer map opens only while the
+                            // courier heads to this customer (PRD).
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 7),
+                              decoration: BoxDecoration(
+                                  color: _pGood.withValues(alpha: 0.14),
+                                  border: Border.all(
+                                      color: _pGood.withValues(alpha: 0.45)),
+                                  borderRadius: BorderRadius.circular(99)),
+                              child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const _LiveDot(),
+                                    const SizedBox(width: 7),
+                                    Text(
+                                        '${tr('الوصول المتوقع')} · ${tr('بعد 14 دقيقة تقريباً')}',
+                                        style: const TextStyle(
+                                            fontFamily: 'Thmanyah',
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.65,
+                                            color: _pGood)),
+                                  ]),
+                            ),
+                            const SizedBox(height: 13),
+                            Row(children: [
+                              Expanded(
+                                  child: _darkBtn(
+                                      'راسل الزبون', PhosphorIcons.chatCircle(),
+                                      height: 50, () {
+                                setState(() => _overlay = null);
+                                _openThread('customer');
+                              })),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                  child: _darkBtn(
+                                      'اتصال داخل التطبيق',
+                                      PhosphorIcons.phone(),
+                                      height: 50,
+                                      () => _toast(tr(
+                                          'الاتصال داخل التطبيق — رقمك ورقم الزبون ما يبانوش لبعضكم.')))),
+                            ]),
+                          ],
+                        ])),
+                    if (isCash)
+                      _shake(
+                          _cashShake,
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                                gradient: LinearGradient(colors: [
+                                  _pWarn.withValues(alpha: 0.18),
+                                  _pWarn.withValues(alpha: 0.05)
+                                ]),
+                                border: Border.all(
+                                    color: _pWarn.withValues(alpha: 0.5)),
+                                borderRadius: BorderRadius.circular(24)),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(tr('حصّل من الزبون كاش'),
+                                      style: const TextStyle(
+                                          fontFamily: 'Thmanyah',
+                                          fontSize: 13,
+                                          height: 1.7,
+                                          color: Color(0xFFFFE9BC))),
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 14),
+                                    child: Directionality(
+                                        textDirection: TextDirection.ltr,
+                                        child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text('584',
+                                                  style: _ph(35, _pWarn)),
+                                              const SizedBox(width: 6),
+                                              Text(tr('د.ل'),
+                                                  style: _ph(17, _pWarn,
+                                                      FontWeight.w700)),
+                                            ])),
+                                  ),
+                                  OutlinedButton(
+                                    onPressed: () =>
+                                        setState(() => _cashGot = !_cashGot),
+                                    style: OutlinedButton.styleFrom(
+                                        backgroundColor: _cashGot
+                                            ? _pGood.withValues(alpha: 0.16)
+                                            : _pWarn.withValues(alpha: 0.16),
+                                        foregroundColor: _cashGot
+                                            ? _pGood
+                                            : const Color(0xFFFFE9BC),
+                                        side: BorderSide(
+                                            color: (_cashGot ? _pGood : _pWarn)
+                                                .withValues(alpha: 0.55),
+                                            width: 1.5),
+                                        minimumSize: const Size.fromHeight(54),
+                                        shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(99))),
+                                    child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          if (_cashGot)
+                                            const AtlasCheckIcon(
+                                                size: 20, color: _pGood)
+                                          else
+                                            Icon(PhosphorIcons.money(),
+                                                size: 20,
+                                                color: const Color(0xFFFFE9BC)),
+                                          const SizedBox(width: 9),
+                                          Text(
+                                              tr(_cashGot
+                                                  ? 'استلمت الكاش وسجّلته'
+                                                  : 'حصّل من الزبون كاش'),
+                                              style: const TextStyle(
+                                                  fontFamily: 'Thmanyah',
+                                                  fontSize: 15.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  height: 1.6)),
+                                        ]),
+                                  ),
+                                ]),
+                          ))
+                    else if (!isPickup)
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 15),
+                        decoration: BoxDecoration(
+                            color: _pGood.withValues(alpha: 0.09),
+                            border: Border.all(
+                                color: _pGood.withValues(alpha: 0.4)),
+                            borderRadius: BorderRadius.circular(18)),
+                        child: Row(children: [
+                          const AtlasCheckIcon(size: 22, color: _pGood),
+                          const SizedBox(width: 11),
+                          Expanded(
+                              child: Text(
+                                  tr(
+                                      'مدفوع إلكترونياً بالكامل — ما تحصّل شي من الزبون، سلّم وخلاص.'),
+                                  style: const TextStyle(
+                                      fontFamily: 'Thmanyah',
+                                      fontSize: 14,
+                                      height: 1.75,
+                                      color: Colors.white))),
+                        ]),
+                      ),
+                    // Photo proof (dashed -> done green).
+                    InkWell(
+                      onTap: () => setState(() => _stopPhoto = true),
+                      borderRadius: BorderRadius.circular(20),
+                      child: CustomPaint(
+                        foregroundPainter: _stopPhoto
+                            ? null
+                            : _DashedRRectPainter(
+                                PandaColors.sky.withValues(alpha: 0.5), 20,
+                                width: 1.5),
+                        child: Container(
+                          width: double.infinity,
+                          constraints: const BoxConstraints(minHeight: 78),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 22),
+                          decoration: BoxDecoration(
+                              color: _stopPhoto
+                                  ? _pGood.withValues(alpha: 0.07)
+                                  : PandaColors.sky.withValues(alpha: 0.05),
+                              border: _stopPhoto
+                                  ? Border.all(
+                                      color: _pGood.withValues(alpha: 0.55),
+                                      width: 1.5)
+                                  : null,
+                              borderRadius: BorderRadius.circular(20)),
+                          child: Column(children: [
+                            AnimatedScale(
+                              scale: _stopPhoto ? 1 : 0.92,
+                              duration: const Duration(milliseconds: 380),
+                              curve: Curves.easeOutBack,
+                              child: _stopPhoto
+                                  ? const AtlasCheckIcon(
+                                      size: 25, color: _pGood)
+                                  : Icon(PhosphorIcons.camera(),
+                                      size: 25, color: PandaColors.sky),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                                tr(_stopPhoto
+                                    ? 'تم تصوير الطرد'
+                                    : isPickup
+                                        ? 'صوّر الطرد عند الاستلام'
+                                        : 'صوّر الطرد عند التسليم'),
+                                style: TextStyle(
+                                    fontFamily: 'Thmanyah',
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.7,
+                                    color:
+                                        _stopPhoto ? _pGood : PandaColors.sky)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(tr(isPickup ? 'رمز الاستلام من المتجر' : 'رمز الزبون'),
                         style: const TextStyle(
                             fontFamily: 'Thmanyah',
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            height: 1.55,
-                            color: _pGood)),
-                  ]),
-                ),
-                const SizedBox(height: 13),
-                Row(children: [
-                  Expanded(
-                      child: _darkBtn('راسل الزبون', PhosphorIcons.chatCircle(),
-                          () {
-                    setState(() => _overlay = null);
-                    _openThread('customer');
-                  })),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: _darkBtn(
-                          'اتصال داخل التطبيق',
-                          PhosphorIcons.phone(),
-                          () => _toast(tr(
-                              'الاتصال داخل التطبيق — رقمك ورقم الزبون ما يبانوش لبعضكم.')))),
-                ]),
-              ],
-            ])),
-            if (isCash)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [
-                      _pWarn.withValues(alpha: 0.18),
-                      _pWarn.withValues(alpha: 0.05)
-                    ]),
-                    border: Border.all(color: _pWarn.withValues(alpha: 0.5)),
-                    borderRadius: BorderRadius.circular(20)),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(tr('حصّل من الزبون كاش'),
-                          style: const TextStyle(
-                              fontFamily: 'Thmanyah',
-                              fontSize: 13.5,
-                              height: 1.65,
-                              color: Color(0xFFFFE9BC))),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: Text('584 ${tr('د.ل')}', style: _ph(32, _pWarn)),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            height: 1.75,
+                            color: Color(0xFFC9E6F5))),
+                    const SizedBox(height: 8),
+                    _shake(
+                        _codeShake,
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (var i = 0; i < 4; i++) ...[
+                                  if (i > 0) const SizedBox(width: 9),
+                                  AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    curve: Curves.easeOutBack,
+                                    transform: Matrix4.translationValues(
+                                        0, _stopCodeF[i].hasFocus ? -2 : 0, 0),
+                                    width: 56,
+                                    height: 64,
+                                    child: TextField(
+                                      controller: _stopCodeC[i],
+                                      focusNode: _stopCodeF[i],
+                                      keyboardType: TextInputType.number,
+                                      textAlign: TextAlign.center,
+                                      maxLength: 4,
+                                      style: const TextStyle(
+                                          fontFamily: 'Thmanyah',
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.w900,
+                                          height: 1.55,
+                                          color: Colors.white),
+                                      decoration: InputDecoration(
+                                        counterText: '',
+                                        filled: true,
+                                        fillColor: _stopCodeOk
+                                            ? _pGood.withValues(alpha: 0.1)
+                                            : _stopCodeC[i].text.isEmpty
+                                                ? Colors.white
+                                                    .withValues(alpha: 0.05)
+                                                : PandaColors.sky
+                                                    .withValues(alpha: 0.14),
+                                        contentPadding: EdgeInsets.zero,
+                                        border: OutlineInputBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(16),
+                                            borderSide: BorderSide(
+                                                color: PandaColors.sky
+                                                    .withValues(alpha: 0.4),
+                                                width: 1.5)),
+                                        enabledBorder: OutlineInputBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(16),
+                                            borderSide: BorderSide(
+                                                color: _stopCodeOk
+                                                    ? _pGood
+                                                    : _stopCodeC[i].text.isEmpty
+                                                        ? PandaColors.sky
+                                                            .withValues(
+                                                                alpha: 0.4)
+                                                        : PandaColors.sky,
+                                                width: 1.5)),
+                                        focusedBorder: OutlineInputBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(16),
+                                            borderSide: BorderSide(
+                                                color: _stopCodeOk
+                                                    ? _pGood
+                                                    : PandaColors.sky,
+                                                width: 1.5)),
+                                      ),
+                                      onTap: () => _stopSlots.handleTap(i),
+                                      onChanged: (v) =>
+                                          _stopSlots.handleChanged(i, v),
+                                    ),
+                                  ),
+                                ],
+                              ]),
+                        )),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 2, 0, 10),
+                      child: SizedBox(
+                        height: 22,
+                        child: Text(_stopErr,
+                            style: const TextStyle(
+                                fontFamily: 'Thmanyah',
+                                fontSize: 13.5,
+                                height: 1.65,
+                                color: Color(0xFFFF9B9B))),
                       ),
+                    ),
+                    if (isPickup) ...[
+                      _skyBtn(
+                          'أكّد الاستلام',
+                          const AtlasCheckIcon(
+                              size: 20, color: Color(0xFF052231)),
+                          _confirmStopPickup),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 15, vertical: 14),
+                        decoration: BoxDecoration(
+                            color: PandaColors.sky.withValues(alpha: 0.09),
+                            border: Border.all(
+                                color: PandaColors.sky.withValues(alpha: 0.4)),
+                            borderRadius: BorderRadius.circular(18)),
+                        child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(PhosphorIcons.lock(),
+                                  size: 20, color: PandaColors.sky),
+                              const SizedBox(width: 11),
+                              Expanded(
+                                  child: RichText(
+                                      text: TextSpan(
+                                          style: const TextStyle(
+                                              fontFamily: 'Thmanyah',
+                                              fontSize: 13.5,
+                                              height: 1.75,
+                                              color: Color(0xFFD9F2FF)),
+                                          children: [
+                                    TextSpan(
+                                        text:
+                                            '${tr('التواصل مع الزبون مقفل توا')}\n',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w900)),
+                                    TextSpan(
+                                        text: tr(
+                                            'ينفتح بعد ما يتأكد الطلب ويندفع وتستلم الطرد — وبعدها داخل التطبيق بس، بلا أرقام شخصية.')),
+                                  ]))),
+                            ]),
+                      ),
+                    ] else ...[
+                      HoldToConfirmButton(
+                        label: tr('أكّد التسليم'),
+                        hint: tr('اضغط مطوّلاً'),
+                        showIcon: false,
+                        backgroundColor: PandaColors.sky,
+                        foregroundColor: const Color(0xFF052231),
+                        fillColor:
+                            const Color(0xFF06222F).withValues(alpha: 0.28),
+                        holdDuration: const Duration(milliseconds: 1800),
+                        height: 54,
+                        onConfirmed: _confirmStopDelivery,
+                      ),
+                      const SizedBox(height: 10),
                       OutlinedButton(
-                        onPressed: () => setState(() => _cashGot = !_cashGot),
+                        onPressed: _failedSheet,
                         style: OutlinedButton.styleFrom(
-                            backgroundColor: _cashGot
-                                ? _pGood.withValues(alpha: 0.16)
-                                : _pWarn.withValues(alpha: 0.16),
-                            foregroundColor:
-                                _cashGot ? _pGood : const Color(0xFFFFE9BC),
-                            side: BorderSide(
-                                color: (_cashGot ? _pGood : _pWarn)
-                                    .withValues(alpha: 0.55),
-                                width: 1.5),
+                            backgroundColor: _pBad.withValues(alpha: 0.12),
+                            foregroundColor: const Color(0xFFFF9B9B),
+                            side:
+                                BorderSide(color: _pBad.withValues(alpha: 0.4)),
                             minimumSize: const Size.fromHeight(54),
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(99))),
-                        child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                  _cashGot
-                                      ? PhosphorIcons.check()
-                                      : PhosphorIcons.money(),
-                                  size: 20),
-                              const SizedBox(width: 9),
-                              Text(
-                                  tr(_cashGot
-                                      ? 'استلمت الكاش وسجّلته'
-                                      : 'حصّل من الزبون كاش'),
-                                  style: const TextStyle(
-                                      fontFamily: 'Thmanyah',
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.55)),
-                            ]),
+                        child: Text(tr('تعذّر التسليم'),
+                            style: const TextStyle(
+                                fontFamily: 'Thmanyah',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                height: 1.6)),
                       ),
-                    ]),
-              )
-            else if (!isPickup)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 14),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(
-                    color: _pGood.withValues(alpha: 0.09),
-                    border: Border.all(color: _pGood.withValues(alpha: 0.4)),
-                    borderRadius: BorderRadius.circular(18)),
-                child: Row(children: [
-                  Icon(PhosphorIcons.check(), size: 22, color: _pGood),
-                  const SizedBox(width: 11),
-                  Expanded(
-                      child: Text(
-                          tr(
-                              'مدفوع إلكترونياً بالكامل — ما تحصّل شي من الزبون، سلّم وخلاص.'),
-                          style: const TextStyle(
-                              fontFamily: 'Thmanyah',
-                              fontSize: 14,
-                              height: 1.65,
-                              color: Colors.white))),
-                ]),
-              ),
-            // Photo proof (dashed -> done green).
-            InkWell(
-              onTap: () => setState(() => _stopPhoto = true),
-              borderRadius: BorderRadius.circular(18),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                    color: _stopPhoto
-                        ? _pGood.withValues(alpha: 0.07)
-                        : PandaColors.sky.withValues(alpha: 0.05),
-                    border: Border.all(
-                        color: _stopPhoto
-                            ? _pGood.withValues(alpha: 0.55)
-                            : PandaColors.sky.withValues(alpha: 0.5),
-                        width: 1.5),
-                    borderRadius: BorderRadius.circular(18)),
-                child: Column(children: [
-                  Icon(
-                      _stopPhoto
-                          ? PhosphorIcons.check()
-                          : PhosphorIcons.camera(),
-                      size: 25,
-                      color: _stopPhoto ? _pGood : PandaColors.sky),
-                  const SizedBox(height: 6),
-                  Text(
-                      tr(_stopPhoto
-                          ? 'تم تصوير الطرد'
-                          : isPickup
-                              ? 'صوّر الطرد عند الاستلام'
-                              : 'صوّر الطرد عند التسليم'),
-                      style: TextStyle(
-                          fontFamily: 'Thmanyah',
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                          height: 1.65,
-                          color: _stopPhoto ? _pGood : PandaColors.sky)),
-                ]),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(tr(isPickup ? 'رمز الاستلام من المتجر' : 'رمز الزبون'),
-                style: const TextStyle(
-                    fontFamily: 'Thmanyah',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    height: 1.65,
-                    color: Color(0xFFC9E6F5))),
-            const SizedBox(height: 8),
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child:
-                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (var i = 0; i < 4; i++) ...[
-                  if (i > 0) const SizedBox(width: 9),
-                  SizedBox(
-                    width: 54,
-                    height: 60,
-                    child: TextField(
-                      controller: _stopCodeC[i],
-                      focusNode: _stopCodeF[i],
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      maxLength: 4,
-                      style: const TextStyle(
-                          fontFamily: 'Thmanyah',
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                          height: 1.55,
-                          color: Colors.white),
-                      decoration: InputDecoration(
-                        counterText: '',
-                        filled: true,
-                        fillColor: _stopCodeC[i].text.isEmpty
-                            ? _pPanel2
-                            : PandaColors.sky.withValues(alpha: 0.14),
-                        contentPadding: EdgeInsets.zero,
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide:
-                                const BorderSide(color: _pLine, width: 1.5)),
-                        enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: BorderSide(
-                                color: _stopCodeC[i].text.isEmpty
-                                    ? _pLine
-                                    : PandaColors.sky,
-                                width: 1.5)),
-                        focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: const BorderSide(
-                                color: PandaColors.sky, width: 1.5)),
+                    ],
+                    if (_stopIdx < _roundStops.length - 1) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 22, 0, 12),
+                        child: Row(children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            margin: const EdgeInsetsDirectional.only(
+                                start: 4, end: 12),
+                            decoration: BoxDecoration(
+                                color: PandaColors.sky,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                      color: PandaColors.sky
+                                          .withValues(alpha: 0.18),
+                                      spreadRadius: 3)
+                                ]),
+                          ),
+                          Text(tr('باقي وقفات الجولة'),
+                              style: _ph(15, Colors.white, FontWeight.w700)),
+                        ]),
                       ),
-                      onTap: () => _stopSlots.handleTap(i),
-                      onChanged: (v) => _stopSlots.handleChanged(i, v),
-                    ),
-                  ),
-                ],
-              ]),
+                      _pCard(_stopsList()),
+                    ],
+                  ]),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(0, 2, 0, 10),
-              child: SizedBox(
-                height: 22,
-                child: Text(_stopErr,
-                    style: const TextStyle(
-                        fontFamily: 'Thmanyah',
-                        fontSize: 13.5,
-                        height: 1.65,
-                        color: Color(0xFFFF9B9B))),
-              ),
-            ),
-            if (isPickup) ...[
-              _skyBtn(
-                  'أكّد الاستلام', PhosphorIcons.check(), _confirmStopPickup),
-              const SizedBox(height: 16),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
-                decoration: BoxDecoration(
-                    color: PandaColors.sky.withValues(alpha: 0.09),
-                    border: Border.all(
-                        color: PandaColors.sky.withValues(alpha: 0.4)),
-                    borderRadius: BorderRadius.circular(18)),
-                child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(PhosphorIcons.lock(),
-                          size: 20, color: PandaColors.sky),
-                      const SizedBox(width: 11),
-                      Expanded(
-                          child: RichText(
-                              text: TextSpan(
-                                  style: const TextStyle(
-                                      fontFamily: 'Thmanyah',
-                                      fontSize: 13.5,
-                                      height: 1.65,
-                                      color: Color(0xFFD9F2FF)),
-                                  children: [
-                            TextSpan(
-                                text: '${tr('التواصل مع الزبون مقفل توا')}\n',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w900)),
-                            TextSpan(
-                                text: tr(
-                                    'ينفتح بعد ما يتأكد الطلب ويندفع وتستلم الطرد — وبعدها داخل التطبيق بس، بلا أرقام شخصية.')),
-                          ]))),
-                    ]),
-              ),
-            ] else ...[
-              HoldToConfirmButton(
-                label: tr('أكّد التسليم'),
-                icon: PhosphorIcons.check(),
-                backgroundColor: PandaColors.sky,
-                foregroundColor: const Color(0xFF06222F),
-                fillColor: const Color(0xFF06222F).withValues(alpha: 0.28),
-                holdDuration: const Duration(milliseconds: 1800),
-                height: 56,
-                onConfirmed: _confirmStopDelivery,
-              ),
-              const SizedBox(height: 13),
-              OutlinedButton(
-                onPressed: _failedSheet,
-                style: OutlinedButton.styleFrom(
-                    backgroundColor: _pBad.withValues(alpha: 0.13),
-                    foregroundColor: const Color(0xFFFF9B9B),
-                    side: BorderSide(color: _pBad.withValues(alpha: 0.45)),
-                    minimumSize: const Size.fromHeight(56),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(99))),
-                child: Text(tr('تعذّر التسليم'),
-                    style: const TextStyle(
-                        fontFamily: 'Thmanyah',
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
-                        height: 1.55)),
-              ),
-            ],
-            if (_stopIdx < _roundStops.length - 1) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(0, 22, 0, 12),
-                child: Text(tr('باقي وقفات الجولة'), style: _ph(15)),
-              ),
-              _pCard(_stopsList()),
-            ],
-          ]),
-        ),
-      ]),
+          ])),
+          () => setState(() => _overlay = null)),
     );
   }
 
@@ -2354,47 +3217,52 @@ class _CourierTabsState extends State<CourierTabs> {
     final store = _roundStops[storeIdx];
     return Container(
       color: PandaColors.ink,
-      child: ListView(padding: EdgeInsets.zero, children: [
-        _pTopBar('رجّع الطرد للمتجر',
-            onBack: () => setState(() => _overlay = null)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-                tr('امشِ لنفس المتجر وسلّم الطرد، وبعدها أكّد بالضغط المطوّل.'),
-                style: _pm(14.5)),
-            const SizedBox(height: 15),
-            _pCard(Row(children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                    color: PandaColors.sky.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                        color: PandaColors.sky.withValues(alpha: 0.45),
-                        width: 1.5)),
-                child: Icon(PhosphorIcons.storefront(),
-                    size: 18, color: PandaColors.sky),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(tr(store.$2), style: _ph(15)),
-                    Text(tr('نقطة الاستلام: حي الأندلس، طرابلس'),
-                        style: _pm(12.5)),
-                  ])),
-            ])),
-            _skyBtn('سلّمت الرجعة للمتجر', null, () {
-              _toast(tr('رجّعت الطرد للمتجر — الرحلة تسكّرت.'));
-              _advanceStop();
-            }),
-          ]),
-        ),
-      ]),
+      child: _edgeBack(
+          _barScroll(ListView(padding: EdgeInsets.zero, children: [
+            _pTopBar('رجّع الطرد للمتجر',
+                onBack: () => setState(() => _overlay = null)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 104),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 4, 0, 15),
+                      child: Text(
+                          tr('امشِ لنفس المتجر وسلّم الطرد، وبعدها أكّد بالضغط المطوّل.'),
+                          style: _pm(14.5)),
+                    ),
+                    _pCard(Row(children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                            color: PandaColors.sky.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: PandaColors.sky.withValues(alpha: 0.45),
+                                width: 1.5)),
+                        child: Icon(PhosphorIcons.storefront(),
+                            size: 18, color: PandaColors.sky),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(tr(store.$2), style: _ph(15.5)),
+                            Text(tr('نقطة الاستلام: حي الأندلس، طرابلس'),
+                                style: _pm(12.5)),
+                          ])),
+                    ])),
+                    _skyBtn('سلّمت الرجعة للمتجر', null, () {
+                      _toast(tr('رجّعت الطرد للمتجر — الرحلة تسكّرت.'));
+                      _advanceStop();
+                    }),
+                  ]),
+            ),
+          ])),
+          () => setState(() => _overlay = null)),
     );
   }
 
@@ -2403,9 +3271,9 @@ class _CourierTabsState extends State<CourierTabs> {
   Widget _donePage() {
     return Container(
       color: PandaColors.ink,
-      child: ListView(padding: EdgeInsets.zero, children: [
+      child: _barScroll(ListView(padding: EdgeInsets.zero, children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 90, 20, 40),
+          padding: const EdgeInsets.fromLTRB(20, 90, 20, 104),
           child: Column(children: [
             Container(
               width: 92,
@@ -2414,22 +3282,39 @@ class _CourierTabsState extends State<CourierTabs> {
                   color: _pGood.withValues(alpha: 0.14),
                   shape: BoxShape.circle,
                   border: Border.all(color: _pGood.withValues(alpha: 0.4))),
-              child: Icon(PhosphorIcons.check(), size: 44, color: _pGood),
+              child: const AtlasCheckIcon(size: 44, color: _pGood),
             ),
             const SizedBox(height: 24),
             Text(tr('تمت الرحلة'), style: _ph(28)),
             const SizedBox(height: 8),
-            Text(
-                tr('يعطيك الصحة! أرباح الرحلة تزادت في أرباحي، وعنوان الزبون اختفى من عندك.'),
-                textAlign: TextAlign.center,
-                style: _pm(15)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: Text(
+                  tr('يعطيك الصحة! أرباح الرحلة تزادت في أرباحي، وعنوان الزبون اختفى من عندك.'),
+                  textAlign: TextAlign.center,
+                  style: _pm(15)),
+            ),
             const SizedBox(height: 24),
-            _pCard(Column(children: [
-              Text(tr('أرباح الرحلة'), style: _pm(13.5)),
-              Text('+35 ${tr('د.ل')}', style: _ph(37, PandaColors.sky)),
+            _pCard(
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('أرباح الرحلة'), style: _pm(13)),
+              Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('+35', style: _ph(37, PandaColors.sky)),
+                    const SizedBox(width: 6),
+                    Text(tr('د.ل'),
+                        style: _ph(17, PandaColors.sky, FontWeight.w700)),
+                  ])),
               const SizedBox(height: 12),
-              Text(tr('كاش محصّل في الجولة'), style: _pm(13.5)),
-              Text('$_cashTotal ${tr('د.ل')}', style: _ph(24, _pWarn)),
+              Text(tr('كاش محصّل في الجولة'), style: _pm(13)),
+              Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('$_cashTotal', style: _ph(24, _pWarn)),
+                    const SizedBox(width: 6),
+                    Text(tr('د.ل'), style: _ph(15, _pWarn, FontWeight.w700)),
+                  ])),
             ])),
             _skyBtn(
                 'ارجع لمهامي',
@@ -2440,14 +3325,31 @@ class _CourierTabsState extends State<CourierTabs> {
                     })),
           ]),
         ),
-      ]),
+      ])),
     );
   }
 
   // --- PAGE 4: الرسائل (approved preview scr-msgs / scr-chat) ----------
-  // Dark surface, three threads (customer / store / support), in-app
-  // only: numbers and links blocked with the preview toast, in-app
-  // call from the chat header, composer send morphs ready on text.
+  // Literal preview: flat thread rows (hairline dividers, no cards),
+  // 52 squircle avatars, «توا» sky-tint pill / muted times; chat is
+  // no-tab (bottom bar hidden), back + 46 avatar + title/sub only
+  // (no call button in preview), bubbles max 80% — theirs surface-2
+  // start-corner 7, mine deep gradient white text end-corner 7 —
+  // composer pill + always-sky 50 send that scales when ready.
+  // Numbers/links blocked with the preview toast (Arabic numerals
+  // too). Edge-swipe back beside the visible back button.
+
+  static const _mBg = Color(0xFF0A0D11);
+
+  Widget _mAvatar(IconData icon, double size) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+            color: PandaColors.sky.withValues(alpha: 0.13),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: PandaColors.sky.withValues(alpha: 0.22))),
+        child: Icon(icon, size: size == 46 ? 22 : 23, color: PandaColors.sky),
+      );
 
   Widget _messages() {
     if (_thread != null) return _threadView(_thread!);
@@ -2478,79 +3380,91 @@ class _CourierTabsState extends State<CourierTabs> {
       ),
     ];
     return Container(
-      color: PandaColors.ink,
-      child: ListView(padding: EdgeInsets.zero, children: [
+      color: _mBg,
+      child: _barScroll(ListView(padding: EdgeInsets.zero, children: [
         _pTopBar('الرسائل'),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 2, 20, 40),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 104),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-                tr('الزبون والمتجر والدعم — داخل التطبيق بس، بلا أرقام شخصية.'),
-                style: _pm(13.5)),
-            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                  tr('الزبون والمتجر والدعم — داخل التطبيق بس، بلا أرقام شخصية.'),
+                  style: _pm(13)),
+            ),
             for (var i = 0; i < rows.length; i++)
               StaggeredEntrance(
                 index: i,
                 child: InkWell(
                   onTap: () => _openThread(rows[i].$1),
-                  borderRadius: BorderRadius.circular(22),
+                  highlightColor: PandaColors.sky.withValues(alpha: 0.06),
+                  splashColor: PandaColors.sky.withValues(alpha: 0.06),
                   child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                        color: _pPanel,
-                        border: Border.all(color: _pLine),
-                        borderRadius: BorderRadius.circular(22)),
+                    constraints: const BoxConstraints(minHeight: 76),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 15),
+                    decoration: const BoxDecoration(
+                        border: Border(
+                            bottom: BorderSide(color: Color(0x12FFFFFF)))),
                     child: Row(children: [
-                      Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                            color: PandaColors.sky.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                                color: PandaColors.sky.withValues(alpha: 0.4))),
-                        child:
-                            Icon(rows[i].$2, size: 23, color: PandaColors.sky),
-                      ),
-                      const SizedBox(width: 12),
+                      _mAvatar(rows[i].$2, 52),
+                      const SizedBox(width: 13),
                       Expanded(
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(tr(rows[i].$3), style: _ph(15.5)),
-                              Text(tr(rows[i].$4),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: _pm(12.5)),
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 3),
+                                child: Text(tr(rows[i].$3),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontFamily: 'Thmanyah',
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.6,
+                                        color: Colors.white)),
+                              ),
+                              ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 210),
+                                child: Text(tr(rows[i].$4),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: _pm(13)),
+                              ),
                             ]),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 13),
                       if (rows[i].$6)
                         Container(
+                          constraints: const BoxConstraints(minHeight: 28),
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 3),
+                              horizontal: 12, vertical: 5),
                           decoration: BoxDecoration(
-                              color: PandaColors.sky,
+                              color: PandaColors.sky.withValues(alpha: 0.13),
                               borderRadius: BorderRadius.circular(99)),
                           child: Text(tr(rows[i].$5),
                               style: const TextStyle(
                                   fontFamily: 'Thmanyah',
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
                                   height: 1.55,
-                                  color: Color(0xFF052231))),
+                                  color: PandaColors.sky)),
                         )
                       else
-                        Text(rows[i].$5, style: _pm(12)),
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(rows[i].$5, style: _pm(11.5)),
+                        ),
                     ]),
                   ),
                 ),
               ),
           ]),
         ),
-      ]),
+      ])),
     );
   }
 
@@ -2558,6 +3472,7 @@ class _CourierTabsState extends State<CourierTabs> {
     setState(() {
       _tab = 2;
       _thread = key;
+      _barHidden = false;
     });
   }
 
@@ -2580,160 +3495,185 @@ class _CourierTabsState extends State<CourierTabs> {
         ),
     };
     final msgs = _threadMsgs[key]!;
-    return Container(
-      color: PandaColors.ink,
-      child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-          child: Row(children: [
-            InkWell(
-              onTap: () => setState(() => _thread = null),
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                    color: _pPanel2,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: _pLine)),
-                child: Icon(backArrowIcon(), size: 20, color: Colors.white),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                  color: PandaColors.sky.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(
-                      color: PandaColors.sky.withValues(alpha: 0.4))),
-              child: Icon(icon, size: 22, color: PandaColors.sky),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(tr(title), style: _ph(17)),
-                    Text(tr(sub),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: _pm(12)),
-                  ]),
-            ),
-            if (key != 'support') ...[
-              const SizedBox(width: 8),
+    final ready = _threadInput.text.trim().isNotEmpty;
+    return _edgeBack(
+      Container(
+        color: _mBg,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 26, 20, 10),
+            child: Row(children: [
               InkWell(
-                onTap: () => openCall(
-                    context, tr(title), key == 'customer' ? 'زبونك' : 'المتجر'),
+                onTap: () => setState(() => _thread = null),
                 customBorder: const CircleBorder(),
                 child: Container(
-                  width: 46,
-                  height: 46,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                      color: PandaColors.sky, shape: BoxShape.circle),
-                  child: Icon(PhosphorIcons.phone(PhosphorIconsStyle.fill),
-                      size: 21, color: const Color(0xFF052231)),
+                      color: _pPanel2,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _pLine)),
+                  child: Icon(backArrowIcon(), size: 20, color: Colors.white),
                 ),
               ),
-            ],
-          ]),
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            children: [
-              for (var i = 0; i < msgs.length; i++)
-                StaggeredEntrance(
-                  index: i,
-                  child: Align(
-                    alignment: msgs[i].$2
-                        ? AlignmentDirectional.centerEnd
-                        : AlignmentDirectional.centerStart,
-                    child: Container(
-                      constraints: const BoxConstraints(maxWidth: 300),
-                      margin: const EdgeInsets.only(bottom: 11),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 15, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: msgs[i].$2 ? PandaColors.sky : _pPanel2,
-                        border: msgs[i].$2 ? null : Border.all(color: _pLine),
-                        borderRadius: BorderRadiusDirectional.only(
-                          topStart: Radius.circular(msgs[i].$2 ? 20 : 6),
-                          topEnd: Radius.circular(msgs[i].$2 ? 6 : 20),
-                          bottomStart: const Radius.circular(20),
-                          bottomEnd: const Radius.circular(20),
+              const SizedBox(width: 12),
+              _mAvatar(icon, 46),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tr(title),
+                          style: const TextStyle(
+                              fontFamily: 'Thmanyah',
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                              height: 1.55,
+                              color: Colors.white)),
+                      Text(tr(sub), style: _pm(13)),
+                    ]),
+              ),
+            ]),
+          ),
+          Expanded(
+            child: ListView(
+              controller: _threadScroll,
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+              children: [
+                for (var i = 0; i < msgs.length; i++)
+                  Padding(
+                    padding:
+                        EdgeInsets.only(bottom: i == msgs.length - 1 ? 0 : 9),
+                    child: StaggeredEntrance(
+                      key: ValueKey('bubble-$key-$i'),
+                      index: i == 0 ? 0 : 1,
+                      child: Align(
+                        alignment: msgs[i].$2
+                            ? AlignmentDirectional.centerEnd
+                            : AlignmentDirectional.centerStart,
+                        child: Container(
+                          constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width * 0.8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 15, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: msgs[i].$2 ? null : _pPanel2,
+                            gradient: msgs[i].$2
+                                ? const LinearGradient(
+                                    begin: AlignmentDirectional.topStart,
+                                    end: AlignmentDirectional.bottomEnd,
+                                    colors: [
+                                        Color(0xFF0E7FA8),
+                                        PandaColors.deep
+                                      ])
+                                : null,
+                            border: msgs[i].$2
+                                ? Border.all(color: Colors.transparent)
+                                : Border.all(color: _pLine),
+                            borderRadius: BorderRadiusDirectional.only(
+                              topStart: Radius.circular(msgs[i].$2 ? 20 : 7),
+                              topEnd: Radius.circular(20),
+                              bottomStart: const Radius.circular(20),
+                              bottomEnd: Radius.circular(msgs[i].$2 ? 7 : 20),
+                            ),
+                          ),
+                          child: Text(tr(msgs[i].$1),
+                              style: const TextStyle(
+                                  fontFamily: 'Thmanyah',
+                                  fontSize: 14.5,
+                                  height: 1.75,
+                                  color: Colors.white)),
                         ),
                       ),
-                      child: Text(tr(msgs[i].$1),
-                          style: TextStyle(
-                              fontFamily: 'Thmanyah',
-                              fontSize: 14,
-                              height: 1.7,
-                              color: msgs[i].$2
-                                  ? const Color(0xFF052231)
-                                  : Colors.white)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Container(
+            padding: EdgeInsets.fromLTRB(
+                16, 12, 16, 16 + MediaQuery.paddingOf(context).bottom),
+            decoration: const BoxDecoration(
+                color: Color(0xF00A0D11),
+                border: Border(top: BorderSide(color: Color(0x12FFFFFF)))),
+            child: Row(children: [
+              Expanded(
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 50),
+                  decoration: BoxDecoration(
+                      color: _pPanel2,
+                      border: Border.all(
+                          color:
+                              _threadFocus.hasFocus ? PandaColors.sky : _pLine),
+                      borderRadius: BorderRadius.circular(99),
+                      boxShadow: _threadFocus.hasFocus
+                          ? [
+                              BoxShadow(
+                                  color:
+                                      PandaColors.sky.withValues(alpha: 0.18),
+                                  spreadRadius: 4)
+                            ]
+                          : null),
+                  child: TextField(
+                    controller: _threadInput,
+                    focusNode: _threadFocus,
+                    style: const TextStyle(
+                        fontFamily: 'Thmanyah',
+                        fontSize: 15,
+                        height: 1.6,
+                        color: Colors.white),
+                    decoration: InputDecoration(
+                      hintText: tr('اكتب رسالتك…'),
+                      hintStyle: _pm(15),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsetsDirectional.only(
+                          start: 17, end: 17, top: 13, bottom: 13),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (v) => _sendThread(key, v),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              GestureDetector(
+                onTap: () => _sendThread(key, _threadInput.text),
+                child: AnimatedScale(
+                  scale: ready ? 1.07 : 1,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                        color: PandaColors.sky,
+                        shape: BoxShape.circle,
+                        boxShadow: ready
+                            ? [
+                                BoxShadow(
+                                    color:
+                                        PandaColors.sky.withValues(alpha: 0.35),
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 10))
+                              ]
+                            : null),
+                    child: Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.identity()
+                        ..scale(isEnglish ? 1.0 : -1.0, 1.0, 1.0),
+                      child: Icon(
+                          PhosphorIcons.paperPlaneRight(
+                              PhosphorIconsStyle.fill),
+                          size: 21,
+                          color: const Color(0xFF052231)),
                     ),
                   ),
                 ),
-            ],
+              ),
+            ]),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
-          child: Row(children: [
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                    color: _pPanel2,
-                    border: Border.all(color: _pLine),
-                    borderRadius: BorderRadius.circular(99)),
-                child: TextField(
-                  controller: _threadInput,
-                  style: const TextStyle(
-                      fontFamily: 'Thmanyah',
-                      fontSize: 14.5,
-                      height: 1.6,
-                      color: Colors.white),
-                  decoration: InputDecoration(
-                    hintText: tr('اكتب رسالتك…'),
-                    hintStyle: _pm(14),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsetsDirectional.only(
-                        start: 18, top: 14, bottom: 14),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (v) => _sendThread(key, v),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            InkWell(
-              onTap: () => _sendThread(key, _threadInput.text),
-              customBorder: const CircleBorder(),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutBack,
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                    color: _threadInput.text.trim().isEmpty
-                        ? _pPanel2
-                        : PandaColors.sky,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: _pLine)),
-                child: Icon(
-                    PhosphorIcons.paperPlaneRight(PhosphorIconsStyle.fill),
-                    size: 21,
-                    color: _threadInput.text.trim().isEmpty
-                        ? _pMuted
-                        : const Color(0xFF052231)),
-              ),
-            ),
-          ]),
-        ),
-      ]),
+        ]),
+      ),
+      () => setState(() => _thread = null),
     );
   }
 
@@ -2753,31 +3693,34 @@ class _CourierTabsState extends State<CourierTabs> {
       _threadMsgs[key]!.add((text, true));
       _threadInput.clear();
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_threadScroll.hasClients) {
+        _threadScroll.animateTo(_threadScroll.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic);
+      }
+    });
   }
 
   // --- PAGE 5: أرباحي + حسابي (approved preview scr-earn / scr-account) --
-  // Earnings: deep balance panel (dashed ring), withdraw sheet with
-  // hold 1.8s, today/week dash + metrics, cash collected recorded
-  // separately from the 35 round wage (584 grouped cash), activity
-  // rows (round wage / cash appear once the round is done).
+  // Earnings: deep balance panel (dashed ring, count-up on entry),
+  // withdraw sheet with hold 1.8s, cash collected recorded separately
+  // from the 35 round wage (584 grouped cash), activity rows (round
+  // wage / cash appear once the round is done). Nothing else on the
+  // page — today/week/metrics live on مهامي only, as in the preview.
   // Account: profile, vehicle, documents, language AR/EN segment
   // (whole layout flips RTL/LTR, arrows mirror), location privacy
-  // sheet, consent revoke / re-consent, logout hold 1.8s, delete
-  // hold 3.0s gated on a chosen reason. أطـــلـــس stretched, dots
+  // sheet, consent revoke, logout hold 1.8s, delete hold 3.0s.
+  // أطـــلـــس stretched, dots
   // protected (line-height >= 1.55), no excess/demo text.
 
   double _balance = 142.5;
   bool _roundPaid = false;
-  String? _deleteReason;
+  int _earnCountKey = 0;
 
   static const _eSurface = Color(0xFF131922);
   static const _eSurface2 = Color(0xFF1A222E);
   static const _eLine = Color(0x12FFFFFF);
-
-  String get _balanceLabel {
-    final v = _balance.toStringAsFixed(2);
-    return v.endsWith('.00') ? v.substring(0, v.length - 3) : v;
-  }
 
   Widget _eCard(Widget child,
           {EdgeInsets padding = const EdgeInsets.all(18),
@@ -2814,13 +3757,14 @@ class _CourierTabsState extends State<CourierTabs> {
         ]),
       );
 
-  Widget _eSecTitle(String title) => Padding(
-        padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
+  Widget _eSecTitle(String title, {double top = 20, double bottom = 4}) =>
+      Padding(
+        padding: EdgeInsets.fromLTRB(0, top, 0, bottom),
         child: Row(children: [
           Container(
             width: 8,
             height: 8,
-            margin: const EdgeInsetsDirectional.only(start: 4, end: 12),
+            margin: const EdgeInsetsDirectional.only(end: 8),
             decoration: BoxDecoration(
               color: PandaColors.sky,
               shape: BoxShape.circle,
@@ -2831,7 +3775,9 @@ class _CourierTabsState extends State<CourierTabs> {
               ],
             ),
           ),
-          Expanded(child: Text(tr(title), style: _ph(17))),
+          Expanded(
+              child: Text(tr(title),
+                  style: _ph(16, Colors.white, FontWeight.w700))),
         ]),
       );
 
@@ -2840,7 +3786,8 @@ class _CourierTabsState extends State<CourierTabs> {
           double radius = 18,
           Color? bg,
           Color? fg,
-          Color? border}) =>
+          Color? border,
+          double? iconSize}) =>
       Container(
         width: size,
         height: size,
@@ -2850,10 +3797,12 @@ class _CourierTabsState extends State<CourierTabs> {
           border: Border.all(
               color: border ?? PandaColors.sky.withValues(alpha: 0.22)),
         ),
-        child: Icon(icon, size: size * 0.46, color: fg ?? PandaColors.sky),
+        child: Icon(icon,
+            size: iconSize ?? size * 0.46, color: fg ?? PandaColors.sky),
       );
 
-  Widget _eSkyBtn(String label, VoidCallback onTap) => FilledButton(
+  Widget _eSkyBtn(String label, VoidCallback onTap, {bool check = false}) =>
+      FilledButton(
         onPressed: onTap,
         style: FilledButton.styleFrom(
             backgroundColor: PandaColors.sky,
@@ -2861,12 +3810,19 @@ class _CourierTabsState extends State<CourierTabs> {
             minimumSize: const Size.fromHeight(54),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(99))),
-        child: Text(tr(label),
-            style: const TextStyle(
-                fontFamily: 'Thmanyah',
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                height: 1.55)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (check) ...[
+            const AtlasCheckIcon(size: 20, color: Color(0xFF052231)),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+              child: Text(tr(label),
+                  style: const TextStyle(
+                      fontFamily: 'Thmanyah',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.6))),
+        ]),
       );
 
   Widget _eDarkBtn(String label, VoidCallback onTap) => OutlinedButton(
@@ -2956,8 +3912,6 @@ class _CourierTabsState extends State<CourierTabs> {
   // --- أرباحي (scr-earn) ---------------------------------------------------
 
   Widget _earnings() {
-    final todayEarn = 68 + (_roundDone ? 35 : 0);
-    final todayTrips = 4 + (_roundDone ? 3 : 0);
     final tx = <(IconData, String, String, String, Color, bool)>[
       if (_roundPaid)
         (
@@ -3005,29 +3959,10 @@ class _CourierTabsState extends State<CourierTabs> {
     ];
     return Container(
       color: PandaColors.ink,
-      child: ListView(padding: EdgeInsets.zero, children: [
+      child: _barScroll(ListView(padding: EdgeInsets.zero, children: [
+        _pTopBar('أرباحي'),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
-          child: Row(children: [
-            Expanded(child: Text(tr('أرباحي'), style: _ph(27))),
-            InkWell(
-              onTap: () => setState(() => _overlay = 'account'),
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                    color: _eSurface2,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: _eLine)),
-                child:
-                    Icon(PhosphorIcons.user(), size: 21, color: Colors.white),
-              ),
-            ),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 104),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // Balance panel: deep gradient + dashed ring.
@@ -3072,8 +4007,24 @@ class _CourierTabsState extends State<CourierTabs> {
                                   height: 1.65,
                                   color: Color(0xFFC9E6F5))),
                           const SizedBox(height: 5),
-                          _eAmount(_balanceLabel, 45, Colors.white,
-                              unitSize: 18),
+                          TweenAnimationBuilder<double>(
+                            key: ValueKey(_earnCountKey),
+                            tween: Tween(begin: 0, end: _balance),
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 900),
+                            curve: Curves.easeOutQuart,
+                            builder: (_, v, __) {
+                              final t = v.toStringAsFixed(2);
+                              return _eAmount(
+                                  t.endsWith('.00')
+                                      ? t.substring(0, t.length - 3)
+                                      : t,
+                                  45,
+                                  Colors.white,
+                                  unitSize: 18);
+                            },
+                          ),
                           const SizedBox(height: 16),
                           _eSkyBtn('اسحب أرباحك', _withdrawSheet),
                         ]),
@@ -3081,96 +4032,6 @@ class _CourierTabsState extends State<CourierTabs> {
                 ]),
               ),
             ),
-            // Today / week dash + metrics (same dash as مهامي).
-            _eCard(Column(children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text(tr('أرباح اليوم'), style: _pm(13)),
-                      _eAmount('$todayEarn', 37, Colors.white, unitSize: 15),
-                      const SizedBox(height: 2),
-                      Text.rich(TextSpan(style: _pm(13), children: [
-                        TextSpan(
-                            text:
-                                '$todayTrips ${tr('رحلات اليوم')} · ${tr('كاش محصّل')}: '),
-                        TextSpan(
-                            text: '$_cashTotal ${tr('د.ل')}',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w900, color: _pWarn)),
-                      ])),
-                    ])),
-                const SizedBox(width: 12),
-                Column(children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    for (var i = 0; i < _weekBars.length; i++)
-                      Container(
-                        width: 9,
-                        height: 50 * _weekBars[i] / 100,
-                        margin:
-                            EdgeInsetsDirectional.only(start: i == 0 ? 0 : 5),
-                        decoration: BoxDecoration(
-                          gradient: i < 2
-                              ? null
-                              : const LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [PandaColors.sky, PandaColors.deep]),
-                          color: i < 2
-                              ? PandaColors.sky.withValues(alpha: 0.28)
-                              : null,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                  ]),
-                  const SizedBox(height: 5),
-                  Text(tr('أرباح الأسبوع'), style: _pm(11)),
-                ]),
-              ]),
-              Container(
-                margin: const EdgeInsets.only(top: 16),
-                padding: const EdgeInsets.only(top: 16),
-                decoration: const BoxDecoration(
-                    border: Border(top: BorderSide(color: _eLine))),
-                child: Row(children: [
-                  for (final (icon, value, label, color) in [
-                    (
-                      PhosphorIcons.target(),
-                      '96%',
-                      'نسبة القبول',
-                      PandaColors.sky
-                    ),
-                    (
-                      PhosphorIcons.lightning(),
-                      '98%',
-                      'الالتزام بالوقت',
-                      PandaColors.sky
-                    ),
-                    (
-                      PhosphorIcons.star(PhosphorIconsStyle.fill),
-                      '4.9',
-                      'تقييمك',
-                      _pWarn
-                    ),
-                    (
-                      PhosphorIcons.clock(),
-                      '5.5',
-                      'ساعات الشغل',
-                      PandaColors.sky
-                    ),
-                  ])
-                    Expanded(
-                        child: Column(children: [
-                      Icon(icon, size: 19, color: color),
-                      const SizedBox(height: 5),
-                      Text(value, style: _ph(16.5)),
-                      Text(tr(label),
-                          textAlign: TextAlign.center, style: _pm(11)),
-                    ])),
-                ]),
-              ),
-            ])),
             // Cash collected: separate from the wage, never merged.
             Container(
               width: double.infinity,
@@ -3194,8 +4055,10 @@ class _CourierTabsState extends State<CourierTabs> {
                     bg: _pWarn.withValues(alpha: 0.14),
                     fg: _pWarn,
                     border: _pWarn.withValues(alpha: 0.4)),
-                const SizedBox(width: 13),
-                Expanded(child: Text(tr('كاش محصّل'), style: _ph(17))),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Text(tr('كاش محصّل'),
+                        style: _ph(17, Colors.white, FontWeight.w700))),
                 _eAmount('$_cashTotal', 26, _pWarn),
               ]),
             ),
@@ -3203,44 +4066,50 @@ class _CourierTabsState extends State<CourierTabs> {
             _eCard(
               Column(children: [
                 for (var i = 0; i < tx.length; i++)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 2, vertical: 14),
-                    decoration: BoxDecoration(
-                      border: i == tx.length - 1
-                          ? null
-                          : const Border(bottom: BorderSide(color: _eLine)),
-                    ),
-                    child: Row(children: [
-                      _eAvatar(tx[i].$1,
-                          size: 42,
-                          radius: 14,
-                          bg: tx[i].$6 ? _pWarn.withValues(alpha: 0.14) : null,
-                          fg: tx[i].$6 ? _pWarn : null,
-                          border:
-                              tx[i].$6 ? _pWarn.withValues(alpha: 0.4) : null),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(tr(tx[i].$2), style: _ph(14.5)),
-                            Text(tr(tx[i].$3), style: _pm(12)),
-                          ])),
-                      const SizedBox(width: 8),
-                      _eAmount(tx[i].$4, 16, tx[i].$5, unitSize: 12),
-                    ]),
-                  ),
+                  StaggeredEntrance(
+                      index: i,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 2, vertical: 14),
+                        decoration: BoxDecoration(
+                          border: i == tx.length - 1
+                              ? null
+                              : const Border(bottom: BorderSide(color: _eLine)),
+                        ),
+                        child: Row(children: [
+                          _eAvatar(tx[i].$1,
+                              size: 42,
+                              radius: 14,
+                              iconSize: 20,
+                              bg: tx[i].$6
+                                  ? _pWarn.withValues(alpha: 0.14)
+                                  : null,
+                              fg: tx[i].$6 ? _pWarn : null,
+                              border: tx[i].$6
+                                  ? _pWarn.withValues(alpha: 0.4)
+                                  : null),
+                          const SizedBox(width: 12),
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(tr(tx[i].$2),
+                                    style: _ph(
+                                        14.5, Colors.white, FontWeight.w700)),
+                                Text(tr(tx[i].$3), style: _pm(12)),
+                              ])),
+                          const SizedBox(width: 8),
+                          _eAmount(tx[i].$4, 16, tx[i].$5, unitSize: 16),
+                        ]),
+                      )),
               ]),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
             ),
           ]),
         ),
-      ]),
+      ])),
     );
   }
-
-  static const _weekBars = [38, 55, 46, 72, 62, 88, 100];
 
   void _withdrawSheet() {
     _eSheet(Column(
@@ -3254,7 +4123,8 @@ class _CourierTabsState extends State<CourierTabs> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tr('المبلغ'), style: _pm(13)),
             const SizedBox(height: 4),
-            _eAmount(_balanceLabel, 32, PandaColors.sky, unitSize: 16),
+            _eAmount(_balance.toStringAsFixed(0), 32, PandaColors.sky,
+                unitSize: 16),
           ])),
           HoldToConfirmButton(
             label: tr('اسحب أرباحك'),
@@ -3319,243 +4189,205 @@ class _CourierTabsState extends State<CourierTabs> {
   }
 
   Widget _accountPage() {
-    return Container(
-      color: PandaColors.ink,
-      child: ListView(padding: EdgeInsets.zero, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
-          child: Row(children: [
-            InkWell(
-              onTap: () => setState(() => _overlay = null),
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                    color: _eSurface2,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: _eLine)),
-                child: Icon(backArrowIcon(), size: 20, color: Colors.white),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(tr('حسابي'), style: _ph(27))),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _eCard(Row(children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: PandaColors.sky.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                      color: PandaColors.sky.withValues(alpha: 0.22)),
-                ),
-                alignment: Alignment.center,
-                child: Text(isEnglish ? 'A' : 'أ',
-                    style: _ph(22, PandaColors.sky)),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(tr('سلام، أحمد'), style: _ph(17)),
-                    Text(tr('مندوب معتمد — طرابلس'), style: _pm(13)),
-                  ])),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(
-                  color: _pGood.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(tr('تم'),
-                    style: const TextStyle(
-                        fontFamily: 'Thmanyah',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        height: 1.55,
-                        color: _pGood)),
-              ),
-            ])),
-            _eCard(
-              Column(children: [
-                _menuRow(PhosphorIcons.car(), 'مركبتي',
-                    'هيونداي أكسنت — لوحة 5-12345'),
-                _menuRow(PhosphorIcons.fileText(), 'أوراقي',
-                    'الهوية والرخصة معتمدات — التجديد بعد 8 شهور',
-                    last: true),
-              ]),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-            ),
-            _eSecTitle('الإعدادات'),
-            _eCard(
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                _eAvatar(PhosphorIcons.globe(), size: 42, radius: 14),
-                const SizedBox(width: 13),
-                Expanded(
-                    child: Column(
+    void back() => setState(() {
+          _overlay = null;
+          _tab = 0;
+          _barHidden = false;
+        });
+    return _edgeBack(
+        Container(
+          color: PandaColors.ink,
+          child: _barScroll(ListView(padding: EdgeInsets.zero, children: [
+            _pTopBar('حسابي',
+                onBack: back, titleText: isEnglish ? 'My account' : 'حسابي'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 104),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _eCard(Row(children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: PandaColors.sky.withValues(alpha: 0.13),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                              color: PandaColors.sky.withValues(alpha: 0.22)),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(isEnglish ? 'A' : 'أ',
+                            style: _ph(22, PandaColors.sky)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(tr('سلام، أحمد'),
+                                style: _ph(17, Colors.white, FontWeight.w700)),
+                            Text(tr('مندوب معتمد — طرابلس'), style: _pm(13)),
+                          ])),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: _pGood.withValues(alpha: 0.13),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(tr('تم'),
+                            style: const TextStyle(
+                                fontFamily: 'Thmanyah',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                height: 1.55,
+                                color: _pGood)),
+                      ),
+                    ])),
+                    _eCard(
+                      Column(children: [
+                        StaggeredEntrance(
+                            index: 0,
+                            child: _menuRow(PhosphorIcons.car(), 'مركبتي',
+                                'هيونداي أكسنت — لوحة 5-12345')),
+                        StaggeredEntrance(
+                            index: 1,
+                            child: _menuRow(PhosphorIcons.fileText(), 'أوراقي',
+                                'الهوية والرخصة معتمدات — التجديد بعد 8 شهور',
+                                last: true)),
+                      ]),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 4),
+                    ),
+                    _eSecTitle('الإعدادات', bottom: 10),
+                    _eCard(Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                      Text(tr('اللغة'), style: _ph(17)),
-                      Text(tr('لغة التطبيق'), style: _pm(13)),
-                    ])),
-              ]),
-              const SizedBox(height: 13),
-              Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: _eSurface2,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Row(children: [
-                  for (final (code, label) in [
-                    ('ar', 'العربية'),
-                    ('en', 'English'),
-                  ])
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          if (atlasLanguage.value == code) return;
-                          setState(() => atlasLanguage.value = code);
-                          _toast(tr('تبدلت اللغة.'));
-                        },
-                        borderRadius: BorderRadius.circular(99),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 260),
-                          curve: AtlasMotion.ease,
-                          constraints: const BoxConstraints(minHeight: 46),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: atlasLanguage.value == code
-                                ? PandaColors.sky
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(99),
+                          Row(children: [
+                            _eAvatar(PhosphorIcons.globe(),
+                                size: 42, radius: 14, iconSize: 21),
+                            const SizedBox(width: 13),
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  Text(tr('اللغة'),
+                                      style: _ph(
+                                          17, Colors.white, FontWeight.w700)),
+                                  Text(tr('لغة التطبيق'), style: _pm(13)),
+                                ])),
+                          ]),
+                          const SizedBox(height: 13),
+                          Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: _eSurface2,
+                              border: Border.all(color: _eLine),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Row(children: [
+                              for (final (code, label) in [
+                                ('ar', 'العربية'),
+                                ('en', 'English'),
+                              ])
+                                Expanded(
+                                  child: InkWell(
+                                    onTap: () {
+                                      if (atlasLanguage.value == code) return;
+                                      setState(
+                                          () => atlasLanguage.value = code);
+                                      _toast(tr('تبدلت اللغة.'));
+                                    },
+                                    borderRadius: BorderRadius.circular(99),
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 260),
+                                      curve: AtlasMotion.ease,
+                                      constraints:
+                                          const BoxConstraints(minHeight: 46),
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: atlasLanguage.value == code
+                                            ? PandaColors.sky
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(99),
+                                      ),
+                                      child: Text(label,
+                                          style: TextStyle(
+                                              fontFamily: 'Thmanyah',
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w800,
+                                              height: 1.55,
+                                              color: atlasLanguage.value == code
+                                                  ? const Color(0xFF052231)
+                                                  : _pMuted)),
+                                    ),
+                                  ),
+                                ),
+                            ]),
                           ),
-                          child: Text(label,
-                              style: TextStyle(
-                                  fontFamily: 'Thmanyah',
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.55,
-                                  color: atlasLanguage.value == code
-                                      ? const Color(0xFF052231)
-                                      : _pMuted)),
-                        ),
-                      ),
+                        ])),
+                    _eCard(
+                      Column(children: [
+                        StaggeredEntrance(
+                            index: 0,
+                            child: _menuRow(PhosphorIcons.shield(),
+                                'خصوصية الموقع', 'إمتى يتشغّل موقعك وإمتى يوقف',
+                                onTap: _privacySheet)),
+                        StaggeredEntrance(
+                            index: 1,
+                            child: _menuRow(
+                                PhosphorIcons.mapPin(),
+                                'اسحب موافقة الموقع',
+                                'يوقف التتبع طول وتطفي إتاحتك',
+                                chevron: false,
+                                last: true,
+                                iconBg: _pWarn.withValues(alpha: 0.12),
+                                iconFg: _pWarn,
+                                onTap: _revokeConsent)),
+                      ]),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 4),
                     ),
-                ]),
-              ),
-            ])),
-            _eCard(
-              Column(children: [
-                _menuRow(PhosphorIcons.shield(), 'خصوصية الموقع',
-                    'إمتى يتشغّل موقعك وإمتى يوقف',
-                    onTap: _privacySheet),
-                if (_consented)
-                  _menuRow(PhosphorIcons.mapPin(), 'اسحب موافقة الموقع',
-                      'يوقف التتبع طول وتطفي إتاحتك',
-                      chevron: false,
-                      last: true,
-                      iconBg: _pWarn.withValues(alpha: 0.12),
-                      iconFg: _pWarn,
-                      onTap: _revokeConsent)
-                else
-                  _menuRow(PhosphorIcons.mapPin(), 'أوافق على مشاركة الموقع',
-                      'بلا موافقة ما نقدروش نفعّلوك ولا نبعثولك مهام',
-                      last: true,
-                      iconBg: _pGood.withValues(alpha: 0.12),
-                      iconFg: _pGood,
-                      onTap: _consentSheet),
-              ]),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-            ),
-            const SizedBox(height: 6),
-            HoldToConfirmButton(
-              label: tr('تسجيل الخروج'),
-              hint: tr('اضغط مطوّلاً'),
-              showIcon: false,
-              backgroundColor: _eSurface2,
-              foregroundColor: Colors.white,
-              fillColor: PandaColors.sky.withValues(alpha: 0.28),
-              borderColor: _eLine,
-              holdDuration: const Duration(milliseconds: 1800),
-              height: 54,
-              onConfirmed: () => _exitCourier(deleted: false),
-            ),
-            const SizedBox(height: 18),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(2, 0, 2, 9),
-              child: Text(
-                  tr('ينحذف حسابك وبياناتك وما يرجعش — اضغط مطوّلاً 3 ثواني للتأكيد.'),
-                  style: _pm(13)),
-            ),
-            Text(tr('علاش تبي تحذف حسابك؟'), style: _ph(15)),
-            const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final reason in [
-                'ما عادش نستخدم التطبيق',
-                'عندي حساب ثاني',
-                'قلق على خصوصيتي',
-                'سبب ثاني',
-              ])
-                InkWell(
-                  onTap: () => setState(() => _deleteReason = reason),
-                  borderRadius: BorderRadius.circular(99),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: AtlasMotion.ease,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: _deleteReason == reason
-                          ? _pBad.withValues(alpha: 0.16)
-                          : _eSurface2,
-                      border: Border.all(
-                          color: _deleteReason == reason
-                              ? _pBad.withValues(alpha: 0.55)
-                              : _eLine),
-                      borderRadius: BorderRadius.circular(99),
+                    const SizedBox(height: 6),
+                    HoldToConfirmButton(
+                      label: isEnglish ? 'Sign out' : 'تسجيل الخروج',
+                      hint: tr('اضغط مطوّلاً'),
+                      showIcon: false,
+                      backgroundColor: _eSurface2,
+                      foregroundColor: Colors.white,
+                      fillColor: PandaColors.sky.withValues(alpha: 0.28),
+                      borderColor: _eLine,
+                      holdDuration: const Duration(milliseconds: 1800),
+                      height: 54,
+                      onConfirmed: () => _exitCourier(deleted: false),
                     ),
-                    child: Text(tr(reason),
-                        style: TextStyle(
-                            fontFamily: 'Thmanyah',
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            height: 1.55,
-                            color: _deleteReason == reason
-                                ? const Color(0xFFFF9B9B)
-                                : _pMuted)),
-                  ),
-                ),
-            ]),
-            const SizedBox(height: 14),
-            HoldToConfirmButton(
-              label: tr('حذف الحساب نهائياً'),
-              hint: tr('اضغط مطوّلاً'),
-              showIcon: false,
-              backgroundColor: _pBad.withValues(alpha: 0.12),
-              foregroundColor: const Color(0xFFFF9B9B),
-              fillColor: _pBad.withValues(alpha: 0.35),
-              borderColor: _pBad.withValues(alpha: 0.4),
-              holdDuration: const Duration(milliseconds: 3000),
-              height: 54,
-              onConfirmed: _deleteReason == null
-                  ? null
-                  : () => _exitCourier(deleted: true),
+                    const SizedBox(height: 10),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(2, 4, 2, 9),
+                      child: Text(
+                          tr('ينحذف حسابك وبياناتك وما يرجعش — اضغط مطوّلاً 3 ثواني للتأكيد.'),
+                          style: _pm(13)),
+                    ),
+                    HoldToConfirmButton(
+                      label: tr('حذف الحساب نهائياً'),
+                      hint: tr('اضغط مطوّلاً'),
+                      showIcon: false,
+                      backgroundColor: _pBad.withValues(alpha: 0.12),
+                      foregroundColor: const Color(0xFFFF9B9B),
+                      fillColor: _pBad.withValues(alpha: 0.35),
+                      borderColor: _pBad.withValues(alpha: 0.4),
+                      holdDuration: const Duration(milliseconds: 3000),
+                      height: 54,
+                      onConfirmed: () => _exitCourier(deleted: true),
+                    ),
+                  ]),
             ),
-          ]),
+          ])),
         ),
-      ]),
-    );
+        back);
   }
 
   void _privacySheet() {
@@ -3602,9 +4434,10 @@ class _CourierTabsState extends State<CourierTabs> {
             setState(() {
               _consented = true;
               _available = true;
-              _appClosed = false;
+              _online = false;
               _lastUpdate = DateTime.now();
             });
+            _goOnline();
             _toast(tr(
                 'تمت الموافقة — موقعك يتشغّل بس وانت متاح وعندك مهمة نشطة.'));
           }),
@@ -3621,6 +4454,7 @@ class _CourierTabsState extends State<CourierTabs> {
     setState(() {
       _consented = false;
       _available = false;
+      _setOffline();
       _lastUpdate = DateTime.now();
     });
     _toast(tr(
@@ -3632,7 +4466,8 @@ class _CourierTabsState extends State<CourierTabs> {
     setState(() {
       _consented = false;
       _available = false;
-      _appClosed = false;
+      _setOffline();
+      _barHidden = false;
       _paused = false;
       _tab = 0;
       _overlay = null;
@@ -3648,7 +4483,6 @@ class _CourierTabsState extends State<CourierTabs> {
       _roundPaid = false;
       _returnAccepted = false;
       _balance = 142.5;
-      _deleteReason = null;
       _clearStopCode();
     });
     _toast(tr(deleted ? 'انحذف الحساب — رجعناك للبداية.' : 'تم تسجيل الخروج.'));
@@ -3658,6 +4492,180 @@ class _CourierTabsState extends State<CourierTabs> {
       widget.onLogout?.call();
     }
   }
+}
+
+/// Preview map route: halo + dashed sky line + pickup/drop dots,
+/// path coordinates verbatim from the preview SVG (392x330).
+class _TasksRoutePainter extends CustomPainter {
+  const _TasksRoutePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 392, sy = size.height / 330;
+    Offset pt(double x, double y) => Offset(x * sx, y * sy);
+    final path = Path()
+      ..moveTo(pt(62, 238).dx, pt(62, 238).dy)
+      ..cubicTo(pt(128, 214).dx, pt(128, 214).dy, pt(138, 158).dx,
+          pt(138, 158).dy, pt(205, 146).dx, pt(205, 146).dy)
+      ..cubicTo(pt(268, 135).dx, pt(268, 135).dy, pt(300, 104).dx,
+          pt(300, 104).dy, pt(336, 72).dx, pt(336, 72).dy);
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = PandaColors.sky.withValues(alpha: 0.28)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 9
+          ..strokeCap = StrokeCap.round);
+    final line = Paint()
+      ..color = PandaColors.sky
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(
+            metric.extractPath(d, math.min(d + 7, metric.length)), line);
+        d += 15;
+      }
+    }
+    for (final (c, color) in [
+      (pt(62, 238), PandaColors.sky),
+      (pt(336, 72), const Color(0xFF3DDC97)),
+    ]) {
+      canvas.drawCircle(c, 7, Paint()..color = color);
+      canvas.drawCircle(
+          c,
+          7,
+          Paint()
+            ..color = Colors.white
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TasksRoutePainter old) => false;
+}
+
+/// Hides the courier bottom bar while scrolling down and brings it
+/// back scrolling up / at the top / near the bottom (preview
+/// bindBarScroll thresholds).
+class _BarScrollHide extends StatefulWidget {
+  const _BarScrollHide({required this.onHide, required this.child});
+  final ValueChanged<bool> onHide;
+  final Widget child;
+  @override
+  State<_BarScrollHide> createState() => _BarScrollHideState();
+}
+
+class _BarScrollHideState extends State<_BarScrollHide> {
+  double _last = 0;
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n is ScrollUpdateNotification) {
+          final y = n.metrics.pixels;
+          final dy = y - _last;
+          if (dy.abs() >= 6) {
+            _last = y;
+            final nearBottom = y >= n.metrics.maxScrollExtent - 28;
+            widget.onHide(!((y < 48) || nearBottom || dy < 0) && y > 96);
+          }
+        }
+        return false;
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// Live ETA dot (preview .live-pill i dotPulse); static when the
+/// system asks for reduced motion.
+class _LiveDot extends StatefulWidget {
+  const _LiveDot();
+  @override
+  State<_LiveDot> createState() => _LiveDotState();
+}
+
+class _LiveDotState extends State<_LiveDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 700));
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+      _c.value = 1;
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween(begin: 0.35, end: 1.0).animate(_c),
+      child: Container(
+          width: 8,
+          height: 8,
+          decoration: const BoxDecoration(
+              color: Color(0xFF3DDC97), shape: BoxShape.circle)),
+    );
+  }
+}
+
+class _DashedLinePainter extends CustomPainter {
+  const _DashedLinePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = PandaColors.sky.withValues(alpha: 0.55)
+      ..strokeWidth = 2;
+    for (var y = 0.0; y < size.height; y += 10) {
+      canvas.drawLine(
+          Offset(1, y), Offset(1, math.min(y + 5, size.height)), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedLinePainter old) => false;
+}
+
+class _DashedRRectPainter extends CustomPainter {
+  const _DashedRRectPainter(this.color, this.radius, {this.width = 1});
+  final Color color;
+  final double radius;
+  final double width;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..addRRect(
+          RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)));
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(
+            metric.extractPath(d, math.min(d + 7, metric.length)), paint);
+        d += 13;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRRectPainter old) =>
+      old.color != color || old.radius != radius || old.width != width;
 }
 
 /// Dashed ring on the balance panel (preview ::after dashed circle).

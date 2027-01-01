@@ -73,18 +73,51 @@ class AtlasPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final curved = CurvedAnimation(parent: animation, curve: AtlasMotion.ease);
-    return FadeTransition(
-      opacity: curved,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: Offset(rtl ? -0.055 : 0.055, 0.012),
-          end: Offset.zero,
-        ).animate(curved),
-        child: child,
-      ),
+    // iPhone back gesture (Hamza, 2027-01-01): swipe from the reading-
+    // start edge (right in Arabic, left in English) pops the page, like
+    // iOS. The visible back button stays. Only on pushed routes.
+    final canPop = route.isFirst == false;
+    Widget page = child;
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      final curved =
+          CurvedAnimation(parent: animation, curve: AtlasMotion.ease);
+      page = FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset(rtl ? -0.055 : 0.055, 0.012),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    }
+    if (!canPop) return page;
+    double drag = 0;
+    return Stack(
+      children: [
+        page,
+        PositionedDirectional(
+          start: 0,
+          top: 0,
+          bottom: 0,
+          width: 24,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart: (_) => drag = 0,
+            onHorizontalDragUpdate: (d) => drag += d.delta.dx,
+            onHorizontalDragEnd: (d) {
+              final v = d.primaryVelocity ?? 0;
+              // Arabic: swipe leftwards (negative); English: rightwards.
+              final passed = rtl ? (drag < -56 || v < -420) : (drag > 56 || v > 420);
+              if (passed && route.navigator?.canPop() == true) {
+                route.navigator!.pop();
+              }
+            },
+          ),
+        ),
+      ],
     );
   }
 }

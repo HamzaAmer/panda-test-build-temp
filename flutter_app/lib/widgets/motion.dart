@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../l10n.dart';
 import '../theme/panda_theme.dart';
@@ -627,6 +626,58 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
     }
   }
 
+  Widget _holdLabel(Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.showIcon) ...[
+          // Default check mirrors in Arabic (short arm right);
+          // an explicit icon is the caller's own glyph.
+          if (widget.icon == null)
+            AtlasCheckIcon(size: 20, color: color)
+          else
+            Icon(widget.icon, size: 20, color: color),
+          const SizedBox(width: 8),
+        ],
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              widget.label,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: color,
+                fontSize: 15,
+                height: 1.55,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+        if (widget.hint != null) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(widget.hint!,
+                style: TextStyle(
+                  color: color.withValues(alpha: 0.85),
+                  fontFamily: 'Thmanyah',
+                  fontSize: 12,
+                  height: 1.55,
+                  fontWeight: FontWeight.w600,
+                )),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onConfirmed != null;
@@ -670,62 +721,26 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
                         width: constraints.maxWidth * progress,
                         child: Container(color: widget.fillColor),
                       ),
-                      Center(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (widget.showIcon) ...[
-                              Icon(
-                                widget.icon ??
-                                    PhosphorIcons.check(
-                                        PhosphorIconsStyle.fill),
-                                size: 20,
-                                color: widget.foregroundColor,
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            Flexible(
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                child: Text(
-                                  widget.label,
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 2,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: widget.foregroundColor,
-                                    fontSize: 15,
-                                    height: 1.55,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
+                      // Label always visible: base layer in foreground
+                      // color, plus a white copy clipped to the filled
+                      // region so text/icon never vanish under the fill
+                      // (delete button: red text on red fill, 2027-01-01).
+                      Center(child: _holdLabel(widget.foregroundColor)),
+                      if (progress > 0)
+                        PositionedDirectional(
+                          start: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: constraints.maxWidth * progress,
+                          child: ClipRect(
+                            child: OverflowBox(
+                              alignment: AlignmentDirectional.centerStart,
+                              minWidth: constraints.maxWidth,
+                              maxWidth: constraints.maxWidth,
+                              child: Center(child: _holdLabel(Colors.white)),
                             ),
-                            if (widget.hint != null) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 9, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: widget.foregroundColor
-                                      .withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                                child: Text(widget.hint!,
-                                    style: TextStyle(
-                                      color: widget.foregroundColor
-                                          .withValues(alpha: 0.85),
-                                      fontFamily: 'Thmanyah',
-                                      fontSize: 12,
-                                      height: 1.55,
-                                      fontWeight: FontWeight.w600,
-                                    )),
-                              ),
-                            ],
-                          ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -782,11 +797,10 @@ class PandaTapButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    icon ?? PhosphorIcons.check(PhosphorIconsStyle.fill),
-                    size: 20,
-                    color: foregroundColor,
-                  ),
+                  if (icon == null)
+                    AtlasCheckIcon(size: 20, color: foregroundColor)
+                  else
+                    Icon(icon, size: 20, color: foregroundColor),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Padding(
