@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 /// ATLAS identity tokens (approved preview + Salah's reference design).
@@ -11,7 +10,9 @@ abstract final class PandaColors {
   static const softBlue = Color(0xFFEAF7FD);
   static const background = Color(0xFFF3FAFD);
   static const border = Color(0xFFDCE9F2);
-  static const grey500 = Color(0xFF5B6B7A);
+  static const grey500 = Color(0xFF4E5F6D); // preview --g500
+  static const kraft = Color(0xFFC9A26B); // preview --kraft
+  static const kraft2 = Color(0xFFB98F52); // preview --kraft-2
   static const grey700 = Color(0xFF2B3642);
   static const grey300 = Color(0xFFB9CBD8);
   static const grey100 = Color(0xFFEAF2F8);
@@ -37,6 +38,57 @@ abstract final class PandaRadius {
   static const pill = 999.0;
 }
 
+/// ATLAS VIP motion tokens (customer motion pass): transform/opacity only,
+/// short and calm. Principles from Apple HIG / Material / Emil Kowalski /
+/// transitions.dev — no package, built-in Flutter only.
+abstract final class AtlasMotion {
+  /// Page / entrance easing (strong ease-out, no bounce).
+  static const ease = Cubic(0.22, 1, 0.36, 1);
+
+  /// Gentle spring overshoot for the bottom-bar lens and sheets only.
+  static const spring = Cubic(0.3, 1.28, 0.35, 1); // preview --ease-spring
+  static const pageDuration = Duration(milliseconds: 320);
+  static const pressScale = 0.97;
+
+  /// Bottom sheets: spring in, quicker ease-in out.
+  static const sheetStyle = AnimationStyle(
+    curve: spring,
+    duration: Duration(milliseconds: 420),
+    reverseCurve: Curves.easeInCubic,
+    reverseDuration: Duration(milliseconds: 240),
+  );
+}
+
+/// Direction-aware page transition: fade + short slide. Forward enters
+/// from the trailing edge — left in RTL, right in LTR — and reverses on
+/// pop. Reduced-motion (disableAnimations) renders the page directly.
+class AtlasPageTransitionsBuilder extends PageTransitionsBuilder {
+  const AtlasPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final curved = CurvedAnimation(parent: animation, curve: AtlasMotion.ease);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: Offset(rtl ? -0.055 : 0.055, 0.012),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
+}
+
 ThemeData pandaTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: PandaColors.deep,
@@ -48,12 +100,12 @@ ThemeData pandaTheme() {
   const body = TextTheme(
     bodyLarge: TextStyle(fontFamily: 'Thmanyah', fontSize: 16, height: 1.5),
     bodyMedium: TextStyle(fontFamily: 'Thmanyah', fontSize: 15, height: 1.5),
-    bodySmall: TextStyle(fontFamily: 'Thmanyah', fontSize: 13.5, height: 1.45),
+    bodySmall: TextStyle(fontFamily: 'Thmanyah', fontSize: 13.5, height: 1.55),
     labelLarge: TextStyle(
         fontFamily: 'Thmanyah',
         fontSize: 15,
         fontWeight: FontWeight.w700,
-        height: 1.35),
+        height: 1.55),
   );
   const headings = TextTheme(
     displaySmall: TextStyle(fontFamily: 'Thmanyah', fontSize: 30),
@@ -67,8 +119,12 @@ ThemeData pandaTheme() {
     fontFamily: 'Thmanyah',
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: ZoomPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: AtlasPageTransitionsBuilder(),
+        TargetPlatform.iOS: AtlasPageTransitionsBuilder(),
+        TargetPlatform.macOS: AtlasPageTransitionsBuilder(),
+        TargetPlatform.windows: AtlasPageTransitionsBuilder(),
+        TargetPlatform.linux: AtlasPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: AtlasPageTransitionsBuilder(),
       },
     ),
     colorScheme: scheme,
@@ -118,14 +174,14 @@ ThemeData pandaTheme() {
       titleTextStyle: TextStyle(
         fontFamily: 'Thmanyah',
         fontSize: 16,
-        height: 1.35,
+        height: 1.55,
         fontWeight: FontWeight.w700,
         color: PandaColors.ink,
       ),
       subtitleTextStyle: TextStyle(
         fontFamily: 'Thmanyah',
         fontSize: 13.5,
-        height: 1.45,
+        height: 1.55,
         color: PandaColors.mutedText,
       ),
     ),

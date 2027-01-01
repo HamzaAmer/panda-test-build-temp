@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../data/demo_data.dart';
@@ -20,9 +21,12 @@ import 'search_screen.dart';
 /// TODO(codex): pricing_rules / quantity_price_tiers computed server-side;
 /// the client only displays the returned snapshot. Demo data labelled.
 class ProductScreen extends StatefulWidget {
-  const ProductScreen({super.key, required this.product});
+  const ProductScreen({super.key, required this.product, this.heroTag});
 
   final Product product;
+
+  /// Shared-element tag from the tapped card, when it had one.
+  final String? heroTag;
 
   @override
   State<ProductScreen> createState() => _ProductScreenState();
@@ -45,7 +49,11 @@ class _ProductScreenState extends State<ProductScreen> {
   int get _tier1 => widget.product.price.round();
   int get _tier2 => (widget.product.price * 319 / 349).round();
   int get _tier3 => (widget.product.price * 289 / 349).round();
-  int get _unit => _quantity >= 10 ? _tier3 : _quantity >= 3 ? _tier2 : _tier1;
+  int get _unit => _quantity >= 10
+      ? _tier3
+      : _quantity >= 3
+          ? _tier2
+          : _tier1;
   int get _total => (_unit + _colorAdd + _wrapAdd) * _quantity;
 
   @override
@@ -82,18 +90,20 @@ class _ProductScreenState extends State<ProductScreen> {
             step(Row(
               children: [
                 _CircleButton(
-                  icon: PhosphorIcons.arrowRight(),
-                  tooltip: 'رجوع',
+                  icon: backArrowIcon(),
+                  tooltip: tr('رجوع'),
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(width: 10),
-                const Text('تفاصيل المنتج',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                Text(tr('تفاصيل المنتج'),
+                    style:
+                        TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
               ],
             )),
             const SizedBox(height: 12),
-            // bigthumb 238, radius 22, soft gradient, duotone icon 112
-            step(Container(
+            // bigthumb 238, radius 22, soft gradient, duotone icon 112.
+            // Not staggered: the hero flight is this block's entrance.
+            Container(
               height: 238,
               margin: const EdgeInsets.only(bottom: 14),
               decoration: BoxDecoration(
@@ -108,14 +118,26 @@ class _ProductScreenState extends State<ProductScreen> {
               child: Stack(
                 children: [
                   Center(
-                    child: Image.network(
-                      p.imageUrl,
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      height: 238,
-                      errorBuilder: (a, b, c) =>
-                          Icon(p.icon, size: 112, color: PandaColors.deep),
-                    ),
+                    child: widget.heroTag == null
+                        ? Image.network(
+                            p.imageUrl,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: 238,
+                            errorBuilder: (a, b, c) => Icon(p.icon,
+                                size: 112, color: PandaColors.deep),
+                          )
+                        : Hero(
+                            tag: widget.heroTag!,
+                            child: Image.network(
+                              p.imageUrl,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                              height: 238,
+                              errorBuilder: (a, b, c) => Icon(p.icon,
+                                  size: 112, color: PandaColors.deep),
+                            ),
+                          ),
                   ),
                   if (p.discountPercent > 0)
                     PositionedDirectional(
@@ -143,7 +165,7 @@ class _ProductScreenState extends State<ProductScreen> {
                           ? PhosphorIcons.heart(PhosphorIconsStyle.fill)
                           : PhosphorIcons.heart(),
                       color: _wish ? PandaColors.badgeRed : PandaColors.grey700,
-                      tooltip: 'المفضلة',
+                      tooltip: tr('المفضلة'),
                       onTap: () => setState(() => _wish = !_wish),
                     ),
                   ),
@@ -152,13 +174,13 @@ class _ProductScreenState extends State<ProductScreen> {
                     end: 12,
                     child: _GlassPill(
                       icon: PhosphorIcons.scan(),
-                      label: 'ابحث عن المشابه',
+                      label: tr('ابحث عن المشابه'),
                       onTap: _openSimilar,
                     ),
                   ),
                 ],
               ),
-            )),
+            ),
             step(Text(p.name,
                 style: const TextStyle(
                     fontSize: 20, fontWeight: FontWeight.w900, height: 1.5))),
@@ -194,26 +216,22 @@ class _ProductScreenState extends State<ProductScreen> {
                       style: const TextStyle(
                           fontSize: 13, color: PandaColors.grey500)),
                   const SizedBox(width: 4),
-                  const _Tag('اختيار ATLAS',
+                  _Tag(tr('اختيار ATLAS'),
                       bg: PandaColors.ink, fg: PandaColors.sky),
                   if (p.freeShipping)
-                    const _Tag('توصيل مجاني · تجربة',
+                    const _Tag('توصيل مجاني',
                         bg: PandaColors.okBg, fg: PandaColors.success),
                 ],
               ),
             )),
-            step(const Padding(
+            step(Padding(
               padding: EdgeInsets.only(top: 12),
               child: Text.rich(
-                const TextSpan(children: [
+                TextSpan(children: [
                   TextSpan(
                       text:
                           'بطارية تدوم 40 ساعة، بلوتوث 5.3، ومقاومة لرذاذ الماء. '
                           'اختر اللون والتغليف والسعر يتحدث فوراً. '),
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: _Pill('معاينة'),
-                  ),
                 ]),
                 style: const TextStyle(
                     fontSize: 14, height: 1.85, color: PandaColors.grey700),
@@ -232,28 +250,30 @@ class _ProductScreenState extends State<ProductScreen> {
             step(const Padding(
               padding: EdgeInsets.only(top: 10),
               child: Text(
-                'شرائح معاينة للعرض، والسعر النهائي يأكده المتجر في عرض رسمي قبل الدفع.',
+                'السعر النهائي يبان قبل الدفع، بلا أي زيادة بعد التأكيد.',
                 style: TextStyle(
                     fontSize: 12.5, color: PandaColors.grey500, height: 1.75),
               ),
             )),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             step(_RowCard(
               icon: PhosphorIcons.ticket(PhosphorIconsStyle.duotone),
-              title: 'كوبون المتجر',
-              trial: true,
-              subtitle: 'قيمة تجريبية ومش ثابتة قبل قرار الإدارة',
-              pill: 'اجمعه',
-              onTap: () => _toast(
-                  'تمام، انضاف كوبون المتجر التجريبي لحسابك (معاينة) — قيمته تجريبية ومش ثابتة قبل قرار الإدارة.'),
+              title: tr('كوبون المتجر'),
+              subtitle: 'يُخصم من طلبك الجاي',
+              pill: tr('اجمعه'),
+              onTap: () => _toast('انضاف كوبون المتجر لحسابك.'),
             )),
-            step(const _OptLabel('اللون')),
+            step(_OptLabel(tr('اللون'))),
             step(_Chips(
-              options: const [('أسود', 0), ('أبيض', 0), ('أزرق سماوي +15', 15)],
+              options: [
+                (tr('أسود'), 0),
+                (tr('أبيض'), 0),
+                ('أزرق سماوي +15', 15)
+              ],
               selectedIndex: _colorIdx,
               onPick: (idx) => setState(() => _colorIdx = idx),
             )),
-            step(const _OptLabel('التغليف')),
+            step(_OptLabel(tr('التغليف'))),
             step(_Chips(
               options: const [('عادي', 0), ('هدية مع بطاقة +10', 10)],
               selectedIndex: _wrapIdx,
@@ -281,13 +301,13 @@ class _ProductScreenState extends State<ProductScreen> {
                         horizontal: 14, vertical: 13),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide:
-                          const BorderSide(color: PandaColors.border, width: 1.5),
+                      borderSide: const BorderSide(
+                          color: PandaColors.border, width: 1.5),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide:
-                          const BorderSide(color: PandaColors.border, width: 1.5),
+                      borderSide: const BorderSide(
+                          color: PandaColors.border, width: 1.5),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -337,7 +357,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text('المجموع',
+                    Text(tr('المجموع'),
                         style: TextStyle(
                             fontSize: 11.5, color: PandaColors.grey500)),
                     Text('$_total د.ل',
@@ -350,12 +370,12 @@ class _ProductScreenState extends State<ProductScreen> {
             const SizedBox(height: 16),
             step(_Btn(
               icon: PhosphorIcons.shoppingCart(),
-              label: 'زيد للعربة',
+              label: tr('زيد للعربة'),
               filled: true,
               onTap: () {
-                _toast('انضافت للعربة (معاينة) — أكمل تسوقك أو ادفع من العربة.');
-                Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => const CartScreen()));
+                _toast('انضافت للعربة.');
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const CartScreen()));
               },
             )),
             const SizedBox(height: 9),
@@ -363,20 +383,22 @@ class _ProductScreenState extends State<ProductScreen> {
               icon: PhosphorIcons.chatCircle(),
               label: 'اسأل فريق المتجر أو فاوض على السعر',
               filled: false,
-              onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => ChatScreen(store: store.name))),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => ChatScreen(store: store.name))),
             )),
             const SizedBox(height: 11),
             step(_RowCard(
               icon: PhosphorIcons.scan(PhosphorIconsStyle.duotone),
-              title: 'نفس المنتج عند متاجر ثانية',
+              title: tr('نفس المنتج عند متاجر ثانية'),
               subtitle: '4 متاجر موثقة · يبدأ من 329 د.ل · قارن السعر والتوصيل',
-              pill: 'قارن',
+              pill: tr('قارن'),
               onTap: _openSimilar,
             )),
             step(_RowCard(
               icon: PhosphorIcons.bell(PhosphorIconsStyle.duotone),
-              title: _priceWatch ? 'تنبيه انخفاض السعر مفعّل' : 'نبّهني لو نقص السعر',
+              title: _priceWatch
+                  ? 'تنبيه انخفاض السعر مفعّل'
+                  : tr('نبّهني لو نقص السعر'),
               subtitle: _priceWatch
                   ? 'بنبعثولك تنبيه أول ما ينقص عن $_tier1 د.ل — اضغط للإلغاء'
                   : 'نبعثولك تنبيه أول ما ينقص عن $_tier1 د.ل',
@@ -385,8 +407,8 @@ class _ProductScreenState extends State<ProductScreen> {
               onTap: () {
                 setState(() => _priceWatch = !_priceWatch);
                 _toast(_priceWatch
-                    ? 'تمام، بننبهك أول ما ينقص سعر السماعات (معاينة).'
-                    : 'انلغى تنبيه انخفاض السعر (معاينة).');
+                    ? 'تمام، بننبهك أول ما ينقص سعر السماعات.'
+                    : 'انلغى تنبيه انخفاض السعر.');
               },
             )),
             step(Container(
@@ -410,14 +432,12 @@ class _ProductScreenState extends State<ProductScreen> {
                             style: TextStyle(fontWeight: FontWeight.w800)),
                         const TextSpan(
                             text:
-                                'لو وصلك غير اللي طلبته، تقدر تفتح شكوى وتسترجع حقك. '
-                                'الكلام والدفع داخل التطبيق بس. '),
+                                'لو وصلك غير اللي طلبته، تقدر تفتح شكوى وتسترجع حقك. '),
                         WidgetSpan(
                           alignment: PlaceholderAlignment.middle,
                           child: GestureDetector(
-                            onTap: () => _toast(
-                                'حماية طلب ATLAS: حقك محفوظ داخل التطبيق (معاينة).'),
-                            child: const Text('اعرف حمايتك بالتفصيل',
+                            onTap: () => _toast('حقك محفوظ داخل التطبيق.'),
+                            child: Text(tr('اعرف حمايتك بالتفصيل'),
                                 style: TextStyle(
                                     color: PandaColors.deep,
                                     fontWeight: FontWeight.w800,
@@ -466,8 +486,8 @@ class _CircleButton extends StatelessWidget {
             child: Container(
               width: 44,
               height: 44,
-              decoration: const BoxDecoration(
-                  shape: BoxShape.circle, boxShadow: _sh1),
+              decoration:
+                  const BoxDecoration(shape: BoxShape.circle, boxShadow: _sh1),
               child: Icon(icon, size: 20),
             ),
           ),
@@ -499,7 +519,9 @@ class _GlassCircle extends StatelessWidget {
                 customBorder: const CircleBorder(),
                 onTap: onTap,
                 child: SizedBox(
-                    width: 38, height: 38, child: Icon(icon, size: 19, color: color)),
+                    width: 38,
+                    height: 38,
+                    child: Icon(icon, size: 19, color: color)),
               ),
             ),
           ),
@@ -589,7 +611,8 @@ class _OptLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 9),
         child: Text(label,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+            style:
+                const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
       );
 }
 
@@ -630,7 +653,6 @@ class _RowCard extends StatelessWidget {
     required this.subtitle,
     required this.pill,
     required this.onTap,
-    this.trial = false,
     this.pillOk = false,
   });
   final IconData icon;
@@ -638,7 +660,6 @@ class _RowCard extends StatelessWidget {
   final String subtitle;
   final String pill;
   final VoidCallback onTap;
-  final bool trial;
   final bool pillOk;
 
   @override
@@ -676,18 +697,11 @@ class _RowCard extends StatelessWidget {
                         Text.rich(
                           TextSpan(children: [
                             TextSpan(text: title),
-                            if (trial)
-                              const TextSpan(
-                                  text: ' تجربة',
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      color: PandaColors.warn,
-                                      fontWeight: FontWeight.w700)),
                           ]),
                           style: const TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
-                              height: 1.45),
+                              height: 1.55),
                         ),
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
@@ -712,7 +726,9 @@ class _RowCard extends StatelessWidget {
 
 class _Chips extends StatelessWidget {
   const _Chips(
-      {required this.options, required this.selectedIndex, required this.onPick});
+      {required this.options,
+      required this.selectedIndex,
+      required this.onPick});
   final List<(String, int)> options;
   final int selectedIndex;
   final ValueChanged<int> onPick;
@@ -803,8 +819,7 @@ class _Btn extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon,
-                    size: 20,
-                    color: filled ? Colors.white : PandaColors.ink),
+                    size: 20, color: filled ? Colors.white : PandaColors.ink),
                 const SizedBox(width: 8),
                 Text(label,
                     style: TextStyle(

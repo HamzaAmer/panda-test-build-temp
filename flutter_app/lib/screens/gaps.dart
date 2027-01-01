@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../data/demo_data.dart';
@@ -14,18 +15,20 @@ import 'store_screen.dart';
 
 /// Real demo flows for every previously dead / toast-only control
 /// (Hamza page-by-page review 2026-12-30). All state is local demo
-/// state labelled «بيانات معاينة»; backend wiring stays TODO(codex).
+/// state labelled «»; backend wiring stays TODO(codex).
 /// HoldToConfirmButton only for important/dangerous actions (1.8s;
 /// account deletion 3.0s) — Hamza correction 2026-12-30. Ordinary
 /// actions use PandaTapButton (one tap); cancel/back stay taps too.
 /// No internal money vocabulary reaches customer/courier surfaces.
 
-void openProduct(BuildContext context, Product p) => Navigator.of(context)
-    .push(MaterialPageRoute<void>(builder: (_) => ProductScreen(product: p)));
+void openProduct(BuildContext context, Product p, {String? heroTag}) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ProductScreen(product: p, heroTag: heroTag)));
 
 Future<void> demoSheet(BuildContext context, Widget child) =>
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AtlasMotion.sheetStyle,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheet) => Padding(
@@ -85,6 +88,7 @@ Future<String?> pickSheet(
     BuildContext context, String title, List<String> options) {
   return showModalBottomSheet<String>(
     context: context,
+    sheetAnimationStyle: AtlasMotion.sheetStyle,
     backgroundColor: Colors.transparent,
     builder: (sheet) => Padding(
       padding: const EdgeInsets.all(12),
@@ -101,7 +105,7 @@ Future<String?> pickSheet(
             ),
           TextButton(
               onPressed: () => Navigator.of(sheet).pop(),
-              child: const Text('إلغاء')),
+              child: Text(tr('إلغاء'))),
         ]),
       ),
     ),
@@ -119,8 +123,7 @@ Future<bool> attachPhotoSheet(BuildContext context, String title) async {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            sheetTitle(
-                sheet, title, 'صورتك خاصة وتُحذف تلقائياً — بيانات معاينة'),
+            sheetTitle(sheet, title, 'صورتك خاصة وتُحذف تلقائياً'),
             if (attached)
               ClipRRect(
                 borderRadius: BorderRadius.circular(PandaRadius.md),
@@ -163,7 +166,7 @@ Future<bool> attachPhotoSheet(BuildContext context, String title) async {
                       attached = false;
                       Navigator.of(sheet).pop();
                     },
-                    child: const Text('إلغاء'))),
+                    child: Text(tr('إلغاء')))),
           ]);
     }),
   );
@@ -187,8 +190,7 @@ class DemoSuccessScreen extends StatelessWidget {
         body: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
-                size: 72, color: PandaColors.success),
+            const SuccessCheck(size: 72),
             const SizedBox(height: 16),
             Text(title,
                 textAlign: TextAlign.center,
@@ -196,7 +198,6 @@ class DemoSuccessScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 8),
-            const Chip(label: Text('بيانات معاينة')),
             const SizedBox(height: 24),
             if (actionLabel != null)
               SizedBox(
@@ -207,7 +208,7 @@ class DemoSuccessScreen extends StatelessWidget {
                 width: double.infinity,
                 child: TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('رجوع'))),
+                    child: Text(tr('رجوع')))),
           ]),
         ),
       );
@@ -233,7 +234,9 @@ Widget productGrid(BuildContext context, List<Product> products) =>
           childAspectRatio: 0.62),
       itemCount: products.length,
       itemBuilder: (context, i) => ProductCard(
-          product: products[i], onTap: () => openProduct(context, products[i])),
+          product: products[i],
+          onTap: (heroTag) =>
+              openProduct(context, products[i], heroTag: heroTag)),
     );
 
 /// Generic product-list screen: similar, category tile, trending,
@@ -270,9 +273,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
             ? EmptyState(
                 icon: PhosphorIcons.magnifyingGlass(),
                 title: 'ما لقينا شي مطابق',
-                message:
-                    'جرّب كلمة ثانية، ولا اطلبها من السوق العكسي وخلي المتاجر تبعتلك عروض.',
-                actionLabel: 'رجوع',
+                message: 'جرّب كلمة ثانية.',
+                actionLabel: tr('رجوع'),
                 onAction: () => Navigator.of(context).pop())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
@@ -288,7 +290,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                         'الأقرب شكلاً',
                         'الأرخص',
                         'الأعلى تقييماً',
-                        'الأكثر مبيعاً'
+                        tr('الأكثر مبيعاً')
                       ].indexed)
                         ChoiceChip(
                             label: Text(label),
@@ -314,7 +316,7 @@ class SuppliersScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('مورّدون موثّقون')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('سبب الترشيح ظاهر لكل متجر — بيانات معاينة'),
+          const Text('متاجر موثقة'),
           const SizedBox(height: 12),
           for (final s in DemoData.stores)
             Card(
@@ -358,8 +360,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
             leading: Icon(PhosphorIcons.coins(PhosphorIconsStyle.duotone),
                 size: 36, color: PandaColors.deep),
             title: const Text('رصيد 125 د.ل · نقاطي: 240 · 2 كوبون'),
-            subtitle: const Text(
-                'بيانات تجربة: النقاط تتحول لخصم على طلبك، والقيم مش ثابتة قبل قرار الإدارة'),
+            subtitle: const Text('النقاط تتحول لخصم على طلبك'),
           )),
           const SizedBox(height: 12),
           PandaTapButton(
@@ -372,19 +373,12 @@ class _CouponsScreenState extends State<CouponsScreen> {
           ),
           const Padding(
             padding: EdgeInsets.only(top: 10),
-            child: Text(
-                'تسجيلك اليومي: ادخل كل يوم واجمع نقاطاً وكوبونات — النقاط والكوبونات بيانات تجربة، وقيمها مش ثابتة قبل قرار الإدارة.'),
+            child: Text('ادخل كل يوم واجمع نقاطاً وكوبونات.'),
           ),
           const SectionHeader(title: 'كوبوناتك'),
           for (final (code, label) in [
-            (
-              'ATLAS10',
-              'خصم تجريبي — القيمة تجريبية ومش ثابتة، اضغط للجمع والتفعيل'
-            ),
-            (
-              'TRIPOLI',
-              'كوبونك التجريبي يقرب ينتهي — قيمة تجريبية، استعمله قبل نهاية الأسبوع'
-            ),
+            ('ATLAS10', 'خصم على طلبك — فعّله في العربة'),
+            ('TRIPOLI', 'يقرب ينتهي — استعمله قبل نهاية الأسبوع'),
           ])
             Card(
               margin: const EdgeInsets.only(bottom: 10),
@@ -392,7 +386,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
                 leading: Icon(PhosphorIcons.ticket(PhosphorIconsStyle.fill),
                     color: PandaColors.deep),
                 title: Text(code, textDirection: TextDirection.ltr),
-                subtitle: Text('$label — بيانات معاينة'),
+                subtitle: Text('$label'),
                 trailing: _claimed.contains(code)
                     ? const Chip(label: Text('مفعّل في العربة'))
                     : FilledButton.tonal(
@@ -422,7 +416,7 @@ Future<void> addToCartSheet(BuildContext context, Product p,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             sheetTitle(sheet, added ? 'انضافت للعربة' : 'ضيف للعربة',
-                '${p.name} · اللون $color · الكمية $quantity — بيانات معاينة'),
+                '${p.name} · اللون $color · الكمية $quantity'),
             Row(children: [
               ClipRRect(
                   borderRadius: BorderRadius.circular(PandaRadius.md),
@@ -470,7 +464,7 @@ Future<void> addToCartSheet(BuildContext context, Product p,
 /// hold to pay -> order-placed screen with invoice entry.
 Future<void> buyNowSheet(BuildContext context, Product p,
     {required int quantity, required double total}) {
-  var method = 'بطاقة معاملات';
+  var method = 'دفع إلكتروني';
   return demoSheet(
     context,
     StatefulBuilder(builder: (sheet, setSheet) {
@@ -479,11 +473,8 @@ Future<void> buyNowSheet(BuildContext context, Product p,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            sheetTitle(
-                sheet,
-                'اشري توا',
-                'الدفع والكلام داخل التطبيق بس، باش طلبك يقعد محمي. '
-                    'التوصيل وطريقة الدفع والمجموع أرقام معاينة ومش ثابتة.'),
+            sheetTitle(sheet, tr('اشري توا'),
+                'التوصيل وطريقة الدفع والمجموع قبل التأكيد.'),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(PhosphorIcons.mapPin(), color: PandaColors.deep),
@@ -491,17 +482,14 @@ Future<void> buyNowSheet(BuildContext context, Product p,
               subtitle: const Text('الوقت المتوقع: اليوم'),
             ),
             _moneyRow('المنتج × $quantity', total),
-            _moneyRow('التوصيل (معاينة، مش ثابت)', delivery),
+            _moneyRow(tr('التوصيل'), delivery),
             const Divider(),
-            _moneyRow('المجموع النهائي (معاينة، مش ثابت)', total + delivery,
-                bold: true),
+            _moneyRow('المجموع النهائي', total + delivery, bold: true),
             const SizedBox(height: 12),
-            const Text('طريقة الدفع',
+            Text(tr('طريقة الدفع'),
                 style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            choiceChips(
-                ['بطاقة معاملات', 'سداد', 'إدفعلي', 'موبي كاش', 'محفظة ATLAS'],
-                method,
+            choiceChips([tr('دفع إلكتروني'), tr('كاش عند الاستلام')], method,
                 (v) => setSheet(() => method = v)),
             const SizedBox(height: 16),
             HoldToConfirmButton(
@@ -512,8 +500,9 @@ Future<void> buyNowSheet(BuildContext context, Product p,
                 openSuccess(
                     context,
                     'تم استلام طلبك',
-                    'المتجر يجهز طلبيتك ويغلفها عنده، والمندوب يستلمها منه طول. '
-                        'دفعت بـ$method داخل التطبيق.',
+                    method == 'كاش عند الاستلام'
+                        ? 'الدفع كاش عند الاستلام.'
+                        : 'دفعت إلكترونياً داخل التطبيق.',
                     actionLabel: 'شوف الفاتورة',
                     onAction: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -528,7 +517,7 @@ Future<void> buyNowSheet(BuildContext context, Product p,
                 width: double.infinity,
                 child: TextButton(
                     onPressed: () => Navigator.of(sheet).pop(),
-                    child: const Text('إلغاء'))),
+                    child: Text(tr('إلغاء')))),
           ]);
     }),
   );
@@ -563,7 +552,7 @@ class InvoiceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final subtotal = lines.fold(0.0, (s, l) => s + l.$3);
     return Scaffold(
-      appBar: AppBar(title: const Text('الفاتورة')),
+      appBar: AppBar(title: Text(tr('الفاتورة'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(
             child: Padding(
@@ -576,7 +565,6 @@ class InvoiceScreen extends StatelessWidget {
               const SizedBox(width: 8),
               Text('ATLAS', style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
-              const Chip(label: Text('بيانات معاينة')),
             ]),
             const SizedBox(height: 12),
             Text('فاتورة طلب $orderId',
@@ -585,7 +573,7 @@ class InvoiceScreen extends StatelessWidget {
             const Divider(height: 28),
             for (final (name, qty, amount) in lines)
               _moneyRow('$name × $qty', amount),
-            _moneyRow('التوصيل', delivery),
+            _moneyRow(tr('التوصيل'), delivery),
             const Divider(),
             _moneyRow('المجموع المدفوع', subtotal + delivery, bold: true),
             const SizedBox(height: 10),
@@ -602,13 +590,12 @@ class InvoiceScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    sheetTitle(context, 'حفظ الفاتورة',
-                        'في النسخة الحقيقية تنحفظ PDF في جهازك — بيانات معاينة'),
+                    sheetTitle(context, 'حفظ الفاتورة', 'تنحفظ PDF في جهازك'),
                     SizedBox(
                         width: double.infinity,
                         child: FilledButton(
                             onPressed: () => Navigator.of(context).pop(),
-                            child: const Text('تمام'))),
+                            child: Text(tr('تمام')))),
                   ])),
           icon: Icon(PhosphorIcons.clipboardText()),
           label: const Text('احفظ نسخة من الفاتورة'),
@@ -622,12 +609,11 @@ class InvoicesScreen extends StatelessWidget {
   const InvoicesScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الفواتير والإيصالات')),
+        appBar: AppBar(title: Text(tr('الفواتير والإيصالات'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           const Padding(
             padding: EdgeInsets.only(bottom: 12),
-            child: Text(
-                '3 إيصالات للطلبات — فاتورة كل طلبية توصلك منفصلة، والمنتج والتوصيل موضحين فيها. بيانات معاينة'),
+            child: Text('3 إيصالات للطلبات.'),
           ),
           for (final (id, store, amount) in [
             ('#A-1042', 'متجر النور', 364.0),
@@ -640,8 +626,7 @@ class InvoicesScreen extends StatelessWidget {
                 leading: Icon(PhosphorIcons.clipboardText(),
                     color: PandaColors.deep),
                 title: Text('طلب $id — $store'),
-                subtitle: const Text(
-                    'المنتج والتوصيل موضحين في الفاتورة — بيانات معاينة'),
+                subtitle: const Text('فاتورة الطلبية'),
                 trailing: Text('${amount.toStringAsFixed(0)} د.ل',
                     style: priceStyle(size: 15)),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -658,7 +643,7 @@ class InvoicesScreen extends StatelessWidget {
 /// Interactive rating form: product/store/delivery stars + tags +
 /// comment + optional photo, hold to publish -> published state.
 Future<void> ratingFormSheet(BuildContext context, {String subject = 'طلبك'}) {
-  final stars = {'المنتج': 0, 'المتجر': 0, 'التوصيل': 0};
+  final stars = {'المنتج': 0, 'المتجر': 0, tr('التوصيل'): 0};
   final tags = <String>{};
   final comment = TextEditingController();
   var photo = false;
@@ -672,13 +657,13 @@ Future<void> ratingFormSheet(BuildContext context, {String subject = 'طلبك'}
           Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
               size: 56, color: PandaColors.success),
           const SizedBox(height: 12),
-          sheetTitle(sheet, 'اننشر تقييمك',
-              'شكراً — تقييمك يساعد زبائن ثانيين. بيانات معاينة'),
+          sheetTitle(
+              sheet, 'اننشر تقييمك', 'شكراً — تقييمك يساعد زبائن ثانيين.'),
           SizedBox(
               width: double.infinity,
               child: FilledButton(
                   onPressed: () => Navigator.of(sheet).pop(),
-                  child: const Text('تمام'))),
+                  child: Text(tr('تمام')))),
         ]);
       }
       return Column(
@@ -736,7 +721,7 @@ Future<void> ratingFormSheet(BuildContext context, {String subject = 'طلبك'}
             ],
             const SizedBox(height: 14),
             PandaTapButton(
-              label: 'انشر التقييم',
+              label: tr('انشر التقييم'),
               icon: PhosphorIcons.star(PhosphorIconsStyle.fill),
               onPressed: () {
                 if (stars.values.any((v) => v == 0)) {
@@ -769,12 +754,12 @@ Future<void> complaintFormSheet(BuildContext context,
               size: 56, color: PandaColors.deep),
           const SizedBox(height: 12),
           sheetTitle(sheet, 'وصلت شكواك',
-              'فريق ATLAS يراجع الأدلة ويرد عليك هنا. حقك في الاسترجاع محفوظ لو ثبتت المشكلة — بيانات معاينة'),
+              'فريق ATLAS يراجع الأدلة ويرد عليك هنا. حقك في الاسترجاع محفوظ لو ثبتت المشكلة'),
           SizedBox(
               width: double.infinity,
               child: FilledButton(
                   onPressed: () => Navigator.of(sheet).pop(),
-                  child: const Text('تمام'))),
+                  child: Text(tr('تمام')))),
         ]);
       }
       return Column(
@@ -827,7 +812,7 @@ Future<void> complaintFormSheet(BuildContext context,
                 width: double.infinity,
                 child: TextButton(
                     onPressed: () => Navigator.of(sheet).pop(),
-                    child: const Text('إلغاء'))),
+                    child: Text(tr('إلغاء')))),
           ]);
     }),
   );
@@ -867,10 +852,7 @@ class _InAppCallScreenState extends State<InAppCallScreen> {
                     color: Colors.white,
                     fontSize: 22,
                     fontWeight: FontWeight.w800)),
-            Text(
-                _ended
-                    ? 'انتهت المكالمة — بيانات معاينة'
-                    : '${widget.role} · بلا أرقام شخصية — بيانات معاينة',
+            Text(_ended ? 'انتهت المكالمة' : '${widget.role} · بلا أرقام شخصية',
                 style: const TextStyle(color: PandaColors.sky)),
             const SizedBox(height: 32),
             if (!_ended)
@@ -904,7 +886,7 @@ class _InAppCallScreenState extends State<InAppCallScreen> {
             else
               FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('رجوع')),
+                  child: Text(tr('رجوع'))),
           ]),
         ),
       );
@@ -952,13 +934,15 @@ Future<void> editProfileSheet(BuildContext context,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            sheetTitle(sheet, 'تعديل الملف', 'بيانات معاينة'),
+            sheetTitle(sheet, 'تعديل الملف', ''),
             demoField(nameC, 'الاسم', error: error),
             const Text('المدينة',
                 style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            choiceChips(['طرابلس', 'بنغازي', 'مصراتة', 'الزاوية', 'سبها'],
-                pickedCity, (v) => setSheet(() => pickedCity = v)),
+            choiceChips(
+                [tr('طرابلس'), tr('بنغازي'), tr('مصراتة'), 'الزاوية', 'سبها'],
+                pickedCity,
+                (v) => setSheet(() => pickedCity = v)),
             const SizedBox(height: 16),
             PandaTapButton(
               label: 'احفظ التعديل',
@@ -976,7 +960,7 @@ Future<void> editProfileSheet(BuildContext context,
                 width: double.infinity,
                 child: TextButton(
                     onPressed: () => Navigator.of(sheet).pop(),
-                    child: const Text('إلغاء'))),
+                    child: Text(tr('إلغاء')))),
           ]);
     }),
   );
@@ -989,10 +973,10 @@ class WalletsScreen extends StatefulWidget {
 }
 
 class _WalletsScreenState extends State<WalletsScreen> {
-  String _default = 'سداد';
+  String _default = 'دفع إلكتروني';
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('بطاقاتي ومحافظي')),
+        appBar: AppBar(title: Text(tr('بطاقاتي ومحافظي'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           Card(
             margin: const EdgeInsets.only(bottom: 12),
@@ -1000,23 +984,15 @@ class _WalletsScreenState extends State<WalletsScreen> {
               leading: Icon(PhosphorIcons.wallet(PhosphorIconsStyle.duotone),
                   size: 32, color: PandaColors.deep),
               title: const Text('محفظتي — الرصيد المتاح 125 د.ل'),
-              subtitle: const Text(
-                  'يُستخدم في طلباتك الجاية داخل التطبيق · بيانات تجربة، القيمة مش ثابتة'),
-              trailing: Icon(PhosphorIcons.caretLeft()),
+              subtitle: const Text('يُستخدم في طلباتك الجاية'),
+              trailing: Icon(forwardCaretIcon()),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const WalletScreen())),
             ),
           ),
-          const Text('اختر وسيلة الدفع الافتراضية — الدفع داخل التطبيق بس. '
-              'طرق الدفع معاينة ومش ثابتة، بلا ربط حقيقي بعد.'),
+          const Text('اختر وسيلة الدفع الافتراضية.'),
           const SizedBox(height: 12),
-          for (final m in [
-            'بطاقة معاملات',
-            'سداد',
-            'إدفعلي',
-            'موبي كاش',
-            'محفظة ATLAS'
-          ])
+          for (final m in [tr('دفع إلكتروني'), tr('كاش عند الاستلام')])
             Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
@@ -1045,11 +1021,11 @@ class _FollowedStoresScreenState extends State<FollowedStoresScreen> {
   final _following = <String>{};
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('المتاجر اللي نتابعها')),
+        appBar: AppBar(title: Text(tr('المتاجر اللي نتابعها'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           Text(_following.isEmpty
-              ? '0 متجر متابع — ما تتابع حتى متجر توا. تابع متجر وبنعلموك بجديده وعروضه. بيانات معاينة'
-              : 'تتابع ${_following.length} متجر — بيانات معاينة'),
+              ? '0 متجر متابع — ما تتابع حتى متجر توا. تابع متجر وبنعلموك بجديده وعروضه.'
+              : 'تتابع ${_following.length} متجر'),
           const SizedBox(height: 12),
           const SectionHeader(title: 'متاجر موثقة تقدر تتابعها'),
           for (final s in DemoData.stores)
@@ -1089,11 +1065,11 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
   final _saved = <String>{};
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('المفضلة')),
+        appBar: AppBar(title: Text(tr('المفضلة'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           Text(_saved.isEmpty
-              ? '0 في المفضلة — مفضلتك فاضية توا. اضغط القلب على أي منتج وبننبهك لو نقص سعره. بيانات معاينة'
-              : '${_saved.length} في مفضلتك — بننبهك لو نقص سعر أي منتج محفوظ. بيانات معاينة'),
+              ? '0 في المفضلة — مفضلتك فاضية توا. اضغط القلب على أي منتج وبننبهك لو نقص سعره.'
+              : '${_saved.length} في مفضلتك — بننبهك لو نقص سعر أي منتج محفوظ.'),
           const SizedBox(height: 12),
           Card(
             color: PandaColors.softBlue,
@@ -1116,7 +1092,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                 subtitle:
                     Text('${p.storeName} · ${p.price.toStringAsFixed(0)} د.ل'),
                 trailing: IconButton(
-                  tooltip: 'المفضلة',
+                  tooltip: tr('المفضلة'),
                   onPressed: () => setState(() => _saved.contains(p.id)
                       ? _saved.remove(p.id)
                       : _saved.add(p.id)),
@@ -1169,7 +1145,7 @@ class _DemoListScreenState extends State<DemoListScreen> {
                     setState(() => v ? _on.add(i) : _on.remove(i)),
               ),
             ),
-          const Chip(label: Text('بيانات معاينة')),
+          const Chip(label: Text('')),
         ]),
       );
 }
@@ -1193,7 +1169,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
         appBar: AppBar(title: const Text('طلبات متجري')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           const Text('جهّز وغلّف عندك في متجرك، وأكد الجاهزية بصورة، '
-              'وسلّم للمندوب بالرمز — بيانات معاينة'),
+              'وسلّم للمندوب بالرمز'),
           const SizedBox(height: 12),
           for (final entry in _stage.entries)
             Card(
@@ -1288,7 +1264,7 @@ class _StoreWalletScreenState extends State<StoreWalletScreen> {
                 borderRadius: BorderRadius.circular(PandaRadius.lg)),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('رصيد متجرك — بيانات معاينة',
+              const Text('رصيد متجرك',
                   style: TextStyle(color: PandaColors.sky)),
               Text('1,240 د.ل',
                   style: priceStyle(size: 30, color: Colors.white)),
@@ -1314,7 +1290,7 @@ class _StoreWalletScreenState extends State<StoreWalletScreen> {
               leading: Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
                   color: PandaColors.success),
               title: Text('انبعت طلب السحب'),
-              subtitle: Text('بيانات معاينة — بلا تحويل حقيقي بعد'),
+              subtitle: Text('بلا تحويل حقيقي بعد'),
             ))
           else ...[
             demoField(_amount, 'مبلغ السحب (د.ل)',
@@ -1362,7 +1338,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(_editing ? 'تعديل منتج' : 'ضيف منتج جديد')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('المخزون والسعر عندك أنت في متجرك — بيانات معاينة'),
+          const Text('المخزون والسعر عندك أنت في متجرك'),
           const SizedBox(height: 14),
           if (_imageUrl != null)
             ClipRRect(
@@ -1465,7 +1441,7 @@ Widget _adminPill(String label, String kind) {
       style: TextStyle(
           fontFamily: 'Thmanyah',
           fontSize: 12.5,
-          height: 1.35,
+          height: 1.55,
           fontWeight: FontWeight.w700,
           color: fg),
     ),
@@ -1532,7 +1508,7 @@ class DocumentViewerScreen extends StatelessWidget {
   List<Widget> _paperBody(BuildContext context, IconData docIcon) {
     return [
       Text(
-        'مستند مرفوع من $storeName — راجعه بنفسك قبل الاعتماد. بيانات معاينة، والمستند الحقيقي يظهر هنا في النسخة الفعلية.',
+        'مستند مرفوع من $storeName — راجعه بنفسك قبل الاعتماد. ، والمستند الحقيقي يظهر هنا في النسخة الفعلية.',
         style: const TextStyle(
             fontSize: 13.5, height: 1.75, color: PandaColors.grey700),
       ),
@@ -1589,7 +1565,7 @@ class DocumentViewerScreen extends StatelessWidget {
                                 style: const TextStyle(
                                   fontFamily: 'Thmanyah',
                                   fontSize: 15.5,
-                                  height: 1.45,
+                                  height: 1.55,
                                   fontWeight: FontWeight.w900,
                                   color: PandaColors.ink,
                                 ),
@@ -1800,10 +1776,10 @@ class _AdminComplaintsScreenState extends State<AdminComplaintsScreen> {
               ),
             ),
             Text(
-              'مراجعة بالأدلة وقرار موضح للطرفين — بيانات معاينة',
+              'مراجعة بالأدلة وقرار موضح للطرفين',
               style: TextStyle(
                   fontSize: 12.5,
-                  height: 1.35,
+                  height: 1.55,
                   fontWeight: FontWeight.w700,
                   color: Colors.white),
             ),
@@ -1824,14 +1800,14 @@ class _AdminComplaintsScreenState extends State<AdminComplaintsScreen> {
                   style: TextStyle(
                     fontFamily: 'Thmanyah',
                     fontSize: 18,
-                    height: 1.45,
+                    height: 1.55,
                     fontWeight: FontWeight.w800,
                     color: PandaColors.ink,
                   ),
                 ),
               ),
               _adminPill(
-                  decided ? 'نقص العدد بعد قرارك (معاينة)' : '4 شكاوى', 'warn'),
+                  decided ? 'نقص العدد بعد قرارك' : '4 شكاوى', 'warn'),
             ],
           ),
           const SizedBox(height: 13),
@@ -1905,7 +1881,7 @@ class _AdminComplaintsScreenState extends State<AdminComplaintsScreen> {
                                 ? null
                                 : () => _decide(
                                       'استرجع حق الزبون',
-                                      'استرجعت حق الزبون في طلب #P-0910 (معاينة) — المبلغ رجع لمحفظته والمنتج يرجع لمتجره.',
+                                      'استرجعت حق الزبون في طلب #P-0910 — المبلغ رجع لمحفظته والمنتج يرجع لمتجره.',
                                     ),
                           ),
                         ),
@@ -1922,7 +1898,7 @@ class _AdminComplaintsScreenState extends State<AdminComplaintsScreen> {
                                 ? null
                                 : () => _decide(
                                       'قرارك: رفض / إبقاء',
-                                      'سجلنا قرارك على الشكوى (معاينة) — القرار يوصل للطرفين بكلام واضح.',
+                                      'سجلنا قرارك على الشكوى — القرار يوصل للطرفين بكلام واضح.',
                                     ),
                           ),
                         ),
@@ -2002,10 +1978,10 @@ class _SuspendStoreScreenState extends State<SuspendStoreScreen> {
               ),
             ),
             Text(
-              'إيقاف مؤقت بالضغط المطوّل — بيانات معاينة',
+              'إيقاف مؤقت بالضغط المطوّل',
               style: TextStyle(
                   fontSize: 12.5,
-                  height: 1.35,
+                  height: 1.55,
                   fontWeight: FontWeight.w700,
                   color: Colors.white),
             ),
@@ -2020,7 +1996,7 @@ class _SuspendStoreScreenState extends State<SuspendStoreScreen> {
             style: TextStyle(
               fontFamily: 'Thmanyah',
               fontSize: 18,
-              height: 1.45,
+              height: 1.55,
               fontWeight: FontWeight.w800,
               color: PandaColors.ink,
             ),
@@ -2102,13 +2078,13 @@ class _SuspendStoreScreenState extends State<SuspendStoreScreen> {
                           : () {
                               setState(() => _suspended.add(_store));
                               _adminToast(context,
-                                  'أوقفت $_store مؤقتاً (معاينة) — منتجاته ما تظهرش لين يتصلح وضعه.');
+                                  'أوقفت $_store مؤقتاً — منتجاته ما تظهرش لين يتصلح وضعه.');
                             },
                     ),
                     if (suspended) ...[
                       const SizedBox(height: 10),
                       Text(
-                        'أوقفت $_store مؤقتاً (معاينة) — منتجاته ما تظهرش لين يتصلح وضعه.',
+                        'أوقفت $_store مؤقتاً — منتجاته ما تظهرش لين يتصلح وضعه.',
                         style: const TextStyle(
                             fontSize: 13,
                             height: 1.7,
@@ -2150,12 +2126,12 @@ Future<void> deliveryFailureSheet(BuildContext context,
               size: 52, color: PandaColors.deep),
           const SizedBox(height: 12),
           sheetTitle(sheet, 'الطرد يرجع للمتجر نفسه',
-              'سجلنا سبب تعذّر التسليم، ورجّع الطرد لمتجر التقنية — بيانات معاينة'),
+              'سجلنا سبب تعذّر التسليم، ورجّع الطرد لمتجر التقنية'),
           SizedBox(
               width: double.infinity,
               child: FilledButton(
                   onPressed: () => Navigator.of(sheet).pop(),
-                  child: const Text('تمام'))),
+                  child: Text(tr('تمام')))),
         ]);
       }
       return Column(
@@ -2208,7 +2184,7 @@ Future<void> deliveryFailureSheet(BuildContext context,
                 width: double.infinity,
                 child: TextButton(
                     onPressed: () => Navigator.of(sheet).pop(),
-                    child: const Text('إلغاء'))),
+                    child: Text(tr('إلغاء')))),
           ]);
     }),
   );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../data/demo_data.dart';
@@ -8,7 +9,6 @@ import '../theme/panda_theme.dart';
 import '../widgets/motion.dart';
 import 'cart_screen.dart';
 import 'product_screen.dart';
-import 'rfq_screen.dart';
 import 'store_screen.dart';
 
 /// Search + filters + image search + similar/compare — element-for-element
@@ -138,26 +138,26 @@ const _compare = <_Compare>[
       'متجر النور للإلكترونيات',
       'ن',
       349,
-      'توصيل مجاني تجريبي · يوصل خلال يومين',
+      'توصيل مجاني · يوصل خلال يومين',
       '4.8',
       'موثّق منذ مارس 2025 · 1,284 طلب مكتمل · تسليم في الوقت 96%'),
   _Compare('بيت النور', 'ب', 365, 'توصيل 10 د.ل · يوصل خلال 4 أيام', '4.6',
       'متجر جديد موثّق · 64 طلب مكتمل · تسليم في الوقت 78%'),
-  _Compare('دار الأناقة', 'د', 379, 'توصيل مجاني تجريبي · يوصل خلال يومين',
+  _Compare('دار الأناقة', 'د', 379, 'توصيل مجاني · يوصل خلال يومين',
       '4.7', 'موثّقة منذ يونيو 2025 · 860 طلب مكتمل · تسليم في الوقت 91%'),
 ];
 
 Store _storeFor(_Compare c) => Store(
       id: c.store,
       name: c.store,
-      city: 'طرابلس',
+      city: tr('طرابلس'),
       rating: double.parse(c.rating),
       ratingCount: 0,
       completedOrders: 0,
       onTimePercent: 0,
-      responseLabel: 'بيانات معاينة',
+      responseLabel: '',
       yearsLabel: c.meta,
-      recommendationReason: 'بيانات معاينة',
+      recommendationReason: '',
     );
 
 void _openProduct(BuildContext context, _P p) =>
@@ -189,7 +189,7 @@ Widget _vhead(BuildContext context, String title, String sub) => Padding(
         children: [
           Semantics(
             button: true,
-            label: 'رجوع',
+            label: tr('رجوع'),
             child: InkWell(
               onTap: () => Navigator.of(context).maybePop(),
               customBorder: const CircleBorder(),
@@ -200,8 +200,7 @@ Widget _vhead(BuildContext context, String title, String sub) => Padding(
                     color: Colors.white,
                     shape: BoxShape.circle,
                     boxShadow: _sh1),
-                child: Icon(PhosphorIcons.arrowRight(),
-                    size: 20, color: PandaColors.ink),
+                child: Icon(backArrowIcon(), size: 20, color: PandaColors.ink),
               ),
             ),
           ),
@@ -214,7 +213,7 @@ Widget _vhead(BuildContext context, String title, String sub) => Padding(
                     style: const TextStyle(
                         fontSize: 23,
                         fontWeight: FontWeight.w800,
-                        height: 1.35)),
+                        height: 1.55)),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(sub,
@@ -274,7 +273,7 @@ Widget _btn({
                     color: fg,
                     fontSize: sm ? 14 : 15.5,
                     fontWeight: FontWeight.w800,
-                    height: 1.45)),
+                    height: 1.55)),
           ),
         ],
       ),
@@ -310,7 +309,7 @@ Widget _chip(String label, bool on, VoidCallback onTap,
               style: TextStyle(
                   fontSize: big ? 14 : 12.5,
                   fontWeight: FontWeight.w700,
-                  height: 1.45,
+                  height: 1.55,
                   color: on ? Colors.white : _g700)),
         ],
       ),
@@ -388,7 +387,7 @@ Widget _errBox({
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 13, color: _g700, height: 1.75)),
         ),
-        _btn(label: 'إعادة المحاولة', full: false, onTap: onRetry),
+        _btn(label: tr('إعادة المحاولة'), full: false, onTap: onRetry),
       ],
     ),
   );
@@ -473,7 +472,7 @@ class _CardState extends State<_Card> {
                             color: const Color(0xB80C0E12),
                             borderRadius: BorderRadius.circular(7),
                           ),
-                          child: const Text('إعلان',
+                          child: Text(tr('إعلان'),
                               style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 10.5,
@@ -485,7 +484,7 @@ class _CardState extends State<_Card> {
                       top: 6,
                       child: Semantics(
                         button: true,
-                        label: 'المفضلة',
+                        label: tr('المفضلة'),
                         child: InkWell(
                           onTap: () {
                             setState(() => _wish = !_wish);
@@ -557,13 +556,14 @@ class _CardState extends State<_Card> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Wrap(spacing: 5, runSpacing: 5, children: [
                           if (p.choice)
-                            _mtag('اختيار ATLAS', PandaColors.ink,
+                            _mtag(tr('اختيار ATLAS'), PandaColors.ink,
                                 PandaColors.sky),
                           if (p.ship)
-                            _mtag('توصيل مجاني · تجربة', PandaColors.okBg,
+                            _mtag('توصيل مجاني', PandaColors.okBg,
                                 PandaColors.success),
                           if (p.isNew)
-                            _mtag('جديد', PandaColors.warnBg, PandaColors.warn),
+                            _mtag(tr('جديد'), PandaColors.warnBg,
+                                PandaColors.warn),
                         ]),
                       ),
                     Padding(
@@ -736,8 +736,7 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 128),
           children: [
-            step(_vhead(context, 'البحث',
-                'نتائج مرتبة بقواعد وحدة، وسبب الترشيح مكتوب تحت كل متجر.')),
+            step(_vhead(context, 'البحث', 'من متاجر موثقة.')),
             step(_searchBar()),
             step(_hotRow()),
             step(_quickTabs()),
@@ -746,7 +745,7 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
               padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
               child: Text(
                 results.isNotEmpty
-                    ? 'لقينا ${results.length} نتيجة${q.isNotEmpty ? ' لـ «$q»' : ''} من متاجر موثقة — الترتيب والفلاتر بقواعد وحدة على الكل، والمواضع الممولة موسومة «إعلان».'
+                    ? 'لقينا ${results.length} نتيجة${q.isNotEmpty ? ' لـ «$q»' : ''} من متاجر موثقة.'
                     : 'ما فيش نتائج تطابق بحثك وفلاترك — جرّب توسع السعر أو امسح الفلاتر.',
                 style:
                     const TextStyle(fontSize: 13.5, color: _note, height: 1.85),
@@ -761,12 +760,7 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
                   icon:
                       PhosphorIcons.magnifyingGlass(PhosphorIconsStyle.duotone),
                   title: 'ما لقيناش منتجات تطابق البحث',
-                  message:
-                      'جرّب كلمة ثانية، أو ابعث طلبك للمتاجر وخليهم يردوا عليك بعروض.',
-                  actionLabel: 'انشر طلب في السوق العكسي',
-                  onAction: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => const RfqScreen())),
+                  message: 'جرّب كلمة ثانية أو تصفح الفئات.',
                 ),
               )),
           ],
@@ -849,7 +843,7 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
                   color: PandaColors.ink,
                   borderRadius: BorderRadius.circular(PandaRadius.pill),
                 ),
-                child: const Text('ابحث',
+                child: Text(tr('ابحث'),
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 14,
@@ -862,9 +856,9 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
 
   // .hotrow margin-top 11, fire fill red 15, chips pad 6 12 / 12.5 w600.
   Widget _hotRow() {
-    const hot = [
+    final hot = [
       ('سماعات', 'سماعات'),
-      ('ساعة ذكية', 'ساعة'),
+      (tr('ساعة ذكية'), 'ساعة'),
       ('حقيبة جلد', 'حقيبة'),
       ('إضاءة البيت', 'مصباح'),
     ];
@@ -910,13 +904,13 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
   // .feedtabs margin-top 14, horizontal, gap 7.
   Widget _quickTabs() {
     final tabs = <(String, String, IconData?)>[
-      ('all', 'الكل', null),
+      ('all', tr('الكل'), null),
       (
         'verified',
-        'متاجر موثقة',
+        tr('متاجر موثقة'),
         PhosphorIcons.sealCheck(PhosphorIconsStyle.fill)
       ),
-      ('fast', 'توصيل سريع', PhosphorIcons.lightning()),
+      ('fast', tr('توصيل سريع'), PhosphorIcons.lightning()),
       ('offers', 'عروض', PhosphorIcons.tag()),
       ('near', 'الأقرب', PhosphorIcons.mapPin()),
     ];
@@ -960,13 +954,13 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
                   child: _select(
                     label: 'الترتيب',
                     value: _sort,
-                    options: const [
+                    options: [
                       ('rel', 'الأقرب لبحثك'),
                       ('near', 'الأقرب ليك'),
                       ('plo', 'السعر: من الأقل'),
                       ('phi', 'السعر: من الأعلى'),
                       ('rate', 'الأعلى تقييماً'),
-                      ('sold', 'الأكثر مبيعاً'),
+                      ('sold', tr('الأكثر مبيعاً')),
                     ],
                     onChanged: (v) => setState(() => _sort = v),
                   ),
@@ -996,8 +990,8 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
                       TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
             ),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final (value, label) in const [
-                ('all', 'الكل'),
+              for (final (value, label) in [
+                ('all', tr('الكل')),
                 ('lt250', 'أقل من 250 د.ل'),
                 ('250-500', '250 – 500 د.ل'),
                 ('gt500', 'أكثر من 500 د.ل'),
@@ -1016,7 +1010,7 @@ class _SearchFiltersScreenState extends State<SearchFiltersScreen> {
                 ('0', 'أي تقييم'),
                 ('4.7', '4.7 فأعلى'),
                 ('4.8', '4.8 فأعلى'),
-                ('ship', 'توصيل مجاني (تجربة)'),
+                ('ship', 'توصيل مجاني'),
               ])
                 _chip(
                     label, _rate == value, () => setState(() => _rate = value)),
@@ -1164,40 +1158,50 @@ class _ImageSearchScreenState extends State<ImageSearchScreen> {
             )),
             step(Padding(
               padding: const EdgeInsets.only(top: 16),
-              child: switch (_state) {
-                _ImgState.idle => _emptyBox(
-                    icon: PhosphorIcons.scan(PhosphorIconsStyle.duotone),
-                    title: 'جرّبها توا',
-                    message:
-                        'اضغط صوّر أو ارفع، وبنعرضولك الأقرب شكلاً (معاينة).',
-                  ),
-                _ImgState.loading => const Column(children: [
-                    _Skel(height: 104),
-                    _Skel(height: 72),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(2, 10, 2, 0),
-                      child: Text('نقارنوا الشكل بمنتجات المتاجر الموثقة...',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 13.5, color: _note, height: 1.85)),
-                    ),
-                  ]),
-                _ImgState.results => const Padding(
-                    padding: EdgeInsets.fromLTRB(2, 10, 2, 0),
-                    child: Text(
-                        'هذي الأقرب شكلاً لصورتك، من متاجر موثقة (معاينة):',
-                        style: TextStyle(
-                            fontSize: 13.5, color: _note, height: 1.85)),
-                  ),
-                _ImgState.error => _errBox(
-                    title: 'توقفت المقارنة',
-                    message:
-                        'ما كملناش مقارنة صورتك بمنتجات المتاجر الموثقة. صورتك خاصة وتنحذف تلقائياً — جرّب مرة ثانية.',
-                    onRetry: _run,
-                  ),
-              },
+              child: AtlasStateSwitcher(
+                child: KeyedSubtree(
+                  key: ValueKey(_state),
+                  child: switch (_state) {
+                    _ImgState.idle => _emptyBox(
+                        icon: PhosphorIcons.scan(PhosphorIconsStyle.duotone),
+                        title: 'جرّبها توا',
+                        message: 'اضغط صوّر أو ارفع، وبنعرضولك الأقرب شكلاً.',
+                      ),
+                    _ImgState.loading => const Column(children: [
+                        _Skel(height: 104),
+                        _Skel(height: 72),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(2, 10, 2, 0),
+                          child: Text(
+                              'نقارنوا الشكل بمنتجات المتاجر الموثقة...',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  fontSize: 13.5, color: _note, height: 1.85)),
+                        ),
+                      ]),
+                    _ImgState.results => const Padding(
+                        padding: EdgeInsets.fromLTRB(2, 10, 2, 0),
+                        child: Text('هذي الأقرب شكلاً لصورتك، من متاجر موثقة:',
+                            style: TextStyle(
+                                fontSize: 13.5, color: _note, height: 1.85)),
+                      ),
+                    _ImgState.error => _errBox(
+                        title: 'توقفت المقارنة',
+                        message:
+                            'ما كملناش مقارنة صورتك بمنتجات المتاجر الموثقة. صورتك خاصة وتنحذف تلقائياً — جرّب مرة ثانية.',
+                        onRetry: _run,
+                      ),
+                  },
+                ),
+              ),
             )),
-            if (_state == _ImgState.results) _grid(_products.sublist(0, 4)),
+            AtlasStateSwitcher(
+              child: _state == _ImgState.results
+                  ? KeyedSubtree(
+                      key: const ValueKey('img-results'),
+                      child: _grid(_products.sublist(0, 4)))
+                  : const SizedBox.shrink(key: ValueKey('img-none')),
+            ),
             step(Padding(
               padding: const EdgeInsets.only(top: 12),
               child: _btn(
@@ -1334,13 +1338,12 @@ class SimilarScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 128),
           children: [
             step(_vhead(context, 'ابحث عن المشابه وقارن',
-                'نفس السماعات عند متاجر موثقة مختلفة — قارن السعر والتوصيل والتقييم، واختر براحتك. بيانات معاينة.')),
+                'قارن السعر والتوصيل والتقييم.')),
             for (var idx = 0; idx < _compare.length; idx++)
               step(_cmpCard(context, _compare[idx], idx)),
             step(const Padding(
               padding: EdgeInsets.fromLTRB(2, 10, 2, 0),
-              child: Text(
-                  'كل متجر يجهّز من مخزونه هو ويغلّف بنفسه، والمندوب يستلم منه ويوصّل ليك طول. السعر النهائي والتوصيل يبانوا قبل الدفع.',
+              child: Text('السعر النهائي والتوصيل يبانوا قبل الدفع.',
                   style: TextStyle(fontSize: 13.5, color: _note, height: 1.85)),
             )),
             step(Padding(
@@ -1354,7 +1357,7 @@ class SimilarScreen extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          height: 1.45)),
+                          height: 1.55)),
                 ),
               ]),
             )),
@@ -1424,7 +1427,7 @@ class SimilarScreen extends StatelessWidget {
                                   style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
-                                      height: 1.45,
+                                      height: 1.55,
                                       color: PandaColors.success)),
                             ),
                         ],
@@ -1461,7 +1464,7 @@ class SimilarScreen extends StatelessWidget {
                     sm: true,
                     onTap: () {
                       _toast(context,
-                          'اخترت نفس المنتج من ${c.store} (معاينة) — انضاف لعربتك والدفع داخل التطبيق.');
+                          'اخترت نفس المنتج من ${c.store} — انضاف لعربتك والدفع داخل التطبيق.');
                       Navigator.of(context).push(MaterialPageRoute<void>(
                           builder: (_) => const CartScreen()));
                     },

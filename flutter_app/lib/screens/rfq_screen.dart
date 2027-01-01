@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/panda_theme.dart';
@@ -58,7 +59,7 @@ Widget _head(BuildContext context, String title, String sub) {
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(PhosphorIcons.arrowRight(), size: 20),
+            child: Icon(backArrowIcon(), size: 20),
           ),
         ),
       ),
@@ -120,7 +121,7 @@ class _RfqScreenState extends State<RfqScreen> {
       text: 'طول 140 سم، أدراج جانبية، لون جوزي. صورة مرفقة للشكل المطلوب.');
   final _qty = TextEditingController(text: '1');
   final _budget = TextEditingController();
-  String _city = 'طرابلس';
+  String _city = tr('طرابلس');
   String _deadline = 'يومان';
 
   @override
@@ -146,7 +147,7 @@ class _RfqScreenState extends State<RfqScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
           children: [
-            stagger(_head(context, 'السوق العكسي',
+            stagger(_head(context, tr('السوق العكسي'),
                 'ما لقيتش اللي تدوّر عليه؟ انشر حاجتك والمتاجر الموثقة ترد عليك بعروض تقارن بينها.')),
             const SizedBox(height: 16),
             stagger(_field(
@@ -163,7 +164,7 @@ class _RfqScreenState extends State<RfqScreen> {
               children: [
                 Expanded(
                     child: _field(
-                        'الكمية',
+                        tr('الكمية'),
                         TextField(
                             controller: _qty,
                             keyboardType: TextInputType.number,
@@ -176,7 +177,7 @@ class _RfqScreenState extends State<RfqScreen> {
                           value: _city,
                           decoration: _dec(),
                           items: [
-                            for (final c in ['طرابلس', 'بنغازي', 'مصراتة'])
+                            for (final c in [tr('طرابلس'), tr('بنغازي'), tr('مصراتة')])
                               DropdownMenuItem(value: c, child: Text(c)),
                           ],
                           onChanged: (v) =>
@@ -218,7 +219,7 @@ class _RfqScreenState extends State<RfqScreen> {
               backgroundColor: Colors.white,
               foregroundColor: PandaColors.ink,
               onPressed: () => _toast(
-                  context, 'معاينة: هنا ترفق صورة للشكل المطلوب.'),
+                  context, 'هنا ترفق صورة للشكل المطلوب.'),
             )),
             const SizedBox(height: 10),
             stagger(PandaTapButton(
@@ -228,7 +229,7 @@ class _RfqScreenState extends State<RfqScreen> {
               foregroundColor: PandaColors.ink,
               // TODO(codex): rfq_requests + matching + spam limits.
               onPressed: () => _toast(context,
-                  'اننشر طلبك للمتاجر الموثقة (معاينة) — العروض توصلك في الرسائل والإشعارات.'),
+                  'اننشر طلبك للمتاجر الموثقة — العروض توصلك في الرسائل والإشعارات.'),
             )),
             const SizedBox(height: 16),
             stagger(Container(
@@ -356,7 +357,7 @@ class _RfqScreenState extends State<RfqScreen> {
                         color: PandaColors.softBlue,
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Text('قارن',
+                      child: Text(tr('قارن'),
                           style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
@@ -387,7 +388,7 @@ class _RfqOffersScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
           children: [
-            stagger(_head(context, 'عروض المتاجر',
+            stagger(_head(context, tr('عروض المتاجر'),
                 'قارن السعر والمدة والتقييم والتوثيق، واختر اللي يناسبك. اختيارك يتحول لعرض سعر رسمي ثم طلب دفع داخل التطبيق.')),
             const SizedBox(height: 16),
             for (final offer in _offers) ...[
@@ -400,7 +401,7 @@ class _RfqOffersScreen extends StatelessWidget {
               backgroundColor: Colors.white,
               foregroundColor: PandaColors.ink,
               onPressed: () => _toast(context,
-                  'تمام، بنحفظ العروض وننبهك بأي عرض جديد (معاينة).'),
+                  'تمام، بنحفظ العروض وننبهك بأي عرض جديد.'),
             )),
           ],
         ),
@@ -505,14 +506,14 @@ class _RfqOffersScreen extends StatelessWidget {
               Expanded(
                 flex: 3,
                 child: HoldToConfirmButton(
-                  label: 'اختر هذا العرض',
+                  label: tr('اختر هذا العرض'),
                   height: 46,
                   backgroundColor: PandaColors.sky,
                   foregroundColor: PandaColors.ink,
                   // TODO(codex): chosen offer -> quotes -> payment_requests.
                   onConfirmed: () {
                     _toast(context,
-                        'اخترت عرض ${offer.store} (معاينة) — بيتحول لعرض سعر رسمي ثم طلب دفع داخل التطبيق.');
+                        'اخترت عرض ${offer.store} — بيتحول لعرض سعر رسمي ثم طلب دفع داخل التطبيق.');
                     Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => ChatScreen(store: offer.store)));
                   },
@@ -522,7 +523,7 @@ class _RfqOffersScreen extends StatelessWidget {
               Expanded(
                 flex: 2,
                 child: PandaTapButton(
-                  label: 'كلّم المتجر',
+                  label: tr('كلّم المتجر'),
                   height: 46,
                   backgroundColor: Colors.white,
                   foregroundColor: PandaColors.ink,

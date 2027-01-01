@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/panda_theme.dart';
@@ -25,7 +26,8 @@ class MessagesScreen extends StatelessWidget {
         context,
         avatar: 'ي',
         title: 'يوسف — مندوب طلبك #A-1042',
-        preview: 'استلمت طلبيتك ومتوجه بيها ليك',
+        preview: 'استلمت من المتجرين ومتجه ليك — أنت الوقفة الجاية',
+        pill: 'بعد الاستلام',
         unread: 1,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const CourierChatScreen()),
@@ -39,7 +41,8 @@ class MessagesScreen extends StatelessWidget {
         unread: 2,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-              builder: (_) => const ChatScreen(store: 'متجر النور للإلكترونيات')),
+              builder: (_) =>
+                  const ChatScreen(store: 'متجر النور للإلكترونيات')),
         ),
       ),
       _row(
@@ -57,24 +60,24 @@ class MessagesScreen extends StatelessWidget {
         context,
         icon: PhosphorIcons.headset(PhosphorIconsStyle.fill),
         deepAvatar: true,
-        title: 'دعم ATLAS',
+        title: tr('دعم ATLAS'),
         preview: 'طلب، دفع، توصيل أو إرجاع — افتح تذكرة وردنا يوصلك هنا',
         pill: 'يرد خلال دقائق',
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-              builder: (_) => const ChatScreen(store: 'دعم ATLAS')),
+              builder: (_) => ChatScreen(store: tr('دعم ATLAS'))),
         ),
       ),
     ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
-        const StaggeredEntrance(
+        StaggeredEntrance(
           index: 0,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('الرسائل',
+              Text(tr('الرسائل'),
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
               SizedBox(height: 4),
               Text(
@@ -88,11 +91,13 @@ class MessagesScreen extends StatelessWidget {
         const SizedBox(height: 14),
         for (var i = 0; i < rows.length; i++)
           StaggeredEntrance(index: i + 1, child: rows[i]),
+        const SizedBox(height: 6),
         const StaggeredEntrance(
           index: 5,
-          child: _SysNote(
-            text:
-                'الأرقام والروابط الخارجية محجوبة تلقائياً في المحادثات لحمايتك، وإتمام أي اتفاق خارج المنصة لا تضمنه المنصة.',
+          child: Text(
+            'الأرقام والروابط الخارجية محجوبة تلقائياً في المحادثات لحمايتك، وإتمام أي اتفاق خارج المنصة لا تضمنه المنصة.',
+            style: TextStyle(
+                fontSize: 12.5, height: 1.7, color: PandaColors.grey500),
           ),
         ),
       ],
@@ -142,9 +147,8 @@ class MessagesScreen extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w900,
-                              color: soft
-                                  ? PandaColors.deep
-                                  : PandaColors.sky)),
+                              color:
+                                  soft ? PandaColors.deep : PandaColors.sky)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -155,7 +159,7 @@ class MessagesScreen extends StatelessWidget {
                           style: const TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
-                              height: 1.45)),
+                              height: 1.55)),
                       Text(preview,
                           style: const TextStyle(
                               fontSize: 12,
@@ -191,7 +195,8 @@ class MessagesScreen extends StatelessWidget {
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill(this.label, {this.sky = false, this.ok = false, this.warn = false});
+  const _Pill(this.label,
+      {this.sky = false, this.ok = false, this.warn = false});
   final String label;
   final bool sky;
   final bool ok;
@@ -214,42 +219,8 @@ class _Pill extends StatelessWidget {
       decoration: BoxDecoration(
           color: bg, borderRadius: BorderRadius.circular(PandaRadius.pill)),
       child: Text(label,
-          style:
-              TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: fg)),
-    );
-  }
-}
-
-class _SysNote extends StatelessWidget {
-  const _SysNote({required this.text, this.shield = false});
-  final String text;
-  final bool shield;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFDF6E9),
-        borderRadius: BorderRadius.circular(PandaRadius.md),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-              shield
-                  ? PhosphorIcons.shieldCheck(PhosphorIconsStyle.fill)
-                  : PhosphorIcons.info(PhosphorIconsStyle.fill),
-              size: 19,
-              color: PandaColors.warn),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(text,
-                style: const TextStyle(
-                    fontSize: 13.5, height: 1.85, color: PandaColors.grey700)),
-          ),
-        ],
-      ),
+          style: TextStyle(
+              fontSize: 10.5, fontWeight: FontWeight.w800, color: fg)),
     );
   }
 }
@@ -302,8 +273,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _toast(String text) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   void _send() {
@@ -318,13 +288,12 @@ class _ChatScreenState extends State<ChatScreen> {
       _controller.clear();
     });
     if (blocked) {
-      _toast('انحجب الرقم أو الرابط: الكلام والدفع داخل التطبيق بس، وبكذا حقك مضمون.');
+      _toast('انحجب الرقم أو الرابط لحمايتك.');
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.animateTo(_scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut);
+            duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
       }
     });
   }
@@ -351,7 +320,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             style: const TextStyle(
                                 fontSize: 18, fontWeight: FontWeight.w900)),
                         const Text(
-                          'فريق مختلط: موظفون ومساعد AI موسوم بوضوح — والمساعد ما يؤكدش أي سعر، التأكيد للموظف بس',
+                          'موظفون ومساعد AI موسوم — تأكيد السعر للموظف بس',
                           style: TextStyle(
                               fontSize: 12.5,
                               height: 1.65,
@@ -380,12 +349,6 @@ class _ChatScreenState extends State<ChatScreen> {
                     const SizedBox(height: 11),
                     _offerBubble(),
                   ],
-                  const SizedBox(height: 12),
-                  const _SysNote(
-                    shield: true,
-                    text:
-                        'الأرقام والروابط الخارجية محجوبة تلقائياً لحمايتك، والاتفاقات تنحفظ هنا. جرّب تكتب رقم هاتف في رسالتك وشوف الحجب.',
-                  ),
                 ],
               ),
             ),
@@ -406,13 +369,11 @@ class _ChatScreenState extends State<ChatScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text.rich(
+          Text.rich(
             TextSpan(children: [
+              TextSpan(text: 'أحمد مشغول توا وأنا نغطي مكانه مؤقتاً. جهزتلك '),
               TextSpan(
-                  text:
-                      'أحمد مشغول توا وأنا نغطي مكانه مؤقتاً. جهزتلك '),
-              TextSpan(
-                  text: 'طلب مبدئي',
+                  text: tr('طلب مبدئي'),
                   style: TextStyle(fontWeight: FontWeight.w800)),
               TextSpan(text: ': سماعتان بتغليف هدية، والسعر '),
               TextSpan(
@@ -432,8 +393,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   backgroundColor: PandaColors.deep,
                   onConfirmed: () {
                     setState(() => _prelimAnswered = true);
-                    _toast(
-                        'تمام، الطلب المبدئي ماشي لأحمد للتأكيد — ما فيش دفع قبل تأكيده بنفسه (معاينة).');
+                    _toast('الطلب المبدئي ماشي لأحمد للتأكيد.');
                   },
                 ),
               ),
@@ -443,8 +403,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(54),
                     shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(PandaRadius.pill)),
+                        borderRadius: BorderRadius.circular(PandaRadius.pill)),
                   ),
                   onPressed: () {
                     setState(() {
@@ -474,7 +433,7 @@ class _ChatScreenState extends State<ChatScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'رجعتلك وأكدت السعر بنفسي. هذا عرض خاص ليك داخل المحادثة: سماعتان بتغليف هدية بـ 660 د.ل بدل 690، والصلاحية لنهاية اليوم. قبولك ينحفظ كنسخة اتفاق هنا، والدفع داخل التطبيق بس.',
+            'عرض خاص ليك: سماعتان بتغليف هدية بـ 660 د.ل بدل 690، لنهاية اليوم.',
             style: TextStyle(fontSize: 14.5, height: 1.85),
           ),
           const SizedBox(height: 10),
@@ -487,8 +446,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   backgroundColor: PandaColors.deep,
                   onConfirmed: () {
                     setState(() => _offerAnswered = true);
-                    _toast(
-                        'انقبل العرض وانحفظت نسخة الاتفاق في المحادثة (معاينة) — بيتحول لعرض سعر ثم طلب دفع داخل التطبيق.');
+                    _toast('انقبل العرض وانحفظ الاتفاق في المحادثة.');
                   },
                 ),
               ),
@@ -498,8 +456,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(54),
                     shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(PandaRadius.pill)),
+                        borderRadius: BorderRadius.circular(PandaRadius.pill)),
                   ),
                   onPressed: () {
                     setState(() => _offerAnswered = true);
@@ -610,9 +567,7 @@ class _TeamCard extends StatelessWidget {
                 ),
                 Text(detail,
                     style: const TextStyle(
-                        fontSize: 13,
-                        height: 1.65,
-                        color: Color(0xFF405767))),
+                        fontSize: 13, height: 1.65, color: Color(0xFF405767))),
               ],
             ),
           ),
@@ -634,8 +589,9 @@ class _Bubble extends StatelessWidget {
     final mine = message.sender == _Sender.me;
     final ai = message.sender == _Sender.ai;
     return Align(
-      alignment:
-          mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+      alignment: mine
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: ConstrainedBox(
         constraints:
             BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.86),
@@ -671,9 +627,7 @@ class _Bubble extends StatelessWidget {
                     : ai
                         ? PandaColors.softBlue
                         : Colors.white,
-                border: ai
-                    ? Border.all(color: PandaColors.border)
-                    : null,
+                border: ai ? Border.all(color: PandaColors.border) : null,
                 borderRadius: BorderRadiusDirectional.only(
                   topStart: Radius.circular(mine ? 18 : 6),
                   topEnd: Radius.circular(mine ? 6 : 18),
@@ -713,7 +667,7 @@ class _BackButton extends StatelessWidget {
         child: SizedBox(
           width: 44,
           height: 44,
-          child: Icon(PhosphorIcons.arrowRight(), size: 20),
+          child: Icon(backArrowIcon(), size: 20),
         ),
       ),
     );
@@ -750,8 +704,7 @@ class _ChatBar extends StatelessWidget {
                   decoration: InputDecoration(
                     hintText: hint,
                     border: InputBorder.none,
-                    contentPadding:
-                        const EdgeInsetsDirectional.only(start: 13),
+                    contentPadding: const EdgeInsetsDirectional.only(start: 13),
                   ),
                   style: const TextStyle(fontSize: 14),
                   onSubmitted: (_) => onSend(),
@@ -797,7 +750,7 @@ class _CourierChatScreenState extends State<CourierChatScreen> {
   final _controller = TextEditingController();
   final List<_Message> _messages = [
     const _Message(
-      'أهلاً بيك، أنا يوسف. استلمت طلبيتك من متجر النور ومتوجه بيها ليك توا. لو في أي ملاحظة على العنوان قولّي هنا.',
+      'أهلاً بيك، أنا يوسف. استلمت السماعات من متجر النور والحقيبة من دار الأناقة في جولة مجمّعة، ومتجه ليك توا — أنت الوقفة الجاية. الكاش عند الاستلام 584 د.ل، وجهّز رمز التسليم 4821. لو في أي ملاحظة على العنوان قولّي هنا.',
       sender: _Sender.courier,
       who: 'يوسف — المندوب',
     ),
@@ -818,9 +771,8 @@ class _CourierChatScreenState extends State<CourierChatScreen> {
       ));
     });
     if (blocked) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'انحجب الرقم أو الرابط: الكلام والدفع داخل التطبيق بس، وبكذا حقك مضمون.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('انحجب الرقم أو الرابط لحمايتك.')));
     }
   }
 
@@ -896,8 +848,7 @@ class _CourierChatScreenState extends State<CourierChatScreen> {
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                                PhosphorIcons.moped(
-                                    PhosphorIconsStyle.fill),
+                                PhosphorIcons.moped(PhosphorIconsStyle.fill),
                                 size: 13,
                                 color: Colors.white),
                           ),
@@ -932,11 +883,9 @@ class _CourierChatScreenState extends State<CourierChatScreen> {
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
-                        onTap: () =>
-                            ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                    content: Text(
-                                        'يتصل داخل التطبيق — رقمك ورقمه ما يظهروش (معاينة).'))),
+                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text('مكالمة داخل التطبيق.'))),
                         child: SizedBox(
                           width: 44,
                           height: 44,
@@ -971,12 +920,6 @@ class _CourierChatScreenState extends State<CourierChatScreen> {
                       _quick(PhosphorIcons.phone(PhosphorIconsStyle.duotone),
                           'اتصل لما توصل'),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  const _SysNote(
-                    shield: true,
-                    text:
-                        'المراسلة والمكالمة داخل التطبيق بس: رقمك ورقم المندوب ما يظهروش لبعضكم، والأرقام والروابط الخارجية محجوبة تلقائياً. جرّب تكتب رقم هاتف وشوف الحجب.',
                   ),
                 ],
               ),

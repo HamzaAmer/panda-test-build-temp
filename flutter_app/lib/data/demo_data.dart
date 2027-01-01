@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-/// DEMO DATA ONLY — every value here is preview data (بيانات معاينة).
+/// DEMO DATA ONLY — every value here is preview data ().
 /// TODO(codex): replace this whole file with repositories backed by
 /// Supabase (products, stores, categories, orders, conversations...).
 /// See README.md "Backend wiring map" and panda-platform-db-plan.md §16.
-/// Category rail photos are demo Unsplash URLs (بيانات معاينة).
+/// Category rail photos are demo Unsplash URLs ().
 /// TODO(codex): replace imageUrl values with real category images from
 /// Supabase Storage / backend before launch; keep the photo-rail UI.
 
@@ -92,7 +93,7 @@ class Category {
   final String name;
   final IconData icon;
 
-  /// Demo category photo for the VIP rail (بيانات معاينة).
+  /// Demo category photo for the VIP rail ().
   /// TODO(codex): real category image from backend/storage.
   final String imageUrl;
   final String tagline;
@@ -111,7 +112,7 @@ class Category {
 }
 
 abstract final class DemoData {
-  static const bannerLabel = 'بيانات معاينة — مش منشورة';
+  static const bannerLabel = '';
 
   static final categories = <Category>[
     Category(
@@ -155,7 +156,7 @@ abstract final class DemoData {
           3
         ],
         subs: [
-          SubCategory('سماعات عزل ضوضاء', '420 منتج',
+          SubCategory(tr('سماعات عزل ضوضاء'), '420 منتج',
               PhosphorIcons.headphones(PhosphorIconsStyle.duotone)),
           SubCategory('مكبرات صوت', '260 منتج',
               PhosphorIcons.speakerHigh(PhosphorIconsStyle.duotone)),
@@ -219,7 +220,7 @@ abstract final class DemoData {
               PhosphorIcons.suitcase(PhosphorIconsStyle.duotone))
         ]),
     Category(
-        name: 'البيت',
+        name: tr('البيت'),
         icon: PhosphorIcons.house(PhosphorIconsStyle.duotone),
         imageUrl: 'assets/images/cat-home.jpg',
         tagline: 'بيت أريح وأجمل',
@@ -471,7 +472,7 @@ abstract final class DemoData {
       rating: 4.9,
       sold: 2100,
       icon: PhosphorIcons.sneaker(PhosphorIconsStyle.duotone),
-      tint: const Color(0xFFFCE4EC),
+      tint: Color(0xFFFCE4EC),
       imageUrl:
           'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80&auto=format&fit=crop',
       freeShipping: true,
@@ -485,7 +486,7 @@ abstract final class DemoData {
       rating: 4.5,
       sold: 320,
       icon: PhosphorIcons.lightbulb(PhosphorIconsStyle.duotone),
-      tint: const Color(0xFFFFF8E1),
+      tint: Color(0xFFFFF8E1),
       imageUrl:
           'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=600&q=80&auto=format&fit=crop',
     ),
@@ -498,17 +499,17 @@ abstract final class DemoData {
       rating: 4.8,
       sold: 1750,
       icon: PhosphorIcons.batteryCharging(PhosphorIconsStyle.duotone),
-      tint: const Color(0xFFE3F2FD),
+      tint: Color(0xFFE3F2FD),
       imageUrl:
           'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=600&q=80&auto=format&fit=crop',
     ),
   ];
 
-  static const stores = <Store>[
+  static final stores = <Store>[
     Store(
       id: 's1',
       name: 'متجر التقنية',
-      city: 'طرابلس',
+      city: tr('طرابلس'),
       rating: 4.8,
       ratingCount: 1320,
       completedOrders: 5400,
@@ -520,7 +521,7 @@ abstract final class DemoData {
     Store(
       id: 's2',
       name: 'ليبيا ستور',
-      city: 'بنغازي',
+      city: tr('بنغازي'),
       rating: 4.7,
       ratingCount: 860,
       completedOrders: 3100,
@@ -532,23 +533,23 @@ abstract final class DemoData {
     Store(
       id: 's3',
       name: 'بيت النور',
-      city: 'مصراتة',
+      city: tr('مصراتة'),
       rating: 0,
       ratingCount: 0,
       completedOrders: 0,
       onTimePercent: 0,
       responseLabel: 'متجر جديد',
       yearsLabel: 'انضم قريباً',
-      recommendationReason: 'متجر جديد موثّق — جرّبه بحماية طلب كاملة',
+      recommendationReason: 'متجر جديد موثّق',
       isNew: true,
     ),
   ];
 
-  static const trendingSearches = <String>[
+  static final trendingSearches = <String>[
     'سماعات',
     'عطور',
-    'ساعة ذكية',
+    tr('ساعة ذكية'),
     'حذاء رياضي',
-    'باور بانك',
+    tr('باور بانك'),
   ];
 }

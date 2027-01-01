@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/panda_theme.dart';
@@ -47,7 +48,7 @@ class _StoreRatingsSectionState extends State<StoreRatingsSection> {
     ),
     ('سارة', 4, 'المنتج مطابق للوصف، الرد تأخر شوية بس تمام.', null),
   ];
-  String _filter = 'الكل';
+  String _filter = tr('الكل');
   final _helpful = <String>{};
   final _rateTags = <String>{};
   bool _ratePhoto = false;
@@ -77,7 +78,7 @@ class _StoreRatingsSectionState extends State<StoreRatingsSection> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _stars(5),
-                        const Text('612 تقييم — بيانات معاينة'),
+                        const Text('612 تقييم'),
                       ],
                     ),
                   ]),
@@ -114,7 +115,7 @@ class _StoreRatingsSectionState extends State<StoreRatingsSection> {
                   ]),
                   const SizedBox(height: 12),
                   Wrap(spacing: 8, children: [
-                    for (final f in ['الكل', 'الأحدث', 'الأعلى', 'مع صور'])
+                    for (final f in [tr('الكل'), 'الأحدث', 'الأعلى', 'مع صور'])
                       ChoiceChip(
                         label: Text(f),
                         selected: _filter == f,
@@ -123,7 +124,7 @@ class _StoreRatingsSectionState extends State<StoreRatingsSection> {
                   ]),
                   const SizedBox(height: 12),
                   PandaTapButton(
-                    label: 'قيّم المتجر',
+                    label: tr('قيّم المتجر'),
                     icon: PhosphorIcons.star(PhosphorIconsStyle.fill),
                     onPressed: () => _rateSheet(context),
                   ),
@@ -185,6 +186,7 @@ class _StoreRatingsSectionState extends State<StoreRatingsSection> {
     final controller = TextEditingController();
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AtlasMotion.sheetStyle,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheet) => StatefulBuilder(
@@ -242,7 +244,7 @@ class _StoreRatingsSectionState extends State<StoreRatingsSection> {
                 ),
                 const SizedBox(height: 12),
                 PandaTapButton(
-                  label: 'انشر التقييم',
+                  label: tr('انشر التقييم'),
                   // TODO(codex): insert rating, update aggregate live.
                   onPressed: () {
                     setState(() => _reviews.insert(0, (
@@ -295,12 +297,12 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
   Widget build(BuildContext context) {
     // TODO(codex): Supabase Auth phone OTP, rate limit, secure session.
     return Scaffold(
-      appBar: AppBar(title: const Text('تسجيل الدخول')),
+      appBar: AppBar(title: Text(tr('تسجيل الدخول'))),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Text('أهلاً بيك في ATLAS',
             style: Theme.of(context).textTheme.headlineSmall),
-        const Text('دخولك برقم هاتفك ورمز تأكيد يوصلك برسالة. بيانات معاينة'),
-        const SizedBox(height: 20),
+        const Text('دخولك برقم هاتفك ورمز تأكيد يوصلك برسالة.'),
+        SizedBox(height: 20),
         TextField(
           controller: _phone,
           keyboardType: TextInputType.phone,
@@ -308,9 +310,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
               labelText: 'رقم الهاتف',
               hintText: '09xxxxxxxx',
               errorText: _error,
-              border: const OutlineInputBorder()),
+              border: OutlineInputBorder()),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         PandaTapButton(
           label: _sent ? 'عاود إرسال الرمز' : 'ابعت رمز التأكيد',
           onPressed: () {
@@ -325,14 +327,14 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
           },
         ),
         if (_sent) ...[
-          const SizedBox(height: 16),
-          const Text('انبعت الرمز لرقمك — في المعاينة أي رمز من 4 أرقام يمشي.'),
-          const SizedBox(height: 12),
+          SizedBox(height: 16),
+          Text('انبعت الرمز لرقمك.'),
+          SizedBox(height: 12),
           TextField(
             controller: _code,
             keyboardType: TextInputType.number,
             maxLength: 6,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
                 labelText: 'رمز التأكيد', border: OutlineInputBorder()),
           ),
           PandaTapButton(
@@ -353,22 +355,22 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
 /// Delegates to the final preview-exact page (v-address-pin).
 class AddressPinScreen extends StatelessWidget {
-  const AddressPinScreen({super.key});
+  AddressPinScreen({super.key});
   @override
-  Widget build(BuildContext context) => const AtlasAddressPinScreen();
+  Widget build(BuildContext context) => AtlasAddressPinScreen();
 }
 
 /// Delegates to the final preview-exact page (v-notifications).
 class NotificationsScreen extends StatelessWidget {
-  const NotificationsScreen({super.key});
+  NotificationsScreen({super.key});
   @override
-  Widget build(BuildContext context) => const AtlasNotificationsScreen();
+  Widget build(BuildContext context) => AtlasNotificationsScreen();
 }
 
 /// Delegates to the final preview-exact page (v-support).
 class SupportScreen extends StatelessWidget {
-  const SupportScreen({super.key, this.roleLabel = 'دعم ATLAS'});
-  final String roleLabel;
+  SupportScreen({super.key, this.roleLabel});
+  final String? roleLabel;
   @override
   Widget build(BuildContext context) =>
       AtlasSupportScreen(roleLabel: roleLabel);
@@ -392,7 +394,6 @@ class CheckoutExtrasSection extends StatefulWidget {
 }
 
 class _CheckoutExtrasSectionState extends State<CheckoutExtrasSection> {
-  int _attempt = 0; // 0 idle, 1 failed, 2 retried ok
   @override
   Widget build(BuildContext context) {
     // TODO(codex): Libya payment provider in writing + legal review
@@ -408,17 +409,17 @@ class _CheckoutExtrasSectionState extends State<CheckoutExtrasSection> {
               contentPadding: EdgeInsets.zero,
               leading: Icon(PhosphorIcons.mapPin(), color: PandaColors.deep),
               title: const Text('التوصيل إلى: حي الأندلس، طرابلس'),
-              subtitle: const Text('دبوس العنوان محفوظ — بيانات معاينة'),
+              subtitle: const Text('دبوس العنوان محفوظ'),
               trailing: TextButton(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const AddressPinScreen())),
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => AddressPinScreen())),
                 child: const Text('غيّر'),
               ),
             ),
             const Divider(),
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [Text('رسوم التوصيل'), Text('تظهر قبل التأكيد')],
+              children: [Text(tr('رسوم التوصيل')), Text('تظهر قبل التأكيد')],
             ),
             const SizedBox(height: 6),
             const Row(
@@ -426,36 +427,7 @@ class _CheckoutExtrasSectionState extends State<CheckoutExtrasSection> {
               children: [Text('وقت التوصيل المتوقع'), Text('اليوم')],
             ),
             const SizedBox(height: 6),
-            const Text(
-                'طرق الدفع (معاينة، مش ثابتة): معاملات · سداد · إدفعلي · موبي كاش · محفظة ATLAS'),
-            const SizedBox(height: 12),
-            if (_attempt == 1)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                    color: const Color(0xFFFDECEC),
-                    borderRadius: BorderRadius.circular(PandaRadius.md)),
-                child: const Text(
-                    'فشل الدفع — ما انخصم شي وما صارش طلب مكرر. عاود المحاولة.'),
-              ),
-            if (_attempt == 2)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                    color: PandaColors.softBlue,
-                    borderRadius: BorderRadius.circular(PandaRadius.md)),
-                child: const Text('نجحت إعادة المحاولة — بيانات معاينة'),
-              ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: () => setState(() => _attempt = _attempt == 1 ? 2 : 1),
-              icon: Icon(PhosphorIcons.arrowCounterClockwise()),
-              label: Text(_attempt == 1
-                  ? 'عاود المحاولة بلا طلب مكرر'
-                  : 'محاكاة فشل الدفع وإعادة المحاولة'),
-            ),
+            const Text('الدفع: إلكتروني أو كاش عند الاستلام'),
           ],
         ),
       ),
@@ -481,8 +453,7 @@ class _CancelReturnSectionState extends State<CancelReturnSection> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              sheetTitle(sheet, kind,
-                  'القواعد والمهل تظهر قبل التأكيد — بيانات معاينة'),
+              sheetTitle(sheet, kind, 'القواعد والمهل تظهر قبل التأكيد'),
               choiceChips([
                 'غيّرت رأيي',
                 'طلبت بالغلط',
@@ -505,7 +476,7 @@ class _CancelReturnSectionState extends State<CancelReturnSection> {
                   width: double.infinity,
                   child: TextButton(
                       onPressed: () => Navigator.of(sheet).pop(),
-                      child: const Text('إلغاء'))),
+                      child: Text(tr('إلغاء')))),
             ]);
       }),
     );
@@ -523,19 +494,17 @@ class _CancelReturnSectionState extends State<CancelReturnSection> {
           children: [
             Text('الإلغاء والإرجاع والاسترجاع',
                 style: Theme.of(context).textTheme.titleMedium),
-            const Text('قبل تجهيز المتجر تقدر تلغي، وبعد الاستلام تفتح طلب '
-                'إرجاع ويرجع الطرد للمتجر نفسه. حقك في الاسترجاع '
-                'محفوظ لو ثبتت المشكلة، والقواعد والمهل تظهر هنا '
-                'قبل ما تأكد.'),
+            const Text(
+                'قبل تجهيز المتجر تقدر تلغي، وبعد الاستلام تفتح طلب إرجاع.'),
             const SizedBox(height: 12),
             if (_done != null)
-              Chip(label: Text('انبعت طلبك: $_done — بيانات معاينة'))
+              Chip(label: Text('انبعت طلبك: $_done'))
             else
               Row(children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => _form('إلغاء الطلب'),
-                    child: const Text('إلغاء الطلب'),
+                    onPressed: () => _form(tr('إلغاء الطلب')),
+                    child: Text(tr('إلغاء الطلب')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -660,7 +629,12 @@ Widget _rIconTile(IconData icon, {Color? color, Color? background}) {
 // ---------------------------------------------------------------------------
 
 class CourierTabs extends StatefulWidget {
-  const CourierTabs({super.key});
+  const CourierTabs({super.key, this.onLogout, this.onDeleteAccount});
+
+  /// PAGE 5 account exits: logout hold 1.8s / delete hold 3.0s return
+  /// the courier app to its entry (preview resetToEntry).
+  final VoidCallback? onLogout;
+  final VoidCallback? onDeleteAccount;
   @override
   State<CourierTabs> createState() => _CourierTabsState();
 }
@@ -673,85 +647,42 @@ class _CourierTabsState extends State<CourierTabs> {
 
   /// Agent.md: leaving مساري during an active trip pauses location.
   bool _paused = false;
-  bool _picked = false;
 
   /// active | failed | delivered | returned
   String _delivery = 'active';
-  String _offer = 'open'; // open | accepted | rejected
-  final _photos = <String, bool>{
-    'pickup': false,
-    'proof': false,
-    'return': false,
-  };
-  int _earn = 86;
-  int _done = 4;
-  bool _followMe = false;
   String? _thread; // customer | store
-  bool _supportOpen = false;
-  bool _privacyOpen = false;
   DateTime _lastUpdate = DateTime.now();
 
-  final _pickupCode = TextEditingController();
-  final _deliverCode = TextEditingController();
-  final _returnCode = TextEditingController();
   final _threadInput = TextEditingController();
-  final _supportRef = TextEditingController();
-  final _supportMsg = TextEditingController();
-  String _supportTopic = '';
-  final _supportTickets = <(String, String, String)>[
-    ('سؤال على أجر مهمة #P-1040', 'الدعم رد عليك وطلب صورة المنتج', 'بانتظارك'),
-  ];
-
-  final _history = <(String, String, int)>[
-    ('طلب #P-1031 · دار الأناقة', 'كملتها 11:20 صباحاً · إثبات بالرمز', 18),
-    (
-      'طلب #P-1035 · سوق المدينة',
-      'كملتها 12:05 ظهراً · إثبات بالرمز والصورة',
-      16
-    ),
-    ('طلب #P-1038 · بيت النور', 'كملتها 1:40 ظهراً · إثبات بالرمز', 24),
-    (
-      'طلب #P-1040 · متجر الواحة للعطور',
-      'كملتها 3:15 عصراً · إثبات بالرمز',
-      28
-    ),
-  ];
 
   final _threadMsgs = <String, List<(String, bool)>>{
     'customer': [
-      (
-        'أهلاً بيك، العنوان واضح عندك؟ البيت قريب من الشارع الرئيسي في حي الأندلس.',
-        false
-      ),
+      ('سلام، أنا المندوب واستلمت طلبك من المتجر.', true),
+      ('تمام، نستنى فيك عند العمارة. الباب الرئيسي مفتوح.', false),
+      ('تمام، قربت نوصل. خلي رمز التسليم جاهز عندك.', true),
     ],
     'store': [
-      (
-        'أهلاً يوسف، الطرد جاهز عند نقطة الاستلام ومغلق. رمز الاستلام يعطيهولك الموظف عند الباب.',
-        false
-      ),
+      ('سلام، الطرد جاهز عند الكاشير ورمز الاستلام مع الموظف.', false),
+      ('تمام، أنا في الطريق للمتجر.', true),
+    ],
+    'support': [
+      ('أهلاً بيك في دعم أطـــلـــس، كيف نقدروا نعاونوك؟', false),
     ],
   };
 
   @override
   void dispose() {
-    _pickupCode.dispose();
-    _deliverCode.dispose();
-    _returnCode.dispose();
     _threadInput.dispose();
-    _supportRef.dispose();
-    _supportMsg.dispose();
+    for (final c in _stopCodeC) {
+      c.dispose();
+    }
+    for (final f in _stopCodeF) {
+      f.dispose();
+    }
     super.dispose();
   }
 
-  String get _stage {
-    if (_delivery == 'delivered' || _delivery == 'returned') return 'done';
-    if (_delivery == 'failed') return 'return';
-    return _picked ? 'deliver' : 'pickup';
-  }
-
   bool get _activeTask => _delivery == 'active' || _delivery == 'failed';
-  bool get _trackingLive =>
-      _consented && _available && !_appClosed && !_paused && _activeTask;
 
   String get _lastUpdateLabel {
     final h12 = _lastUpdate.hour % 12 == 0 ? 12 : _lastUpdate.hour % 12;
@@ -766,8 +697,12 @@ class _CourierTabsState extends State<CourierTabs> {
       ..showSnackBar(SnackBar(
         content: Text(msg,
             style: const TextStyle(
-                fontFamily: 'Thmanyah', fontSize: 13.5, height: 1.5)),
-        backgroundColor: PandaColors.ink,
+                fontFamily: 'Thmanyah', fontSize: 14, height: 1.65)),
+        backgroundColor: const Color(0xFF1A222E),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: PandaColors.sky.withValues(alpha: 0.45)),
+        ),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 4),
       ));
@@ -775,6 +710,7 @@ class _CourierTabsState extends State<CourierTabs> {
 
   void _goTab(int i) {
     setState(() {
+      _overlay = null;
       if (_tab == 1 && i != 1 && _activeTask) {
         // Leaving مساري mid-trip: location pauses (Agent.md), the
         // return-to-delivery banner appears on the other tabs.
@@ -785,9 +721,7 @@ class _CourierTabsState extends State<CourierTabs> {
       _tab = i;
       if (i != 2) {
         _thread = null;
-        _supportOpen = false;
       }
-      if (i != 3) _privacyOpen = false;
     });
     if (_paused && i != 1) {
       _toast('طلعت من شاشة التوصيل — توقف تحديث موقعك مؤقتاً، والزبون يشوف '
@@ -797,17 +731,42 @@ class _CourierTabsState extends State<CourierTabs> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: IndexedStack(
-            index: _tab,
-            children: [_tasks(), _route(), _messages(), _earnings()],
-          ),
+    // Language segment (PAGE 5 account) flips the whole layout
+    // RTL/LTR and every tr() string + directional arrow mirrors.
+    return ValueListenableBuilder<String>(
+      valueListenable: atlasLanguage,
+      builder: (_, lang, __) => Directionality(
+        textDirection: lang == 'en' ? TextDirection.ltr : TextDirection.rtl,
+        child: Column(
+          children: [
+            Expanded(
+              child: _overlay == 'stop'
+                  ? _stopPage()
+                  : _overlay == 'returning'
+                      ? _returningPage()
+                      : _overlay == 'done'
+                          ? _donePage()
+                          : _overlay == 'account'
+                              ? _accountPage()
+                              : IndexedStack(
+                                  index: _tab,
+                                  children: [
+                                    _tasks(),
+                                    _route(),
+                                    _messages(),
+                                    _earnings()
+                                  ],
+                                ),
+            ),
+            if ((_overlay == null || _overlay == 'account') &&
+                (_roundActive || _failedIdx != null))
+              _backToRoundBtn(),
+            if (_paused && _activeTask && _tab != 1 && _overlay == null)
+              _returnBanner(),
+            _courierBar(),
+          ],
         ),
-        if (_paused && _activeTask && _tab != 1) _returnBanner(),
-        _courierBar(),
-      ],
+      ),
     );
   }
 
@@ -877,87 +836,72 @@ class _CourierTabsState extends State<CourierTabs> {
     );
   }
 
-  /// Preview bottom bar: مهامي moped / مساري map-pin / الرسائل chat (1) /
-  /// أرباحي coins, glass capsule, ink lens + sky Fill icon when active.
+  /// GNav expanding pill (approved): active tab icon+label in sky pill,
+  /// others icon-only, badge on messages. Dark courier surface.
   Widget _courierBar() {
-    final tabs = <(String, IconData, IconData)>[
-      (
-        'مهامي',
-        PhosphorIcons.moped(),
-        PhosphorIcons.moped(PhosphorIconsStyle.fill)
-      ),
-      (
-        'مساري',
-        PhosphorIcons.mapPin(),
-        PhosphorIcons.mapPin(PhosphorIconsStyle.fill)
-      ),
-      (
-        'الرسائل',
-        PhosphorIcons.chatCircle(),
-        PhosphorIcons.chatCircle(PhosphorIconsStyle.fill)
-      ),
-      (
-        'أرباحي',
-        PhosphorIcons.coins(),
-        PhosphorIcons.coins(PhosphorIconsStyle.fill)
-      ),
+    final tabs = <(String, IconData)>[
+      (tr('مهامي'), PhosphorIcons.listChecks()),
+      (tr('مساري'), PhosphorIcons.mapPin()),
+      (tr('الرسائل'), PhosphorIcons.chatCircle()),
+      (tr('أرباحي'), PhosphorIcons.wallet()),
     ];
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-        child: GlassSurface(
-          radius: PandaRadius.pill,
-          padding: const EdgeInsets.all(6),
-          child: Row(
-            children: [
+    final active = _overlay == 'account' ? 0 : _tab;
+    return Container(
+      color: PandaColors.ink,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+          child: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+                color: const Color(0xFF14181F),
+                border: Border.all(color: const Color(0xFF232B36)),
+                borderRadius: BorderRadius.circular(99)),
+            child: Row(children: [
               for (var i = 0; i < tabs.length; i++)
                 Expanded(
+                  flex: active == i ? 2 : 1,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(PandaRadius.pill),
+                    borderRadius: BorderRadius.circular(99),
                     onTap: () => _goTab(i),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                      height: 56,
+                      duration: const Duration(milliseconds: 380),
+                      curve: Curves.easeOutBack,
+                      height: 52,
                       decoration: BoxDecoration(
-                        color: _tab == i ? PandaColors.ink : Colors.transparent,
-                        borderRadius: BorderRadius.circular(PandaRadius.pill),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Badge(
-                            isLabelVisible: i == 2,
-                            label: const Text('1'),
-                            backgroundColor: PandaColors.badgeRed,
-                            child: Icon(
-                              _tab == i ? tabs[i].$3 : tabs[i].$2,
-                              size: 23,
-                              color: _tab == i
-                                  ? PandaColors.sky
-                                  : PandaColors.grey500,
+                          color: active == i
+                              ? PandaColors.sky
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(99)),
+                      child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Badge(
+                              isLabelVisible: i == 2,
+                              label: const Text('2'),
+                              backgroundColor: PandaColors.badgeRed,
+                              child: Icon(tabs[i].$2,
+                                  size: 23,
+                                  color: active == i
+                                      ? PandaColors.ink
+                                      : const Color(0xFF9FB3C4)),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            tabs[i].$1,
-                            style: TextStyle(
-                              fontFamily: 'Thmanyah',
-                              fontSize: 13,
-                              fontWeight:
-                                  _tab == i ? FontWeight.w800 : FontWeight.w500,
-                              color: _tab == i
-                                  ? Colors.white
-                                  : PandaColors.grey500,
-                            ),
-                          ),
-                        ],
-                      ),
+                            if (active == i) ...[
+                              const SizedBox(width: 7),
+                              Text(tabs[i].$1,
+                                  style: const TextStyle(
+                                      fontFamily: 'Thmanyah',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.55,
+                                      color: PandaColors.ink)),
+                            ],
+                          ]),
                     ),
                   ),
                 ),
-            ],
+            ]),
           ),
         ),
       ),
@@ -966,1245 +910,526 @@ class _CourierTabsState extends State<CourierTabs> {
 
   // --- shared preview primitives (sizes/colors from preview CSS) ---------
 
-  Widget _head(String title, String sub, {VoidCallback? onBack}) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 2, bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (onBack != null) ...[
-            InkWell(
-              onTap: onBack,
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                    color: Colors.white, shape: BoxShape.circle),
-                child: Icon(PhosphorIcons.arrowRight(),
-                    size: 20, color: PandaColors.ink),
-              ),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: const TextStyle(
-                        fontFamily: 'Thmanyah',
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                        color: PandaColors.ink)),
-                const SizedBox(height: 2),
-                Text(sub,
-                    style: const TextStyle(
-                        fontSize: 13, height: 1.6, color: PandaColors.grey500)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // --- مهامي (PAGE 2, approved preview scr-tasks) -------------------------
+  // Map-first header + sheet: greeting/status, availability morph card,
+  // today earnings + week bars + 4 metrics, grouped scheduled round
+  // (wage/distance/time before accept, stops in order, cash separate),
+  // return task. No excess/internal text. أطـــلـــس stretched everywhere.
 
-  Widget _sec(IconData icon, String title, {Widget? pill}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 22, 0, 11),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: PandaColors.deep),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(title,
-                style: const TextStyle(
-                    fontFamily: 'Thmanyah',
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: PandaColors.ink)),
-          ),
-          if (pill != null) pill,
-        ],
-      ),
-    );
-  }
+  bool _returnAccepted = false;
+  bool _roundAccepted = false;
+  bool _roundDeclined = false;
 
-  Widget _pill(String label, {String kind = 'sky', IconData? icon}) {
-    final (bg, fg) = switch (kind) {
-      'ok' => (PandaColors.okBg, PandaColors.success),
-      'warn' => (PandaColors.warnBg, PandaColors.warn),
-      'ink' => (PandaColors.ink, Colors.white),
-      _ => (PandaColors.softBlue, PandaColors.deep),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[
-          Icon(icon, size: 13, color: fg),
-          const SizedBox(width: 5),
-        ],
-        Text(label,
-            style: TextStyle(
-                fontFamily: 'Thmanyah',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: fg)),
-      ]),
-    );
-  }
+  // --- PAGE 3: route + stop execution (approved preview scr-route /
+  // scr-stop / scr-returning / scr-done). One grouped round, stops in
+  // order: pickup photo+code, delivery cash 584 / prepaid, customer
+  // code verify (courier never sees the code), contact only after
+  // pickup, failed -> return to same store, live heading pill.
+  String? _overlay; // stop | returning | done | account
+  int _stopIdx = 0;
+  bool _stopPhoto = false;
+  bool _cashGot = false;
+  int _cashTotal = 0;
+  int? _failedIdx;
+  int _failReason = 1;
+  String _stopErr = '';
+  bool _roundDone = false;
+  final _stopCodeC = List.generate(4, (_) => TextEditingController());
+  final _stopCodeF = List.generate(4, (_) => FocusNode());
 
-  Widget _card({required Widget child, bool offer = false, bool dim = false}) {
-    return Opacity(
-      opacity: dim ? 0.75 : 1,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: offer
-              ? Border.all(
-                  color: PandaColors.sky.withValues(alpha: 0.7), width: 1.5)
-              : null,
-          boxShadow: [
-            BoxShadow(
-              color: PandaColors.ink.withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: child,
-      ),
-    );
-  }
-
-  Widget _letterAvatar(String letter,
-      {bool soft = false, double size = 48, double radius = 15}) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: soft ? PandaColors.softBlue : PandaColors.ink,
-        borderRadius: BorderRadius.circular(radius),
-      ),
-      alignment: Alignment.center,
-      child: Text(letter,
-          style: TextStyle(
-              fontFamily: 'Thmanyah',
-              fontSize: 19,
-              fontWeight: FontWeight.w900,
-              color: soft ? PandaColors.deep : PandaColors.sky)),
-    );
-  }
-
-  Widget _payBox(String amount) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-      decoration: BoxDecoration(
-          color: PandaColors.softBlue, borderRadius: BorderRadius.circular(14)),
-      child: Column(children: [
-        Text(amount,
-            style: const TextStyle(
-                fontFamily: 'Thmanyah',
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                height: 1.25,
-                color: PandaColors.deep)),
-        const Text('أجرك',
-            style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                color: PandaColors.grey700)),
-      ]),
-    );
-  }
-
-  Widget _metaChip(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-      decoration: BoxDecoration(
-          color: PandaColors.grey100, borderRadius: BorderRadius.circular(999)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 15, color: PandaColors.deep),
-        const SizedBox(width: 5),
-        Text(label,
-            style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: PandaColors.grey700)),
-      ]),
-    );
-  }
-
-  Widget _note(String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 11, 2, 0),
-        child: Text(text,
-            style: const TextStyle(
-                fontSize: 12.5, height: 1.75, color: PandaColors.grey500)),
-      );
-
-  /// One-tap preview button (.btn / .btn.sky=deep / .btn.ghost / danger).
-  Widget _tapBtn(String label, IconData icon, VoidCallback? onTap,
-      {String kind = 'ink', double height = 48}) {
-    final (bg, fg, border) = switch (kind) {
-      'sky' => (PandaColors.deep, Colors.white, null),
-      'ghost' => (Colors.white, PandaColors.ink, PandaColors.border),
-      'danger' => (Colors.white, PandaColors.badgeRed, const Color(0xFFF0B9B9)),
-      _ => (PandaColors.ink, Colors.white, null),
-    };
-    return Opacity(
-      opacity: onTap == null ? 0.45 : 1,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          height: height,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(999),
-            border:
-                border == null ? null : Border.all(color: border, width: 1.5),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon,
-                  size: 19, color: kind == 'ghost' ? PandaColors.deep : fg),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontFamily: 'Thmanyah',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: fg)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _holdBtn(String label, IconData icon, VoidCallback? onConfirmed,
-      {Color bg = PandaColors.deep,
-      Color fg = Colors.white,
-      Duration duration = const Duration(milliseconds: 1800)}) {
-    return HoldToConfirmButton(
-      label: label,
-      icon: icon,
-      backgroundColor: bg,
-      foregroundColor: fg,
-      fillColor: PandaColors.sky.withValues(alpha: 0.55),
-      holdDuration: duration,
-      height: 48,
-      onConfirmed: onConfirmed,
-    );
-  }
-
-  Widget _photoBtn(String kind, String label, String takenLabel) {
-    final taken = _photos[kind]!;
-    return Padding(
-      padding: const EdgeInsets.only(top: 11),
-      child: InkWell(
-        onTap: () {
-          setState(() => _photos[kind] = !taken);
-          final labels = {
-            'pickup': 'صورة الطرد عند الاستلام',
-            'proof': 'صورة إثبات التسليم',
-            'return': 'صورة الطرد عند الإرجاع',
-          };
-          _toast(!taken
-              ? 'انحفظت ${labels[kind]} في سجل المهمة (معاينة).'
-              : 'انشالت ${labels[kind]} (معاينة).');
-        },
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 52),
-          decoration: BoxDecoration(
-            color: taken ? PandaColors.okBg : Colors.white,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-                color: taken
-                    ? PandaColors.success.withValues(alpha: 0.45)
-                    : PandaColors.grey300,
-                width: 1.5),
-          ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(PhosphorIcons.camera(PhosphorIconsStyle.duotone),
-                size: 21,
-                color: taken ? PandaColors.success : PandaColors.deep),
-            const SizedBox(width: 9),
-            Flexible(
-              child: Text(taken ? takenLabel : label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontFamily: 'Thmanyah',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: taken ? PandaColors.success : PandaColors.ink)),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _codeField(TextEditingController c, String label, String hint) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 13),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label,
-            style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: PandaColors.grey700)),
-        const SizedBox(height: 7),
-        TextField(
-          controller: c,
-          keyboardType: TextInputType.number,
-          maxLength: 4,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-              fontFamily: 'Thmanyah',
-              fontSize: 19,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 5),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: hint,
-            hintStyle: const TextStyle(
-                fontFamily: 'Thmanyah',
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0,
-                color: PandaColors.grey500),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide:
-                    const BorderSide(color: PandaColors.border, width: 1.5)),
-            enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide:
-                    const BorderSide(color: PandaColors.border, width: 1.5)),
-            focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide:
-                    const BorderSide(color: PandaColors.deep, width: 2)),
-          ),
-        ),
-      ]),
-    );
-  }
-
-  bool _codeOk(TextEditingController c) =>
-      RegExp(r'^[0-9٠-٩]{4}$').hasMatch(c.text.trim());
-
-  Widget _row({
-    Widget? leading,
-    required String title,
-    required String sub,
-    Widget? trailing,
-    VoidCallback? onTap,
-    bool dim = false,
-  }) {
-    return Opacity(
-      opacity: dim ? 0.75 : 1,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          margin: const EdgeInsets.only(bottom: 9),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: PandaColors.ink.withValues(alpha: 0.05),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Row(children: [
-            if (leading != null) ...[leading, const SizedBox(width: 12)],
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: const TextStyle(
-                            fontFamily: 'Thmanyah',
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                            height: 1.45,
-                            color: PandaColors.ink)),
-                    const SizedBox(height: 2),
-                    Text(sub,
-                        style: const TextStyle(
-                            fontSize: 12.5,
-                            height: 1.6,
-                            color: PandaColors.grey500)),
-                  ]),
-            ),
-            if (trailing != null) ...[const SizedBox(width: 8), trailing],
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _ric(IconData icon, {Color? bg, Color? fg, double size = 42}) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-          color: bg ?? PandaColors.softBlue,
-          borderRadius: BorderRadius.circular(13)),
-      child: Icon(icon, size: 22, color: fg ?? PandaColors.deep),
-    );
-  }
-
-  Widget _unread(String n) => Container(
-        constraints: const BoxConstraints(minWidth: 21, minHeight: 21),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-            color: PandaColors.badgeRed,
-            borderRadius: BorderRadius.circular(999)),
-        alignment: Alignment.center,
-        child: Text(n,
-            style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Colors.white)),
-      );
-
-  Widget _sysNote(IconData icon, String text) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-      margin: const EdgeInsets.only(top: 12),
-      decoration: BoxDecoration(
-          color: const Color(0xFFFDF6E9),
-          borderRadius: BorderRadius.circular(16)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 19, color: PandaColors.warn),
-        const SizedBox(width: 9),
-        Expanded(
-          child: Text(text,
-              style: const TextStyle(
-                  fontSize: 12, height: 1.75, color: PandaColors.grey700)),
-        ),
-      ]),
-    );
-  }
-
-  Widget _kpis(List<(IconData, String, String)> items) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(15),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: PandaColors.ink.withValues(alpha: 0.05),
-                      blurRadius: 14,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(items[i].$1, size: 23, color: PandaColors.deep),
-                      const SizedBox(height: 7),
-                      Text(items[i].$2,
-                          style: const TextStyle(
-                              fontFamily: 'Thmanyah',
-                              fontSize: 23,
-                              fontWeight: FontWeight.w900,
-                              color: PandaColors.ink)),
-                      Text(items[i].$3,
-                          style: const TextStyle(
-                              fontSize: 12, color: PandaColors.grey500)),
-                    ]),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// Live tracking strip (.trackstrip): live green / stopped warn / idle.
-  Widget _trackStrip({bool withPrivacyBtn = false, bool inCard = false}) {
-    final (kind, title, sub) = _locStatus();
-    final dotColor = kind == 'live'
-        ? const Color(0xFF22A06B)
-        : kind == 'stopped'
-            ? PandaColors.warn
-            : PandaColors.grey300;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      margin: EdgeInsets.only(bottom: inCard ? 4 : 12),
-      decoration: BoxDecoration(
-        color: inCard ? PandaColors.background : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: inCard
-            ? null
-            : [
-                BoxShadow(
-                  color: PandaColors.ink.withValues(alpha: 0.05),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-      ),
-      child: Row(children: [
-        Container(
-          width: 13,
-          height: 13,
-          decoration: BoxDecoration(
-            color: dotColor,
-            shape: BoxShape.circle,
-            boxShadow: kind == 'live'
-                ? [
-                    BoxShadow(
-                        color: dotColor.withValues(alpha: 0.35),
-                        blurRadius: 0,
-                        spreadRadius: 5)
-                  ]
-                : null,
-          ),
-        ),
-        const SizedBox(width: 11),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                style: TextStyle(
-                    fontFamily: 'Thmanyah',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                    height: 1.45,
-                    color: kind == 'live'
-                        ? PandaColors.success
-                        : PandaColors.ink)),
-            const SizedBox(height: 2),
-            Text(sub,
-                style: const TextStyle(
-                    fontSize: 12, height: 1.65, color: PandaColors.grey500)),
-          ]),
-        ),
-        if (withPrivacyBtn) ...[
-          const SizedBox(width: 8),
-          _tapBtn('الخصوصية', PhosphorIcons.lockKey(), () => _goTab(3),
-              kind: 'ghost', height: 42),
-        ],
-      ]),
-    );
-  }
-
-  (String, String, String) _locStatus() {
-    if (_appClosed) {
-      return (
-        'stopped',
-        'التتبع واقف — التطبيق مغلق',
-        'سكّرت التطبيق نهائياً (محاكاة)، فوقف التتبع فوراً. الزبون يشوف آخر '
-            'موقع معروف ووقت آخر تحديث، بلا حركة وهمية.'
-      );
-    }
-    if (!_consented) {
-      return (
-        'stopped',
-        'التتبع واقف — بلا موافقة',
-        'ما وافقتش على مشاركة موقعك، فما تقدرش تكون متاح ولا تستلم مهام. '
-            'فعّل التوفر واقرأ شاشة الموافقة.'
-      );
-    }
-    if (_paused && _activeTask) {
-      return (
-        'stopped',
-        'التتبع واقف مؤقتاً — طلعت من شاشة التوصيل',
-        'توقف تحديث موقعك مؤقتاً وآخر تحديث $_lastUpdateLabel. الزبون يشوف '
-            'حالة التوقف ووقت آخر تحديث — اضغط «الرجوع للتوصيل» باش يكمل.'
-      );
-    }
-    if (_trackingLive) {
-      return (
-        'live',
-        'موقعك يتبع توا',
-        'انت متاح وعندك مهمة جارية — زبون هذا الطلب بس يشوف موقعك أثناء '
-            'التوصيل، والمنصة للتشغيل والسلامة.'
-      );
-    }
-    if (_available) {
-      return (
-        '',
-        'متاح — بلا تتبع زبون',
-        'موقعك يشارك مع المنصة باش توصلك مهام قريبة، وما فيش زبون يشوفك لين '
-            'تبدأ توصيل جارٍ.'
-      );
-    }
-    return (
-      'stopped',
-      'التتبع واقف — غير متاح',
-      'انت خارج التوفر/الوردية، فموقعك ما يتتبعش وما توصلكش مهام جديدة لين '
-          'ترجع متاح.'
-    );
-  }
-
-  Widget _demoStep(String text, List<Widget> buttons) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: PandaColors.grey300, width: 1.5),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(PhosphorIcons.eye(PhosphorIconsStyle.fill),
-              size: 15, color: PandaColors.deep),
-          const SizedBox(width: 6),
-          const Text('محاكاة للمعاينة بس ',
-              style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: PandaColors.deep)),
-          const Text('— خصوصية الموقع',
-              style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: PandaColors.grey500)),
-        ]),
-        const SizedBox(height: 5),
-        Text(text,
-            style: const TextStyle(
-                fontSize: 12.5, height: 1.75, color: PandaColors.grey700)),
-        const SizedBox(height: 11),
-        for (var i = 0; i < buttons.length; i++) ...[
-          if (i > 0) const SizedBox(height: 9),
-          buttons[i],
-        ],
-      ]),
-    );
-  }
-
-  // --- مهامي ---------------------------------------------------------------
+  static const _roundStops = <(bool, String, String, String, String?)>[
+    (
+      true,
+      'متجر النور للإلكترونيات',
+      'استلام السماعات + طرد باب بن غشير',
+      '5:05',
+      null
+    ),
+    (true, 'دار الأناقة', 'استلام حقيبة الجلد + طرد عين زارة', '5:20', null),
+    (
+      false,
+      'زبون — باب بن غشير',
+      'قرب جزيرة الدوران، عمارة 4',
+      '5:45',
+      'مدفوع إلكترونياً'
+    ),
+    (
+      false,
+      'زبون — حي الأندلس · طلب مجمع',
+      'سماعات + حقيبة — حي الأندلس',
+      '6:15',
+      'تحصيل كاش · 584 د.ل'
+    ),
+    (
+      false,
+      'زبون — عين زارة',
+      'طريق الشوك، عمارة النور',
+      '6:45',
+      'مدفوع إلكترونياً'
+    ),
+  ];
+  bool get _roundActive => _roundAccepted && !_roundDone;
+  String get _stopCode => _stopCodeC.map((c) => c.text).join();
 
   Widget _tasks() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
-      children: [
-        StaggeredEntrance(
-          index: 0,
-          child: Column(children: [
-            _head('مهامي',
-                'يوسف بن عمر · دراجة توصيل زرقاء · طرابلس. أجرك يبان قبل ما تقبل أي مهمة.'),
-            _availCard(),
-            _courierBag(),
-            _trackStrip(withPrivacyBtn: true),
-            _demoStep(
-              'سكّر التطبيق نهائياً وشوف التتبع يوقف فوراً، وبعدها بدّل للزبون '
-              'وشوف «توقف تحديث موقع المندوب» وآخر تحديث. أو حاكي أول مرة باش '
-              'تشوف شاشة موافقة الموقع قبل أول توفر.',
-              [
-                _tapBtn(
-                    _appClosed
-                        ? 'حاكي فتح التطبيق والرجوع متاحاً'
-                        : 'حاكي إغلاق التطبيق نهائياً',
-                    PhosphorIcons.lockKey(PhosphorIconsStyle.duotone),
-                    _toggleAppClosed,
-                    kind: 'ghost',
-                    height: 52),
-                _tapBtn(
-                    'حاكي أول مرة (بلا موافقة موقع)',
-                    PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
-                    _simulateFirstTime,
-                    kind: 'ghost',
-                    height: 52),
-              ],
-            ),
-            _kpis([
-              (
-                PhosphorIcons.package(PhosphorIconsStyle.duotone),
-                '$_done',
-                'توصيلات كملتها اليوم'
-              ),
-              (
-                PhosphorIcons.coins(PhosphorIconsStyle.duotone),
-                '$_earn د.ل',
-                'أرباحك اليوم لين توا'
-              ),
-            ]),
-          ]),
-        ),
-        StaggeredEntrance(
-          index: 1,
-          child: Column(children: [
-            _sec(PhosphorIcons.bell(PhosphorIconsStyle.duotone),
-                'مهمة جديدة ليك',
-                pill: _offerPill()),
-            _offerCard(),
-          ]),
-        ),
-        StaggeredEntrance(
-          index: 2,
-          child: Column(children: [
-            _sec(PhosphorIcons.moped(PhosphorIconsStyle.duotone),
-                'مهمتك الجارية',
-                pill: _taskPill()),
-            _currentTaskCard(),
-            _sysNote(PhosphorIcons.info(PhosphorIconsStyle.fill),
-                'عهدة الطرد تنحفظ بسجل واضح من الاستلام للتسليم: صورة ورمز عند كل خطوة. الدفع والكلام داخل التطبيق بس، وأي اتفاق برا المنصة ما تضمنوش.'),
-          ]),
-        ),
-      ],
-    );
-  }
-
-  Widget _availCard() {
-    final busy = !_available || _appClosed || !_consented;
-    final (title, sub) = _appClosed
-        ? (
-            'التطبيق مغلق نهائياً (محاكاة)',
-            'التتبع واقف فوراً — افتح التطبيق وارجع متاح باش يكمل تحديث موقعك.'
-          )
-        : !_consented
-            ? (
-                'لازم توافق على الموقع أولاً',
-                'بلا موافقة صريحة ما تقدرش تكون متاح ولا تستلم مهام. اضغط مفتاح التوفر واقرأ التفاصيل.'
-              )
-            : _available && _activeTask
-                ? (
-                    'انت متاح توا',
-                    'موقعك يتبع توا لأن عندك مهمة جارية — زبون هذا الطلب بس يشوفك أثناء التوصيل.'
-                  )
-                : _available
-                    ? (
-                        'انت متاح توا',
-                        'المهام القريبة توصلك. ما فيش زبون يشوف موقعك لين تبدأ توصيل جارٍ.'
-                      )
-                    : (
-                        'انت غير متاح',
-                        'التتبع واقف، وما توصلكش مهام جديدة لين ترجع متاح.'
-                      );
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: busy
-              ? [PandaColors.grey700, PandaColors.ink]
-              : [PandaColors.deep, PandaColors.ink],
-          stops: const [0, 0.84],
-        ),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(children: [
-        Container(
-          width: 46,
-          height: 46,
+    const panel = Color(0xFF14181F);
+    const line = Color(0xFF232B36);
+    const muted = Color(0xFF9FB3C4);
+    const good = Color(0xFF3DDC97);
+    const warnC = Color(0xFFFFC24B);
+    TextStyle h(double s, [Color c = Colors.white]) => TextStyle(
+        fontFamily: 'Thmanyah',
+        fontSize: s,
+        fontWeight: FontWeight.w900,
+        height: 1.55,
+        color: c);
+    TextStyle m(double s) => TextStyle(
+        fontFamily: 'Thmanyah', fontSize: s, height: 1.65, color: muted);
+    Widget card(Widget child, {Color? bg, Color? bd}) => Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(15)),
-          child: Icon(PhosphorIcons.moped(PhosphorIconsStyle.duotone),
-              size: 25, color: busy ? PandaColors.grey300 : PandaColors.sky),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                style: const TextStyle(
-                    fontFamily: 'Thmanyah',
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w900,
-                    height: 1.45,
-                    color: Colors.white)),
-            const SizedBox(height: 2),
-            Text(sub,
-                style: const TextStyle(
-                    fontSize: 12, height: 1.65, color: Color(0xFFCFE4F0))),
-          ]),
-        ),
-        const SizedBox(width: 8),
-        Switch(
-          value: _available && !_appClosed,
-          activeTrackColor: const Color(0xFF22A06B),
-          inactiveTrackColor: Colors.white.withValues(alpha: 0.28),
-          onChanged: (_) => _toggleAvail(),
-        ),
-      ]),
-    );
-  }
-
-  Widget _courierBag() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-          color: PandaColors.ink, borderRadius: BorderRadius.circular(16)),
-      child: Row(children: [
-        // Shopping-bag identity: ATLAS bag mark (white/sky on ink).
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: Image.asset(
-            'assets/images/atlas-app-icon-bag.png',
-            height: 40,
-            width: 40,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Icon(
-                PhosphorIcons.shoppingBag(PhosphorIconsStyle.fill),
-                size: 36,
-                color: PandaColors.sky),
-          ),
-        ),
-        const SizedBox(width: 13),
-        const Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('حقيبة مندوب أطلس',
+              color: bg ?? panel,
+              border: Border.all(color: bd ?? line),
+              borderRadius: BorderRadius.circular(24)),
+          child: child,
+        );
+    Widget pill(String t, IconData? ic, Color fg, Color bg) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration:
+              BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (ic != null) ...[
+              Icon(ic, size: 13, color: fg),
+              const SizedBox(width: 5)
+            ],
+            Text(tr(t),
                 style: TextStyle(
                     fontFamily: 'Thmanyah',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                    height: 1.5,
-                    color: Colors.white)),
-            SizedBox(height: 2),
-            Text(
-                'شعار أبيض بهمزة سماوية على حقيبتك — الزبون يعرفك من أول نظرة.',
-                style: TextStyle(
-                    fontSize: 12, height: 1.65, color: Color(0xFFB9CBD8))),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    height: 1.55,
+                    color: fg)),
           ]),
-        ),
-        const SizedBox(width: 8),
-        Icon(PhosphorIcons.handbag(PhosphorIconsStyle.duotone),
-            size: 24, color: PandaColors.sky),
-      ]),
-    );
-  }
-
-  Widget _offerPill() {
-    if (_offer == 'accepted') {
-      return _pill('مقبولة · بعد مهمتك الجارية', kind: 'ok');
-    }
-    if (_offer == 'rejected') return _pill('مرفوضة', kind: 'warn');
-    if (!_consented) return _pill('لازم موافقة الموقع', kind: 'warn');
-    return _available
-        ? _pill('تنتظر قرارك')
-        : _pill('انت غير متاح', kind: 'warn');
-  }
-
-  Widget _offerCard() {
-    final note = _offer == 'accepted'
-        ? 'قبلت المهمة بأجر 18 د.ل — تبداها بعد ما تكمل مهمتك الجارية، ومسارها يظهر في «مساري».'
-        : _offer == 'rejected'
-            ? 'رفضت هذي المهمة، وبتتعرض على مندوب ثاني. لو رجعت متاح توصلك مهام جديدة.'
-            : !_consented
-                ? 'بلا موافقة صريحة على الموقع ما تقدرش تكون متاح ولا تقبل مهام — فعّل التوفر من فوق واقرأ شاشة الموافقة. أجر هذي المهمة 18 د.ل.'
-                : _available
-                    ? 'أجرك 18 د.ل ثابت وموضح قبل القبول، وينضاف لأرباحك أول ما تكمل التسليم بإثباته.'
-                    : 'انت غير متاح توا والتتبع واقف — ارجع «متاح» من فوق باش تقبل مهام جديدة. أجر هذي المهمة 18 د.ل.';
-    return _card(
-      offer: true,
-      dim: _offer == 'rejected',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _letterAvatar('د', soft: true),
-          const SizedBox(width: 12),
-          const Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('طلب #P-1048 · دار الأناقة',
-                  style: TextStyle(
-                      fontFamily: 'Thmanyah',
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w900,
-                      height: 1.5,
-                      color: PandaColors.ink)),
-              SizedBox(height: 2),
-              Text('استلام من المتجر في طرابلس · توصيل لحي الأندلس',
-                  style: TextStyle(
-                      fontSize: 12, height: 1.65, color: PandaColors.grey500)),
-            ]),
-          ),
-          const SizedBox(width: 8),
-          _payBox('18 د.ل'),
-        ]),
-        const SizedBox(height: 12),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          _metaChip(PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
-              'المسافة الكلية 7.8 كم'),
-          _metaChip(PhosphorIcons.clock(PhosphorIconsStyle.duotone),
-              'وقت متوقع 25 دقيقة'),
-          _metaChip(PhosphorIcons.package(PhosphorIconsStyle.duotone),
-              'طرد صغير · 1.2 كغ'),
-        ]),
-        _note(
-            'عنوان الزبون يبان ليك منطقة بس قبل الاستلام، والعنوان الدقيق بعد ما تستلم الطرد من المتجر، وينخفي بعد التسليم.'),
-        _note(note),
-        if (_offer == 'open') ...[
-          const SizedBox(height: 13),
-          Row(children: [
-            Expanded(
-              flex: 2,
-              child: _holdBtn('اقبل المهمة',
-                  PhosphorIcons.check(PhosphorIconsStyle.bold), _acceptOffer),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: _tapBtn('ارفض', PhosphorIcons.x(), _rejectOffer,
-                  kind: 'ghost'),
-            ),
-          ]),
-        ],
-      ]),
-    );
-  }
-
-  Widget _taskPill() {
-    return switch (_stage) {
-      'pickup' => _pill('استلم من المتجر'),
-      'deliver' => _pill('في الطريق للزبون'),
-      'return' => _pill('إرجاع للمتجر', kind: 'warn'),
-      _ => _pill('كملت', kind: 'ok'),
-    };
-  }
-
-  Widget _taskSteps() {
-    final states = switch (_stage) {
-      'pickup' => ['now', '', ''],
-      'deliver' => ['done', 'now', ''],
-      'return' => ['done', 'done', 'now'],
-      _ => ['done', 'done', 'done'],
-    };
-    final items = [
+        );
+    const stops = <(bool, String, String, String, String?)>[
       (
-        PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
-        'الاستلام من المتجر'
+        true,
+        'متجر النور للإلكترونيات',
+        'استلام السماعات + طرد باب بن غشير',
+        '5:05',
+        null
       ),
-      (PhosphorIcons.moped(PhosphorIconsStyle.duotone), 'التوصيل للزبون'),
-      (PhosphorIcons.checkCircle(PhosphorIconsStyle.duotone), 'إثبات التسليم'),
+      (true, 'دار الأناقة', 'استلام حقيبة الجلد + طرد عين زارة', '5:20', null),
+      (
+        false,
+        'زبون — باب بن غشير',
+        'قرب جزيرة الدوران، عمارة 4',
+        '5:45',
+        'مدفوع إلكترونياً'
+      ),
+      (
+        false,
+        'زبون — حي الأندلس · طلب مجمع',
+        'سماعات + حقيبة — حي الأندلس',
+        '6:15',
+        'تحصيل كاش · 584 د.ل'
+      ),
+      (
+        false,
+        'زبون — عين زارة',
+        'طريق الشوك، عمارة النور',
+        '6:45',
+        'مدفوع إلكترونياً'
+      ),
     ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 15, 0, 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      color: PandaColors.ink,
+      child: ListView(
+        padding: EdgeInsets.zero,
         children: [
-          for (var i = 0; i < 3; i++)
-            Expanded(
-              child: Column(children: [
-                Container(
-                  width: 36,
-                  height: 36,
+          // Map header: route, pickup/drop tags, van, greeting, status.
+          SizedBox(
+            height: 300,
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset('assets/images/tripoli-route.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      const ColoredBox(color: Color(0xFF0C2E3E))),
+              const DecoratedBox(
                   decoration: BoxDecoration(
-                    color: states[i] == 'done'
-                        ? PandaColors.deep
-                        : states[i] == 'now'
-                            ? PandaColors.ink
-                            : Colors.white,
-                    shape: BoxShape.circle,
-                    border: states[i] == ''
-                        ? Border.all(color: PandaColors.border, width: 2)
-                        : null,
-                    boxShadow: states[i] == 'now'
-                        ? [
-                            const BoxShadow(
-                                color: PandaColors.softBlue,
-                                blurRadius: 0,
-                                spreadRadius: 5)
-                          ]
-                        : null,
-                  ),
-                  child: Icon(items[i].$1,
-                      size: 18,
-                      color: states[i] == 'done'
-                          ? Colors.white
-                          : states[i] == 'now'
-                              ? PandaColors.sky
-                              : PandaColors.grey300),
-                ),
-                const SizedBox(height: 6),
-                Text(items[i].$2,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        height: 1.45,
-                        color: states[i] == 'done'
-                            ? PandaColors.deep
-                            : states[i] == 'now'
-                                ? PandaColors.ink
-                                : PandaColors.grey500)),
-              ]),
-            ),
+                      gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.transparent, PandaColors.ink],
+                          stops: [0.55, 1]))),
+              PositionedDirectional(
+                  top: 14,
+                  start: 16,
+                  child: Row(children: [
+                    ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                            'assets/images/atlas-app-icon-bag.png',
+                            width: 44,
+                            height: 44,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                                width: 44,
+                                height: 44,
+                                color: PandaColors.deep,
+                                child: Icon(
+                                    PhosphorIcons.truck(
+                                        PhosphorIconsStyle.fill),
+                                    color: Colors.white)))),
+                    const SizedBox(width: 10),
+                    Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(tr('سلام، أحمد'), style: h(19)),
+                          Text(tr('مندوب معتمد — طرابلس'), style: m(12.5)),
+                        ]),
+                  ])),
+              PositionedDirectional(
+                  top: 14,
+                  end: 16,
+                  child: IconButton(
+                      onPressed: () => setState(() => _overlay = 'account'),
+                      icon: Icon(PhosphorIcons.user(), color: Colors.white))),
+              PositionedDirectional(
+                  bottom: 52,
+                  start: 16,
+                  child: pill('استلام', PhosphorIcons.storefront(),
+                      PandaColors.ink, PandaColors.sky)),
+              PositionedDirectional(
+                  bottom: 52,
+                  end: 16,
+                  child: pill(
+                      'تسليم', PhosphorIcons.house(), PandaColors.ink, good)),
+              PositionedDirectional(
+                  bottom: 14,
+                  start: 16,
+                  child: pill(
+                      _available ? 'متصل الآن' : 'غير متصل',
+                      PhosphorIcons.circle(PhosphorIconsStyle.fill),
+                      _available ? good : muted,
+                      panel)),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+            child: Column(children: [
+              // Availability morph card.
+              card(
+                  Row(children: [
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text(tr('متاح للشغل'), style: h(17)),
+                          Text(
+                              tr(_available
+                                  ? 'متاح — المهام توصلك هنا'
+                                  : 'مش متاح — ما توصلكش مهام'),
+                              style: m(13)),
+                        ])),
+                    Switch(
+                        value: _available,
+                        activeTrackColor: good,
+                        onChanged: (_) => _toggleAvail()),
+                  ]),
+                  bd: _available ? good.withValues(alpha: 0.5) : line),
+              // Today earnings + week bars + metrics.
+              card(Column(children: [
+                Row(children: [
+                  Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text(tr('أرباح اليوم'), style: m(13)),
+                        Text('${68 + (_roundDone ? 35 : 0)} ${tr('د.ل')}',
+                            style: h(30)),
+                        Text(
+                            '${4 + (_roundDone ? 3 : 0)} ${tr('رحلات اليوم')} · ${tr('كاش محصّل')}: $_cashTotal ${tr('د.ل')}',
+                            style: m(12.5)),
+                      ])),
+                  Column(children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      for (final v in [38, 55, 46, 72, 62, 88, 100])
+                        Container(
+                            width: 9,
+                            height: 44 * v / 100,
+                            margin: const EdgeInsetsDirectional.only(start: 4),
+                            decoration: BoxDecoration(
+                                color: v == 100
+                                    ? PandaColors.sky
+                                    : PandaColors.sky.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(4))),
+                    ]),
+                    const SizedBox(height: 5),
+                    Text(tr('أرباح الأسبوع'), style: m(11)),
+                  ]),
+                ]),
+                const SizedBox(height: 14),
+                Row(children: [
+                  for (final (ic, val, lbl) in [
+                    (PhosphorIcons.target(), '96%', 'نسبة القبول'),
+                    (PhosphorIcons.lightning(), '98%', 'الالتزام بالوقت'),
+                    (
+                      PhosphorIcons.star(PhosphorIconsStyle.fill),
+                      '4.9',
+                      'تقييمك'
+                    ),
+                    (PhosphorIcons.clock(), '5.5', 'ساعات الشغل'),
+                  ])
+                    Expanded(
+                        child: Column(children: [
+                      Icon(ic, size: 19, color: PandaColors.sky),
+                      Text(val, style: h(16)),
+                      Text(tr(lbl), textAlign: TextAlign.center, style: m(11)),
+                    ])),
+                ]),
+              ])),
+              // Grouped scheduled round / states.
+              if (_roundDeclined)
+                card(Column(children: [
+                  Icon(PhosphorIcons.calendar(), size: 30, color: muted),
+                  Text(tr('ما فيش جولة توا'), style: h(17)),
+                  Text(tr('أول ما توصلك جولة جديدة تطلع هنا.'), style: m(13)),
+                ]))
+              else if (_roundDone)
+                card(Column(children: [
+                  Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
+                      size: 34, color: good),
+                  const SizedBox(height: 8),
+                  Text(tr('تمت الرحلة'), style: h(17)),
+                  Text(
+                      tr('يعطيك الصحة! أرباح الرحلة تزادت في أرباحي، وعنوان الزبون اختفى من عندك.'),
+                      textAlign: TextAlign.center,
+                      style: m(13)),
+                ]))
+              else if (_roundAccepted)
+                card(Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Expanded(child: Text(tr('جولتك شغالة'), style: h(17))),
+                        pill('${_stopIdx + 1} / 5', null, good,
+                            good.withValues(alpha: 0.14)),
+                      ]),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        for (var i = 0; i < 5; i++)
+                          Expanded(
+                              child: Container(
+                                  height: 5,
+                                  margin: EdgeInsetsDirectional.only(
+                                      end: i < 4 ? 5 : 0),
+                                  decoration: BoxDecoration(
+                                      color: i < _stopIdx
+                                          ? good
+                                          : i == _stopIdx
+                                              ? PandaColors.sky
+                                              : line,
+                                      borderRadius:
+                                          BorderRadius.circular(99)))),
+                      ]),
+                      const SizedBox(height: 12),
+                      Text(tr('الوقفة الجاية'), style: m(12.5)),
+                      Text(
+                          '${tr(stops[_stopIdx.clamp(0, 4)].$2)} · ${stops[_stopIdx.clamp(0, 4)].$4}',
+                          style: h(16)),
+                      Text(tr(stops[_stopIdx.clamp(0, 4)].$3), style: m(13)),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                          onPressed: () => setState(() => _overlay =
+                              _failedIdx != null ? 'returning' : 'stop'),
+                          style: FilledButton.styleFrom(
+                              backgroundColor: PandaColors.sky,
+                              foregroundColor: PandaColors.ink,
+                              minimumSize: const Size.fromHeight(52)),
+                          child: Text(tr('كمّل الجولة'))),
+                    ]))
+              else
+                card(Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        pill(
+                            'جولة مجدولة',
+                            PhosphorIcons.calendar(),
+                            PandaColors.sky,
+                            PandaColors.sky.withValues(alpha: 0.14)),
+                        const Spacer(),
+                        pill('5 وقفات', null, muted, line),
+                      ]),
+                      const SizedBox(height: 12),
+                      Text(tr('غداً · 5:00 – 8:00 مساءً'), style: h(20)),
+                      Text(
+                          tr('استلام من متجرين وتوصيل لثلاثة زبائن، منهم طلب مجمع برسوم توصيل واحدة.'),
+                          style: m(13)),
+                      const SizedBox(height: 14),
+                      Row(children: [
+                        for (final (val, lbl) in [
+                          ('+35 ${tr('د.ل')}', 'أجر الجولة'),
+                          ('11.8 ${tr('كم')}', 'مسافة الجولة'),
+                          ('95 ${tr('دقيقة')}', 'وقت الجولة'),
+                        ])
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(val, style: h(17, PandaColors.sky)),
+                                Text(tr(lbl), style: m(11.5)),
+                              ])),
+                      ]),
+                      const SizedBox(height: 14),
+                      Text(tr('الوقفات بالترتيب'), style: h(14, muted)),
+                      const SizedBox(height: 8),
+                      for (var i = 0; i < stops.length; i++)
+                        Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Column(children: [
+                                Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                        color: stops[i].$1
+                                            ? PandaColors.sky
+                                                .withValues(alpha: 0.14)
+                                            : good.withValues(alpha: 0.14),
+                                        shape: BoxShape.circle),
+                                    child: Icon(
+                                        stops[i].$1
+                                            ? PhosphorIcons.storefront()
+                                            : PhosphorIcons.house(),
+                                        size: 18,
+                                        color: stops[i].$1
+                                            ? PandaColors.sky
+                                            : good)),
+                                if (i < stops.length - 1)
+                                  Container(width: 2, height: 26, color: line),
+                              ]),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    Row(children: [
+                                      Flexible(
+                                          child: Text(tr(stops[i].$2),
+                                              style: h(14.5))),
+                                      if (i == 0) ...[
+                                        const SizedBox(width: 6),
+                                        pill('الخطوة الجاية', null,
+                                            PandaColors.ink, PandaColors.sky),
+                                      ],
+                                    ]),
+                                    Text(tr(stops[i].$3), style: m(12.5)),
+                                    if (stops[i].$5 != null)
+                                      pill(
+                                          stops[i].$5!,
+                                          PhosphorIcons.money(),
+                                          stops[i].$5!.contains('كاش')
+                                              ? warnC
+                                              : good,
+                                          (stops[i].$5!.contains('كاش')
+                                                  ? warnC
+                                                  : good)
+                                              .withValues(alpha: 0.14)),
+                                    const SizedBox(height: 10),
+                                  ])),
+                              Text(stops[i].$4, style: m(12.5)),
+                            ]),
+                      Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                              color: warnC.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(16)),
+                          child: Row(children: [
+                            Icon(PhosphorIcons.money(), size: 19, color: warnC),
+                            const SizedBox(width: 8),
+                            Expanded(
+                                child: Text(
+                                    tr('أجر الجولة 35 د.ل في أرباحك، وكاش الطلب المجمع 584 د.ل تحصّله من الزبون ويتسجل بروحه.'),
+                                    style: m(12.5))),
+                          ])),
+                      if (!_available) ...[
+                        const SizedBox(height: 10),
+                        Text(tr('فعّل «متاح للشغل» الأول باش تقبل الجولة.'),
+                            style: m(13)),
+                      ],
+                      const SizedBox(height: 14),
+                      FilledButton(
+                          onPressed: _available
+                              ? () {
+                                  setState(() {
+                                    _roundAccepted = true;
+                                    _stopIdx = 0;
+                                    _stopPhoto = false;
+                                    _cashGot = false;
+                                    _overlay = 'stop';
+                                  });
+                                  _toast(tr(
+                                      'قبلت الجولة — أول خطوة: استلم من متجر النور.'));
+                                }
+                              : null,
+                          style: FilledButton.styleFrom(
+                              backgroundColor: PandaColors.sky,
+                              foregroundColor: PandaColors.ink,
+                              minimumSize: const Size.fromHeight(54)),
+                          child: Text(tr('اقبل الجولة'))),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                          onPressed: () =>
+                              setState(() => _roundDeclined = true),
+                          style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: line),
+                              minimumSize: const Size.fromHeight(50)),
+                          child: Text(tr('مش مناسبة، ارفض'))),
+                    ])),
+              // Return task (separate from failed delivery).
+              card(Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Icon(PhosphorIcons.arrowUUpLeft(),
+                          size: 24, color: PandaColors.sky),
+                      const SizedBox(width: 10),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(tr('مهمة استرجاع'), style: h(16)),
+                            Text(
+                                tr('غداً 10:00 صباحاً — استلم مرتجعاً من زبون في حي الأندلس وسلّمه لمتجر النور.'),
+                                style: m(12.5)),
+                            const SizedBox(height: 6),
+                            pill('أجرها 12 د.ل', PhosphorIcons.money(), warnC,
+                                warnC.withValues(alpha: 0.14)),
+                          ])),
+                    ]),
+                    const SizedBox(height: 13),
+                    FilledButton(
+                        onPressed: _returnAccepted
+                            ? null
+                            : () => setState(() => _returnAccepted = true),
+                        style: FilledButton.styleFrom(
+                            backgroundColor: line,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(50)),
+                        child: Text(tr(_returnAccepted
+                            ? 'مقبول — يطلع لك في وقته'
+                            : 'اقبل الاسترجاع'))),
+                  ])),
+            ]),
+          ),
         ],
       ),
-    );
-  }
-
-  Widget _legBox({required Widget child}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(15),
-      margin: const EdgeInsets.only(top: 14),
-      decoration: BoxDecoration(
-        color: PandaColors.background,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: PandaColors.border),
-      ),
-      child: child,
-    );
-  }
-
-  Widget _legTitle(IconData icon, String title) {
-    return Row(children: [
-      Icon(icon, size: 21, color: PandaColors.deep),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(title,
-            style: const TextStyle(
-                fontFamily: 'Thmanyah',
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
-                color: PandaColors.ink)),
-      ),
-    ]);
-  }
-
-  Widget _legAddr(String text) => Padding(
-        padding: const EdgeInsets.only(top: 7),
-        child: Text(text,
-            style: const TextStyle(
-                fontSize: 12.5, height: 1.8, color: PandaColors.grey700)),
-      );
-
-  Widget _legDone(String title, String sub) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
-      margin: const EdgeInsets.only(top: 14),
-      decoration: BoxDecoration(
-          color: PandaColors.okBg, borderRadius: BorderRadius.circular(19)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
-            size: 25, color: PandaColors.success),
-        const SizedBox(width: 11),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                style: const TextStyle(
-                    fontFamily: 'Thmanyah',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                    color: PandaColors.success)),
-            const SizedBox(height: 2),
-            Text(sub,
-                style: const TextStyle(
-                    fontSize: 12, height: 1.7, color: PandaColors.grey700)),
-          ]),
-        ),
-      ]),
-    );
-  }
-
-  Widget _currentTaskCard() {
-    final st = _stage;
-    final custAddr = !_activeTask
-        ? 'حي الأندلس، طرابلس · العنوان الدقيق انخفى بعد اكتمال المهمة، حفاظاً على خصوصية الزبون.'
-        : _picked
-            ? 'حي الأندلس، طرابلس · العنوان الدقيق ظاهر ليك توا لأنك استلمت الطرد، وينخفي بعد التسليم. التواصل داخل التطبيق بس — رقمك ورقمه ما يظهروش لبعضكم.'
-            : 'حي الأندلس، طرابلس (المنطقة بس) · العنوان الدقيق يبان بعد ما تأكد استلام الطرد من المتجر، حفاظاً على خصوصية الزبون.';
-    return _card(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _letterAvatar('ن'),
-          const SizedBox(width: 12),
-          const Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('طلب #A-1042 · متجر النور للإلكترونيات',
-                  style: TextStyle(
-                      fontFamily: 'Thmanyah',
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w900,
-                      height: 1.5,
-                      color: PandaColors.ink)),
-              SizedBox(height: 2),
-              Text('سماعات لاسلكية · طرد مغلق من المتجر',
-                  style: TextStyle(
-                      fontSize: 12, height: 1.65, color: PandaColors.grey500)),
-            ]),
-          ),
-          const SizedBox(width: 8),
-          _payBox('22 د.ل'),
-        ]),
-        _taskSteps(),
-        if (st == 'pickup')
-          _legBox(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _legTitle(PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
-                  'استلم الطرد من المتجر'),
-              _legAddr(
-                  'متجر النور للإلكترونيات · طرابلس — نقطة الاستلام عند باب المتجر. المتجر جهّز وغلّف من مخزونه، انت تستلم وتوصّل طول.'),
-              const SizedBox(height: 11),
-              Row(children: [
-                Expanded(
-                    child: _tapBtn(
-                        'افتح مساري للمتجر',
-                        PhosphorIcons.navigationArrow(PhosphorIconsStyle.fill),
-                        () => _goTab(1),
-                        kind: 'ghost')),
-                const SizedBox(width: 9),
-                Expanded(
-                    child: _tapBtn('راسل المتجر', PhosphorIcons.chatCircle(),
-                        () => _openThread('store'),
-                        kind: 'ghost')),
-              ]),
-              _photoBtn('pickup', 'صوّر الطرد عند الاستلام',
-                  'انحفظت صورة الطرد عند الاستلام'),
-              _codeField(_pickupCode, 'رمز الاستلام من المتجر',
-                  'الرمز اللي يعطيهولك المتجر'),
-              const SizedBox(height: 11),
-              _holdBtn(
-                  'أكّد استلام الطرد',
-                  PhosphorIcons.package(PhosphorIconsStyle.duotone),
-                  _confirmPickup),
-              _note(
-                  'أول ما تأكد الاستلام، يوصل الزبون إشعار إنك استلمت طلبيته ومتوجه بيها ليه، ويتفتح بينكم المراسلة والمكالمة داخل التطبيق. وقبل الاستلام تشوف منطقة الزبون بس، والعنوان الدقيق يبان بعد تأكيد الاستلام.'),
-            ]),
-          )
-        else
-          _legDone('استلمت الطرد من متجر النور',
-              'الصورة والرمز مسجلين في عهدة الطرد، والزبون وصله إشعار الاستلام.'),
-        if (st == 'pickup' || st == 'deliver')
-          _legBox(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _legTitle(PhosphorIcons.house(PhosphorIconsStyle.duotone),
-                  'وصّل الطرد للزبون'),
-              _legAddr(custAddr),
-              const SizedBox(height: 11),
-              _tapBtn(
-                  'افتح مساري للزبون',
-                  PhosphorIcons.navigationArrow(PhosphorIconsStyle.fill),
-                  () => _goTab(1),
-                  kind: 'ghost'),
-              const SizedBox(height: 11),
-              Row(children: [
-                Expanded(
-                    child: _tapBtn('راسل الزبون', PhosphorIcons.chatCircle(),
-                        _picked ? () => _openThread('customer') : null,
-                        kind: 'sky')),
-                const SizedBox(width: 9),
-                Expanded(
-                    child: _tapBtn(
-                        'اتصل بالزبون',
-                        PhosphorIcons.phone(PhosphorIconsStyle.fill),
-                        _picked ? _callCustomer : null)),
-              ]),
-              if (!_picked)
-                _note(
-                    'المراسلة والمكالمة مع الزبون تتفتح بعد ما تأكد استلام الطرد من المتجر.'),
-              _photoBtn('proof', 'صوّر إثبات التسليم (عند الحاجة)',
-                  'انحفظت صورة إثبات التسليم'),
-              _codeField(_deliverCode, 'رمز تأكيد الاستلام من الزبون',
-                  'الرمز اللي يقولهولك الزبون عند الباب'),
-              const SizedBox(height: 11),
-              _holdBtn(
-                  'أكّد التسليم',
-                  PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
-                  _confirmDeliver),
-              const SizedBox(height: 11),
-              _tapBtn(
-                  'تعذّر التسليم',
-                  PhosphorIcons.warningCircle(PhosphorIconsStyle.duotone),
-                  _failSheet,
-                  kind: 'danger'),
-            ]),
-          ),
-        if (st == 'return')
-          _legBox(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _legTitle(
-                  PhosphorIcons.arrowCounterClockwise(
-                      PhosphorIconsStyle.duotone),
-                  'ارجع بالطرد للمتجر'),
-              _legAddr(
-                  'المرتجع يرجع لمتجر النور نفسه، مش لأي مخزن مركزي — المنصة ما عندهاش مخازن. سلّمه للمتجر وأكّد برمزه وصورة، وأجر الإرجاع 10 د.ل ينضاف لأرباحك.'),
-              const SizedBox(height: 11),
-              Row(children: [
-                Expanded(
-                    child: _tapBtn(
-                        'افتح مساري للمتجر',
-                        PhosphorIcons.navigationArrow(PhosphorIconsStyle.fill),
-                        () => _goTab(1),
-                        kind: 'ghost')),
-                const SizedBox(width: 9),
-                Expanded(
-                    child: _tapBtn('راسل المتجر', PhosphorIcons.chatCircle(),
-                        () => _openThread('store'),
-                        kind: 'ghost')),
-              ]),
-              _photoBtn('return', 'صوّر الطرد عند إرجاعه',
-                  'انحفظت صورة الطرد عند الإرجاع'),
-              _codeField(_returnCode, 'رمز إرجاع الطرد من المتجر',
-                  'الرمز اللي يعطيهولك المتجر عند الإرجاع'),
-              const SizedBox(height: 11),
-              _holdBtn(
-                  'أكّد إرجاع الطرد للمتجر',
-                  PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
-                  _confirmReturn),
-            ]),
-          ),
-        if (st == 'done')
-          _legDone(
-            _delivery == 'delivered'
-                ? 'كملت التوصيل بإثباته'
-                : 'رجّعت الطرد للمتجر بإثباته',
-            _delivery == 'delivered'
-                ? 'انضاف أجرك 22 د.ل لأرباح اليوم. شوف «مهامي» لأي مهمة جديدة.'
-                : 'انضاف أجر الإرجاع 10 د.ل لأرباح اليوم. شوف «مهامي» لأي مهمة جديدة.',
-          ),
-      ]),
     );
   }
 
@@ -2212,7 +1437,7 @@ class _CourierTabsState extends State<CourierTabs> {
 
   void _toggleAvail() {
     if (_appClosed) {
-      _toast('التطبيق مغلق نهائياً (محاكاة) والتتبع واقف — افتحه من زر '
+      _toast('التطبيق مغلق نهائياً والتتبع واقف — افتحه من زر '
           'المحاكاة وارجع متاح باش يكمل تحديث موقعك.');
       return;
     }
@@ -2226,715 +1451,1306 @@ class _CourierTabsState extends State<CourierTabs> {
     });
     _toast(_available
         ? (_activeTask
-            ? 'انت متاح توا — موقعك يتبع لأن عندك مهمة جارية، وزبون هذا الطلب بس يشوفك أثناء التوصيل (معاينة).'
-            : 'انت متاح توا — المهام القريبة بتوصلك، وما فيش زبون يشوف موقعك لين تبدأ توصيل جارٍ (معاينة).')
-        : 'انت غير متاح — وقف تتبع موقعك فوراً وما توصلكش مهام جديدة. مهمتك الجارية تقدر تكملها، والزبون يشوف آخر موقع معروف ووقت آخر تحديث (معاينة).');
+            ? 'انت متاح توا — موقعك يتبع لأن عندك مهمة جارية، وزبون هذا الطلب بس يشوفك أثناء التوصيل.'
+            : 'انت متاح توا — المهام القريبة بتوصلك، وما فيش زبون يشوف موقعك لين تبدأ توصيل جارٍ.')
+        : 'انت غير متاح — وقف تتبع موقعك فوراً وما توصلكش مهام جديدة. مهمتك الجارية تقدر تكملها، والزبون يشوف آخر موقع معروف ووقت آخر تحديث.');
   }
 
-  void _acceptOffer() {
-    if (_appClosed) {
-      _toast('التطبيق مغلق نهائياً (محاكاة) — افتحه وارجع متاح باش تقبل مهام.');
-      return;
-    }
-    if (!_consented) {
-      _consentSheet();
-      return;
-    }
-    if (!_available) {
-      _toast('انت غير متاح توا — ارجع «متاح» من مهامي باش تقبل مهام جديدة.');
-      return;
-    }
-    setState(() => _offer = 'accepted');
-    _toast('قبلت مهمة #P-1048 بأجر 18 د.ل (معاينة) — تبداها بعد ما تكمل '
-        'مهمتك الجارية، ومسارها يظهر في «مساري».');
-  }
+  // --- PAGE 3: مساري + الوقفة (approved preview scr-route / scr-stop /
+  // scr-returning / scr-done) -------------------------------------------
+  // Dark surface, real Tripoli map, stops in order with done/current
+  // states; stop execution one at a time: pickup photo + store code,
+  // delivery cash 584 recorded separately / prepaid note, customer
+  // code verified (never shown to courier), contact after pickup
+  // only, failed delivery -> return to the same store, live heading
+  // pill on delivery stops. Hold 1.8s: confirm delivery, confirm
+  // return. Pickup confirm / cash / photo / accept: one tap.
 
-  void _rejectOffer() {
-    setState(() => _offer = 'rejected');
-    _toast('رفضت مهمة #P-1048 (معاينة) — بتتعرض على مندوب ثاني، ورفضك ما '
-        'يأثرش على تقييمك.');
-  }
+  static const _pPanel = Color(0xFF14181F);
+  static const _pPanel2 = Color(0xFF1A1F28);
+  static const _pLine = Color(0xFF232B36);
+  static const _pMuted = Color(0xFF9FB3C4);
+  static const _pGood = Color(0xFF3DDC97);
+  static const _pWarn = Color(0xFFFFC24B);
+  static const _pBad = Color(0xFFFF6B6B);
 
-  void _addEarning(int amount, String title, String sub) {
-    _earn += amount;
-    _done++;
-    _history.insert(0, (title, sub, amount));
-  }
+  TextStyle _ph(double s, [Color c = Colors.white]) => TextStyle(
+      fontFamily: 'Thmanyah',
+      fontSize: s,
+      fontWeight: FontWeight.w900,
+      height: 1.55,
+      color: c);
+  TextStyle _pm(double s) => TextStyle(
+      fontFamily: 'Thmanyah', fontSize: s, height: 1.65, color: _pMuted);
 
-  void _confirmPickup() {
-    if (_picked) {
-      _toast('انت استلمت الطرد من المتجر خلاص — كمّل التوصيل للزبون.');
-      return;
-    }
-    if (!_photos['pickup']!) {
-      _toast('صوّر الطرد عند الاستلام أولاً — الصورة جزء من عهدة الطرد.');
-      return;
-    }
-    if (!_codeOk(_pickupCode)) {
-      _toast('اكتب رمز الاستلام من المتجر (4 أرقام) قبل التأكيد.');
-      return;
-    }
-    setState(() {
-      _picked = true;
-      _lastUpdate = DateTime.now();
-    });
-    _toast('أكدت استلام الطرد من متجر النور (معاينة) — الزبون وصله إشعار '
-        'إنك استلمت طلبيته ومتوجه بيها ليه، وتفتح بينكم المراسلة والمكالمة.');
-  }
+  Widget _pCard(Widget child) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(17),
+        decoration: BoxDecoration(
+            color: _pPanel,
+            border: Border.all(color: _pLine),
+            borderRadius: BorderRadius.circular(22)),
+        child: child,
+      );
 
-  void _confirmDeliver() {
-    if (!_picked) {
-      _toast('استلم الطرد من المتجر وأكّد الاستلام أولاً، وبعدها وصّل للزبون.');
-      return;
-    }
-    if (_delivery != 'active') return;
-    final v = _deliverCode.text.trim();
-    if (!RegExp(r'^[0-9٠-٩]{4}$').hasMatch(v)) {
-      _toast(
-          'اكتب رمز تأكيد الاستلام اللي يقولهولك الزبون عند الباب (4 أرقام).');
-      return;
-    }
-    if (v != '4821') {
-      _toast('الرمز مش صحيح — تأكد من الزبون وعاود، وما تسلّمش الطرد لين '
-          'يطابق الرمز.');
-      return;
-    }
-    setState(() {
-      _delivery = 'delivered';
-      _paused = false;
-      _addEarning(22, 'طلب #A-1042 · متجر النور للإلكترونيات',
-          'كملتها توا · إثبات بالرمز${_photos['proof']! ? ' والصورة' : ''}');
-    });
-    _toast('تم التسليم بإثباته (معاينة) — انضاف أجرك 22 د.ل لأرباح اليوم، '
-        'وولّت $_earn د.ل.');
-  }
-
-  void _confirmReturn() {
-    if (!_photos['return']!) {
-      _toast('صوّر الطرد عند إرجاعه للمتجر أولاً.');
-      return;
-    }
-    if (!_codeOk(_returnCode)) {
-      _toast('اكتب رمز إرجاع الطرد من المتجر (4 أرقام) قبل التأكيد.');
-      return;
-    }
-    setState(() {
-      _delivery = 'returned';
-      _paused = false;
-      _addEarning(10, 'إرجاع طلب #A-1042 · متجر النور للإلكترونيات',
-          'كملتها توا · إثبات بالرمز والصورة');
-    });
-    _toast('أكدت إرجاع الطرد لمتجر النور (معاينة) — انضاف أجر الإرجاع '
-        '10 د.ل لأرباحك، وولّت $_earn د.ل.');
-  }
-
-  void _failSheet() {
-    String? reason;
-    demoSheet(
-      context,
-      StatefulBuilder(builder: (sheet, setSheet) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Icon(PhosphorIcons.warningCircle(PhosphorIconsStyle.duotone),
-                  size: 24, color: PandaColors.badgeRed),
-              const SizedBox(width: 8),
-              const Text('تعذّر التسليم؟',
-                  style: TextStyle(
-                      fontFamily: 'Thmanyah',
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: PandaColors.ink)),
-            ]),
-            const SizedBox(height: 8),
-            const Text(
-                'اختار السبب، وبعدها ارجع بالطرد لمتجر النور نفسه — المنصة ما '
-                'عندهاش مخازن. أجر الإرجاع 10 د.ل ينضاف لأرباحك بعد تأكيد المتجر.',
-                style: TextStyle(
-                    fontSize: 13.5, height: 1.7, color: PandaColors.grey700)),
-            const SizedBox(height: 11),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final r in [
-                'الزبون ما ردش',
-                'العنوان مش واضح',
-                'الزبون رفض الاستلام',
-                'سبب ثاني',
-              ])
-                ChoiceChip(
-                  label: Text(r),
-                  selected: reason == r,
-                  onSelected: (_) => setSheet(() => reason = r),
-                ),
-            ]),
-            const SizedBox(height: 16),
-            _holdBtn(
-              reason == null ? 'اختر سبباً أولاً' : 'أكّد تعذّر التسليم',
-              PhosphorIcons.arrowCounterClockwise(PhosphorIconsStyle.duotone),
-              reason == null
-                  ? null
-                  : () {
-                      Navigator.of(sheet).pop();
-                      setState(() => _delivery = 'failed');
-                      _toast('تسجل تعذّر التسليم: $reason (معاينة) — ارجع '
-                          'بالطرد لمتجر النور نفسه، ومسار الإرجاع جاهز في «مساري».');
-                    },
-              bg: PandaColors.badgeRed,
-            ),
-            const SizedBox(height: 9),
-            _tapBtn('إلغاء، بنحاول نوصل', PhosphorIcons.x(),
-                () => Navigator.of(sheet).pop(),
-                kind: 'ghost'),
-          ],
-        );
-      }),
+  Widget _payBadge((bool, String, String, String, String?) st) {
+    final (label, fg, icon) = st.$1
+        ? ('استلام', PandaColors.sky, PhosphorIcons.package())
+        : st.$5!.contains('كاش')
+            ? (st.$5!, _pWarn, PhosphorIcons.money())
+            : (st.$5!, _pGood, PhosphorIcons.check());
+    return Container(
+      margin: const EdgeInsets.only(top: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+          color: fg.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(99)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 13, color: fg),
+        const SizedBox(width: 4),
+        Text(tr(label),
+            style: TextStyle(
+                fontFamily: 'Thmanyah',
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                height: 1.55,
+                color: fg)),
+      ]),
     );
   }
 
-  // --- مساري ---------------------------------------------------------------
-
-  (String, String, String, String) get _routeEta {
-    return switch (_stage) {
-      'pickup' => (
-          'توصل للمتجر خلال 2 دقائق تقريباً',
-          'باقي 2.2 كم · استلم الطرد وبعدها للزبون',
-          'باقي 2.2 كم للمتجر',
-          'حوالي 2 دقائق'
-        ),
-      'deliver' => (
-          'توصل للزبون خلال 10 دقائق تقريباً',
-          'باقي 6.2 كم · حي الأندلس، طرابلس',
-          'باقي 6.2 كم للزبون',
-          'حوالي 10 دقائق'
-        ),
-      'return' => (
-          'ارجع لمتجر النور · حوالي 10 دقائق',
-          'باقي 9.4 كم · سلّم الطرد المرتجع للمتجر نفسه',
-          'باقي 9.4 كم للمتجر',
-          'حوالي 10 دقائق'
-        ),
-      _ => ('ما عندكش وجهة جارية', 'شوف «مهامي» للمهام الجديدة', '—', '—'),
-    };
-  }
-
-  Widget _route() {
-    final st = _stage;
-    final eta = _routeEta;
-    final (destIcon, destTitle, destSub, destPill, routeSub, arrived) =
-        switch (st) {
-      'pickup' => (
-          PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
-          'وجهتك الجاية: متجر النور',
-          'استلم الطرد من المتجر وبعدها طول للزبون في حي الأندلس.',
-          'الاستلام',
-          'مسارك انت: من موقعك لمتجر النور، وبعد الاستلام طول للزبون.',
-          'وصلت للمتجر'
-        ),
-      'deliver' => (
-          PhosphorIcons.house(PhosphorIconsStyle.duotone),
-          'وجهتك الجاية: الزبون',
-          'حي الأندلس، طرابلس · العنوان الدقيق ظاهر ليك بعد الاستلام وينخفي بعد التسليم، والتواصل داخل التطبيق بس.',
-          'التوصيل',
-          'مسارك انت: من متجر النور لعنوان الزبون في حي الأندلس.',
-          'وصلت عند الزبون'
-        ),
-      'return' => (
-          PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
-          'وجهتك الجاية: متجر النور (إرجاع)',
-          'ارجع بالطرد المرتجع للمتجر نفسه وأكّد برمزه وصورة.',
-          'الإرجاع',
-          'مسارك انت: من عند الزبون راجع لمتجر النور بالطرد المرتجع.',
-          'وصلت للمتجر'
-        ),
-      _ => (
-          PhosphorIcons.checkCircle(PhosphorIconsStyle.duotone),
-          'ما عندكش وجهة جارية',
-          'كملت مهمتك — شوف «مهامي» للمهام الجديدة وأجرها قبل القبول.',
-          'كملت',
-          'مسارك انت على خريطة حقيقية لطرابلس.',
-          'وصلت'
-        ),
-    };
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
-      children: [
-        StaggeredEntrance(
-          index: 0,
-          child: Column(children: [
-            _head('مساري', routeSub),
-            Stack(children: [
-              // Real OSM map (PandaMap); stale = location stopped/paused.
-              PandaMap(
-                height: 312,
-                stale: !_trackingLive && _activeTask,
-                moving: _trackingLive,
-              ),
-              PositionedDirectional(
-                top: 10,
-                start: 10,
-                child: _mapChip(
-                  'تابع موقعي',
-                  PhosphorIcons.navigationArrow(PhosphorIconsStyle.fill),
-                  active: _followMe,
-                  onTap: () {
-                    setState(() => _followMe = !_followMe);
-                    _toast(_followMe
-                        ? 'الخريطة تتابع موقعك — حرّكها بنفسك وتوقف المتابعة.'
-                        : 'وقفت متابعة موقعك.');
-                  },
-                ),
-              ),
-              PositionedDirectional(
-                top: 10,
-                end: 10,
-                child: _mapChip(
-                  'مركّز المسار',
-                  PhosphorIcons.crosshair(PhosphorIconsStyle.duotone),
-                  onTap: () => _toast('مركّزنا الخريطة على مسارك (معاينة).'),
-                ),
-              ),
-              PositionedDirectional(
-                bottom: 12,
-                end: 10,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(12, 9, 14, 9),
-                  decoration: BoxDecoration(
-                    color: PandaColors.ink.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(17),
+  /// Stops list (.rstop): rail icon + dashed line, title/area/pay, time.
+  Widget _stopsList({bool upcoming = false}) {
+    return Column(children: [
+      for (var i = 0; i < _roundStops.length; i++)
+        Builder(builder: (_) {
+          final st = _roundStops[i];
+          final active = _roundActive || _failedIdx != null;
+          final done = _roundDone || (active && i < _stopIdx);
+          final cur = active && i == _stopIdx;
+          final next = upcoming && i == 0;
+          final fg = st.$1 ? PandaColors.sky : _pGood;
+          return Opacity(
+            opacity: done ? 0.55 : 1,
+            child: IntrinsicHeight(
+              child:
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Column(children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: (done ? _pGood : fg).withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: fg.withValues(alpha: 0.45), width: 1.5),
+                      boxShadow: cur
+                          ? [
+                              BoxShadow(
+                                  color:
+                                      PandaColors.sky.withValues(alpha: 0.18),
+                                  spreadRadius: 5)
+                            ]
+                          : null,
+                    ),
+                    child: Icon(
+                        done
+                            ? PhosphorIcons.check()
+                            : st.$1
+                                ? PhosphorIcons.storefront()
+                                : PhosphorIcons.house(),
+                        size: 18,
+                        color: done ? _pGood : fg),
                   ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(PhosphorIcons.moped(PhosphorIconsStyle.fill),
-                        size: 22, color: PandaColors.sky),
-                    const SizedBox(width: 9),
-                    Column(
+                  if (i < _roundStops.length - 1)
+                    Expanded(
+                        child: Container(
+                            width: 2,
+                            margin: const EdgeInsets.symmetric(vertical: 3),
+                            color: PandaColors.sky.withValues(alpha: 0.35))),
+                ]),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 4, 0, 15),
+                    child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(eta.$1,
-                              style: const TextStyle(
-                                  fontFamily: 'Thmanyah',
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w900,
-                                  height: 1.3,
-                                  color: Colors.white)),
-                          Text(eta.$2,
-                              style: const TextStyle(
-                                  fontSize: 10.5,
-                                  height: 1.45,
-                                  color: Color(0xFFB9CBD8))),
+                          Row(children: [
+                            Flexible(child: Text(tr(st.$2), style: _ph(15))),
+                            if (cur || next) ...[
+                              const SizedBox(width: 7),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 3),
+                                decoration: BoxDecoration(
+                                    color: PandaColors.sky,
+                                    borderRadius: BorderRadius.circular(99)),
+                                child: Text(tr('الخطوة الجاية'),
+                                    style: const TextStyle(
+                                        fontFamily: 'Thmanyah',
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.55,
+                                        color: Color(0xFF052231))),
+                              ),
+                            ],
+                          ]),
+                          Text(tr(st.$3), style: _pm(12.5)),
+                          _payBadge(st),
                         ]),
-                  ]),
+                  ),
                 ),
-              ),
-            ]),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(2, 10, 2, 12),
-              child: Text(
-                  'خريطة حقيقية لشوارع طرابلس: البلاطات من OpenStreetMap والمسار محسوب بـ OSRM، APIs مجانية بلا مفتاح — وموقعك وبيانات المهمة هنا للمعاينة. حرّك الخريطة وكبّرها براحتك.',
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.75,
-                      color: PandaColors.grey500)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(st.$4,
+                      style: const TextStyle(
+                          fontFamily: 'Thmanyah',
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w900,
+                          height: 1.55,
+                          color: Colors.white)),
+                ),
+              ]),
             ),
-          ]),
-        ),
-        StaggeredEntrance(
-          index: 1,
-          child: _card(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _ric(destIcon, size: 46),
+          );
+        }),
+    ]);
+  }
+
+  Widget _segs() => Padding(
+        padding: const EdgeInsets.fromLTRB(0, 6, 0, 16),
+        child: Row(children: [
+          for (var i = 0; i < _roundStops.length; i++)
+            Expanded(
+                child: Container(
+                    height: 5,
+                    margin: EdgeInsetsDirectional.only(
+                        end: i < _roundStops.length - 1 ? 6 : 0),
+                    decoration: BoxDecoration(
+                        color: i < _stopIdx
+                            ? _pGood
+                            : i == _stopIdx
+                                ? PandaColors.sky
+                                : Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(99),
+                        boxShadow: i == _stopIdx
+                            ? [
+                                BoxShadow(
+                                    color:
+                                        PandaColors.sky.withValues(alpha: 0.55),
+                                    blurRadius: 12)
+                              ]
+                            : null))),
+        ]),
+      );
+
+  Widget _pTopBar(String title, {VoidCallback? onBack}) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+        child: Row(children: [
+          if (onBack != null) ...[
+            InkWell(
+              onTap: onBack,
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                    color: _pPanel2,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _pLine)),
+                child: Icon(backArrowIcon(), size: 20, color: Colors.white),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(child: Text(tr(title), style: _ph(23))),
+        ]),
+      );
+
+  Widget _skyBtn(String label, IconData? icon, VoidCallback? onTap) =>
+      FilledButton(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+            backgroundColor: PandaColors.sky,
+            foregroundColor: const Color(0xFF06222F),
+            minimumSize: const Size.fromHeight(56),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99))),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 9)],
+          Flexible(
+              child: Text(tr(label),
+                  style: const TextStyle(
+                      fontFamily: 'Thmanyah',
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w800,
+                      height: 1.55))),
+        ]),
+      );
+
+  Widget _darkBtn(String label, IconData icon, VoidCallback onTap) =>
+      OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+            backgroundColor: _pPanel2,
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: _pLine),
+            minimumSize: const Size.fromHeight(50),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99))),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 19),
+          const SizedBox(width: 8),
+          Flexible(
+              child: Text(tr(label),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontFamily: 'Thmanyah',
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      height: 1.55))),
+        ]),
+      );
+
+  /// Floating «ارجع للجولة» while a round/return is active away from it.
+  Widget _backToRoundBtn() => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+        child: _skyBtn(
+            'ارجع للجولة',
+            PhosphorIcons.navigationArrow(),
+            () => setState(
+                () => _overlay = _failedIdx != null ? 'returning' : 'stop')),
+      );
+
+  // --- مساري (scr-route) ----------------------------------------------------
+
+  Widget _route() {
+    final active = _roundActive || _failedIdx != null;
+    return Container(
+      color: PandaColors.ink,
+      child: ListView(padding: EdgeInsets.zero, children: [
+        _pTopBar('مساري'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 40),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+                tr(active
+                    ? 'مسار رحلتك الحالية في طرابلس.'
+                    : 'ما عندكش رحلة نشطة توا — أول ما تقبل مهمة يطلع مسارها هنا.'),
+                style: _pm(13.5)),
+            const SizedBox(height: 14),
+            // Real Tripoli map + route (OSM), pickup/drop pins, courier
+            // marker travelling only while heading to the current stop.
+            Container(
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: _pLine)),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: PandaMap(height: 400, stale: !active, moving: active),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(2, 8, 2, 14),
+              child: Text('© OpenStreetMap contributors',
+                  style: TextStyle(fontSize: 11, color: _pMuted)),
+            ),
+            _pCard(Column(children: [
+              Row(children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                      color: PandaColors.sky.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(15)),
+                  child: Icon(PhosphorIcons.navigationArrow(),
+                      size: 24, color: PandaColors.sky),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(destTitle,
-                            style: const TextStyle(
-                                fontFamily: 'Thmanyah',
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w900,
-                                height: 1.5,
-                                color: PandaColors.ink)),
-                        const SizedBox(height: 2),
-                        Text(destSub,
-                            style: const TextStyle(
-                                fontSize: 12,
-                                height: 1.65,
-                                color: PandaColors.grey500)),
-                      ]),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(tr('الوصول المتوقع'), style: _pm(13)),
+                      Text(tr('بعد 14 دقيقة تقريباً'), style: _ph(16)),
+                    ])),
+                OutlinedButton(
+                  onPressed: () => _toast(tr('تابع موقعي')),
+                  style: OutlinedButton.styleFrom(
+                      backgroundColor: _pPanel2,
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: _pLine),
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 17),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(99))),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(PhosphorIcons.crosshair(), size: 18),
+                    const SizedBox(width: 7),
+                    Text(tr('ارجع لموقعي'),
+                        style: const TextStyle(
+                            fontFamily: 'Thmanyah',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            height: 1.55)),
+                  ]),
                 ),
-                const SizedBox(width: 8),
-                _pill(destPill,
-                    kind: st == 'done'
-                        ? 'ok'
-                        : st == 'return'
-                            ? 'warn'
-                            : 'sky'),
               ]),
-              const SizedBox(height: 12),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                _metaChip(
-                    PhosphorIcons.mapPin(PhosphorIconsStyle.duotone), eta.$3),
-                _metaChip(
-                    PhosphorIcons.clock(PhosphorIconsStyle.duotone), eta.$4),
-                _metaChip(PhosphorIcons.coins(PhosphorIconsStyle.duotone),
-                    'أجر المهمة 22 د.ل'),
-              ]),
-              const SizedBox(height: 13),
-              if (st == 'done')
-                _tapBtn(
-                    'شوف مهامي',
-                    PhosphorIcons.moped(PhosphorIconsStyle.fill),
-                    () => _goTab(0),
-                    kind: 'sky')
-              else if (st == 'deliver')
-                Row(children: [
-                  Expanded(
-                      child: _tapBtn('راسل الزبون', PhosphorIcons.chatCircle(),
-                          () => _openThread('customer'),
-                          kind: 'sky')),
-                  const SizedBox(width: 9),
-                  Expanded(
-                      child: _tapBtn(
-                          'اتصل بالزبون',
-                          PhosphorIcons.phone(PhosphorIconsStyle.fill),
-                          _callCustomer)),
-                ])
-              else
-                Row(children: [
-                  Expanded(
-                      child: _tapBtn('راسل المتجر', PhosphorIcons.chatCircle(),
-                          () => _openThread('store'),
-                          kind: 'sky')),
-                  const SizedBox(width: 9),
-                  Expanded(
-                      child: _tapBtn(
-                          'اتصل بالمتجر',
-                          PhosphorIcons.phone(PhosphorIconsStyle.fill),
-                          () => openCall(
-                              context, 'متجر النور للإلكترونيات', 'المتجر'))),
-                ]),
-              const SizedBox(height: 11),
-              _tapBtn(arrived, PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
-                  st == 'done' ? null : _arrived),
-            ]),
-          ),
+              const SizedBox(height: 16),
+              _stopsList(),
+            ])),
+          ]),
         ),
-      ],
+      ]),
     );
   }
 
-  Widget _mapChip(String label, IconData icon,
-      {bool active = false, required VoidCallback onTap}) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 40),
-        padding: const EdgeInsets.symmetric(horizontal: 13),
-        decoration: BoxDecoration(
-          color:
-              active ? PandaColors.ink : Colors.white.withValues(alpha: 0.88),
-          borderRadius: BorderRadius.circular(999),
+  // --- الوقفة (scr-stop) ----------------------------------------------------
+
+  void _clearStopCode() {
+    for (final c in _stopCodeC) {
+      c.clear();
+    }
+    _stopErr = '';
+  }
+
+  void _advanceStop() {
+    setState(() {
+      _stopIdx++;
+      _stopPhoto = false;
+      _cashGot = false;
+      _failedIdx = null;
+      _clearStopCode();
+      if (_stopIdx >= _roundStops.length) {
+        _roundDone = true;
+        if (!_roundPaid) {
+          _roundPaid = true;
+          _balance += 35;
+        }
+        _overlay = 'done';
+      } else {
+        _overlay = 'stop';
+      }
+    });
+    _toast(tr(_roundDone
+        ? 'كملت الجولة كلها — يعطيك الصحة!'
+        : 'تمت الوقفة — الخطوة الجاية تبان توا.'));
+  }
+
+  void _confirmStopPickup() {
+    if (!_stopPhoto || _stopCode.length != 4) {
+      setState(
+          () => _stopErr = tr('صوّر الطرد واكتب رمز الاستلام الصحيح الأول.'));
+      return;
+    }
+    _advanceStop();
+  }
+
+  void _confirmStopDelivery() {
+    final st = _roundStops[_stopIdx];
+    final isCash = st.$5 != null && st.$5!.contains('كاش');
+    if (isCash && !_cashGot) {
+      setState(
+          () => _stopErr = tr('استلم الكاش وسجّله الأول قبل إغلاق التسليم.'));
+      return;
+    }
+    if (_stopCode.length != 4 && !_stopPhoto) {
+      setState(
+          () => _stopErr = tr('اكتب رمز الزبون الصحيح أو صوّر الطرد الأول.'));
+      return;
+    }
+    if (isCash) _cashTotal += 584;
+    _advanceStop();
+  }
+
+  void _failedSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _pPanel,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                    child: Container(
+                        width: 44,
+                        height: 5,
+                        decoration: BoxDecoration(
+                            color: _pLine,
+                            borderRadius: BorderRadius.circular(99)))),
+                const SizedBox(height: 16),
+                Text(tr('علاش تعذّر التسليم؟'), style: _ph(19)),
+                const SizedBox(height: 6),
+                Text(
+                    tr('اختار السبب، والطرد يرجع معاك لنفس المتجر، وبعدها تكمّل باقي وقفات الجولة.'),
+                    style: _pm(14)),
+                const SizedBox(height: 16),
+                for (var n = 1; n <= 3; n++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: InkWell(
+                      onTap: () => setSheet(() => _failReason = n),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 54),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                            color: _failReason == n
+                                ? PandaColors.sky.withValues(alpha: 0.10)
+                                : _pPanel2,
+                            border: Border.all(
+                                color:
+                                    _failReason == n ? PandaColors.sky : _pLine,
+                                width: 1.5),
+                            borderRadius: BorderRadius.circular(16)),
+                        child: Row(children: [
+                          Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                    color: _failReason == n
+                                        ? PandaColors.sky
+                                        : _pMuted,
+                                    width: 2)),
+                            child: _failReason == n
+                                ? Center(
+                                    child: Container(
+                                        width: 11,
+                                        height: 11,
+                                        decoration: const BoxDecoration(
+                                            color: PandaColors.sky,
+                                            shape: BoxShape.circle)))
+                                : null,
+                          ),
+                          const SizedBox(width: 11),
+                          Text(
+                              tr([
+                                'الزبون ما ردش',
+                                'العنوان غلط أو ناقص',
+                                'الزبون رفض الاستلام'
+                              ][n - 1]),
+                              style: const TextStyle(
+                                  fontFamily: 'Thmanyah',
+                                  fontSize: 15,
+                                  height: 1.55,
+                                  color: Colors.white)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                HoldToConfirmButton(
+                  label: tr('أكّد الرجوع للمتجر'),
+                  icon: PhosphorIcons.arrowCounterClockwise(),
+                  backgroundColor: PandaColors.sky,
+                  foregroundColor: const Color(0xFF06222F),
+                  fillColor: const Color(0xFF06222F).withValues(alpha: 0.28),
+                  holdDuration: const Duration(milliseconds: 1800),
+                  height: 56,
+                  onConfirmed: () {
+                    Navigator.of(sheet).pop();
+                    setState(() {
+                      _failedIdx = _stopIdx;
+                      _overlay = 'returning';
+                      _clearStopCode();
+                    });
+                  },
+                ),
+                const SizedBox(height: 13),
+                _darkBtn('إلغاء', PhosphorIcons.x(),
+                    () => Navigator.of(sheet).pop()),
+              ]),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon,
-              size: 16, color: active ? PandaColors.sky : PandaColors.deep),
-          const SizedBox(width: 6),
-          Text(label,
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: active ? Colors.white : PandaColors.ink)),
-        ]),
       ),
     );
   }
 
-  void _arrived() {
-    _toast(switch (_stage) {
-      'pickup' =>
-        'وصلت لمتجر النور (معاينة) — صوّر الطرد واكتب رمز الاستلام في «مهامي» وأكّد بالضغط المطول.',
-      'deliver' =>
-        'وصلت عند الزبون (معاينة) — راسله أو اتصل بيه من هنا، واطلب رمز تأكيد الاستلام عند الباب.',
-      'return' =>
-        'وصلت لمتجر النور (معاينة) — سلّم الطرد المرتجع وأكّد برمز الإرجاع والصورة في «مهامي».',
-      _ => 'ما عندكش وجهة جارية توا — شوف «مهامي» للمهام الجديدة.',
-    });
-  }
-
-  // --- الرسائل -------------------------------------------------------------
-
-  Widget _messages() {
-    if (_supportOpen) return _supportView();
-    if (_thread != null) return _threadView(_thread!);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
-      children: [
-        StaggeredEntrance(
-          index: 0,
-          child: Column(children: [
-            _head('الرسائل',
-                'محادثاتك على مهامك: الزبون بعد الاستلام، والمتجر، ودعم ATLAS — كلها داخل التطبيق بس.'),
-            _row(
-              leading: _letterAvatar('ز'),
-              title: 'الزبون — طلب #A-1042',
-              sub: _picked
-                  ? 'الزبون: العنوان واضح عندك؟ البيت قريب من الشارع الرئيسي'
-                  : 'يتاح التواصل بعد استلامك الطرد من المتجر',
-              trailing: _picked
-                  ? _unread('1')
-                  : _pill('بعد الاستلام',
-                      kind: 'warn', icon: PhosphorIcons.lockKey()),
-              dim: !_picked,
-              onTap: () => _openThread('customer'),
-            ),
-            _row(
-              leading: _letterAvatar('ن'),
-              title: 'متجر النور للإلكترونيات',
-              sub: 'الطرد جاهز عند نقطة الاستلام، مرحبا بيك',
-              trailing: _unread('1'),
-              onTap: () => _openThread('store'),
-            ),
-            _row(
-              leading: Container(
-                width: 48,
-                height: 48,
+  Widget _stopPage() {
+    final st = _roundStops[_stopIdx.clamp(0, _roundStops.length - 1)];
+    final isPickup = st.$1;
+    final isCash = !isPickup && st.$5 != null && st.$5!.contains('كاش');
+    return Container(
+      color: PandaColors.ink,
+      child: ListView(padding: EdgeInsets.zero, children: [
+        _pTopBar(isPickup ? 'استلام من المتجر' : 'تسليم للزبون',
+            onBack: () => setState(() => _overlay = null)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            RichText(
+                text: TextSpan(style: _pm(13.5), children: [
+              TextSpan(text: '${tr('الوقفة')} '),
+              TextSpan(text: '${_stopIdx + 1}', style: _ph(13.5)),
+              TextSpan(text: ' ${tr('من')} ${_roundStops.length} · ${st.$4}'),
+            ])),
+            _segs(),
+            _pCard(
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                      color: (isPickup ? PandaColors.sky : _pGood)
+                          .withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(15)),
+                  child: Icon(
+                      isPickup
+                          ? PhosphorIcons.storefront()
+                          : PhosphorIcons.house(),
+                      size: 24,
+                      color: isPickup ? PandaColors.sky : _pGood),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(tr(st.$2), style: _ph(16.5)),
+                      Text(tr(st.$3), style: _pm(13.5)),
+                      _payBadge(st),
+                    ])),
+              ]),
+              if (!isPickup) ...[
+                const SizedBox(height: 13),
+                // Live heading: customer map opens only while the
+                // courier heads to this customer (PRD).
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+                  decoration: BoxDecoration(
+                      color: _pGood.withValues(alpha: 0.14),
+                      border: Border.all(color: _pGood.withValues(alpha: 0.45)),
+                      borderRadius: BorderRadius.circular(99)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                            color: _pGood, shape: BoxShape.circle)),
+                    const SizedBox(width: 7),
+                    Text(
+                        '${tr('الوصول المتوقع')} · ${tr('بعد 14 دقيقة تقريباً')}',
+                        style: const TextStyle(
+                            fontFamily: 'Thmanyah',
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            height: 1.55,
+                            color: _pGood)),
+                  ]),
+                ),
+                const SizedBox(height: 13),
+                Row(children: [
+                  Expanded(
+                      child: _darkBtn('راسل الزبون', PhosphorIcons.chatCircle(),
+                          () {
+                    setState(() => _overlay = null);
+                    _openThread('customer');
+                  })),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: _darkBtn(
+                          'اتصال داخل التطبيق',
+                          PhosphorIcons.phone(),
+                          () => _toast(tr(
+                              'الاتصال داخل التطبيق — رقمك ورقم الزبون ما يبانوش لبعضكم.')))),
+                ]),
+              ],
+            ])),
+            if (isCash)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                    color: PandaColors.deep,
-                    borderRadius: BorderRadius.circular(15)),
-                child: Icon(PhosphorIcons.headset(PhosphorIconsStyle.fill),
-                    size: 23, color: Colors.white),
+                    gradient: LinearGradient(colors: [
+                      _pWarn.withValues(alpha: 0.18),
+                      _pWarn.withValues(alpha: 0.05)
+                    ]),
+                    border: Border.all(color: _pWarn.withValues(alpha: 0.5)),
+                    borderRadius: BorderRadius.circular(20)),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tr('حصّل من الزبون كاش'),
+                          style: const TextStyle(
+                              fontFamily: 'Thmanyah',
+                              fontSize: 13.5,
+                              height: 1.65,
+                              color: Color(0xFFFFE9BC))),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Text('584 ${tr('د.ل')}', style: _ph(32, _pWarn)),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => setState(() => _cashGot = !_cashGot),
+                        style: OutlinedButton.styleFrom(
+                            backgroundColor: _cashGot
+                                ? _pGood.withValues(alpha: 0.16)
+                                : _pWarn.withValues(alpha: 0.16),
+                            foregroundColor:
+                                _cashGot ? _pGood : const Color(0xFFFFE9BC),
+                            side: BorderSide(
+                                color: (_cashGot ? _pGood : _pWarn)
+                                    .withValues(alpha: 0.55),
+                                width: 1.5),
+                            minimumSize: const Size.fromHeight(54),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(99))),
+                        child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                  _cashGot
+                                      ? PhosphorIcons.check()
+                                      : PhosphorIcons.money(),
+                                  size: 20),
+                              const SizedBox(width: 9),
+                              Text(
+                                  tr(_cashGot
+                                      ? 'استلمت الكاش وسجّلته'
+                                      : 'حصّل من الزبون كاش'),
+                                  style: const TextStyle(
+                                      fontFamily: 'Thmanyah',
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.55)),
+                            ]),
+                      ),
+                    ]),
+              )
+            else if (!isPickup)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 14),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: BoxDecoration(
+                    color: _pGood.withValues(alpha: 0.09),
+                    border: Border.all(color: _pGood.withValues(alpha: 0.4)),
+                    borderRadius: BorderRadius.circular(18)),
+                child: Row(children: [
+                  Icon(PhosphorIcons.check(), size: 22, color: _pGood),
+                  const SizedBox(width: 11),
+                  Expanded(
+                      child: Text(
+                          tr(
+                              'مدفوع إلكترونياً بالكامل — ما تحصّل شي من الزبون، سلّم وخلاص.'),
+                          style: const TextStyle(
+                              fontFamily: 'Thmanyah',
+                              fontSize: 14,
+                              height: 1.65,
+                              color: Colors.white))),
+                ]),
               ),
-              title: 'دعم المندوبين',
-              sub: 'مهمة، أجر، عنوان أو زبون — افتح تذكرة وردنا يوصلك هنا',
-              trailing: _pill('يرد خلال دقائق'),
-              onTap: () => setState(() => _supportOpen = true),
+            // Photo proof (dashed -> done green).
+            InkWell(
+              onTap: () => setState(() => _stopPhoto = true),
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                    color: _stopPhoto
+                        ? _pGood.withValues(alpha: 0.07)
+                        : PandaColors.sky.withValues(alpha: 0.05),
+                    border: Border.all(
+                        color: _stopPhoto
+                            ? _pGood.withValues(alpha: 0.55)
+                            : PandaColors.sky.withValues(alpha: 0.5),
+                        width: 1.5),
+                    borderRadius: BorderRadius.circular(18)),
+                child: Column(children: [
+                  Icon(
+                      _stopPhoto
+                          ? PhosphorIcons.check()
+                          : PhosphorIcons.camera(),
+                      size: 25,
+                      color: _stopPhoto ? _pGood : PandaColors.sky),
+                  const SizedBox(height: 6),
+                  Text(
+                      tr(_stopPhoto
+                          ? 'تم تصوير الطرد'
+                          : isPickup
+                              ? 'صوّر الطرد عند الاستلام'
+                              : 'صوّر الطرد عند التسليم'),
+                      style: TextStyle(
+                          fontFamily: 'Thmanyah',
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.65,
+                          color: _stopPhoto ? _pGood : PandaColors.sky)),
+                ]),
+              ),
             ),
-            _sysNote(PhosphorIcons.shieldCheck(PhosphorIconsStyle.fill),
-                'الأرقام والروابط الخارجية محجوبة تلقائياً في المحادثات، ورقمك ما يظهرش للزبون ولا للمتجر. أي اتفاق برا المنصة ما تضمنوش المنصة.'),
+            const SizedBox(height: 18),
+            Text(tr(isPickup ? 'رمز الاستلام من المتجر' : 'رمز الزبون'),
+                style: const TextStyle(
+                    fontFamily: 'Thmanyah',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.65,
+                    color: Color(0xFFC9E6F5))),
+            const SizedBox(height: 8),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child:
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                for (var i = 0; i < 4; i++) ...[
+                  if (i > 0) const SizedBox(width: 9),
+                  SizedBox(
+                    width: 54,
+                    height: 60,
+                    child: TextField(
+                      controller: _stopCodeC[i],
+                      focusNode: _stopCodeF[i],
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      maxLength: 4,
+                      style: const TextStyle(
+                          fontFamily: 'Thmanyah',
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          height: 1.55,
+                          color: Colors.white),
+                      decoration: InputDecoration(
+                        counterText: '',
+                        filled: true,
+                        fillColor: _stopCodeC[i].text.isEmpty
+                            ? _pPanel2
+                            : PandaColors.sky.withValues(alpha: 0.14),
+                        contentPadding: EdgeInsets.zero,
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                            borderSide:
+                                const BorderSide(color: _pLine, width: 1.5)),
+                        enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                            borderSide: BorderSide(
+                                color: _stopCodeC[i].text.isEmpty
+                                    ? _pLine
+                                    : PandaColors.sky,
+                                width: 1.5)),
+                        focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                            borderSide: const BorderSide(
+                                color: PandaColors.sky, width: 1.5)),
+                      ),
+                      onChanged: (v) {
+                        final digits = v.replaceAll(RegExp(r'[^0-9]'), '');
+                        setState(() {
+                          _stopErr = '';
+                          if (digits.length > 1) {
+                            // Paste distributes across boxes.
+                            for (var k = 0; k < 4; k++) {
+                              _stopCodeC[k].text =
+                                  k < digits.length ? digits[k] : '';
+                            }
+                            _stopCodeF[digits.length.clamp(0, 3)]
+                                .requestFocus();
+                          } else {
+                            _stopCodeC[i].text = digits;
+                            if (digits.isNotEmpty && i < 3) {
+                              _stopCodeF[i + 1].requestFocus();
+                            }
+                          }
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 2, 0, 10),
+              child: SizedBox(
+                height: 22,
+                child: Text(_stopErr,
+                    style: const TextStyle(
+                        fontFamily: 'Thmanyah',
+                        fontSize: 13.5,
+                        height: 1.65,
+                        color: Color(0xFFFF9B9B))),
+              ),
+            ),
+            if (isPickup) ...[
+              _skyBtn(
+                  'أكّد الاستلام', PhosphorIcons.check(), _confirmStopPickup),
+              const SizedBox(height: 16),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+                decoration: BoxDecoration(
+                    color: PandaColors.sky.withValues(alpha: 0.09),
+                    border: Border.all(
+                        color: PandaColors.sky.withValues(alpha: 0.4)),
+                    borderRadius: BorderRadius.circular(18)),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(PhosphorIcons.lock(),
+                          size: 20, color: PandaColors.sky),
+                      const SizedBox(width: 11),
+                      Expanded(
+                          child: RichText(
+                              text: TextSpan(
+                                  style: const TextStyle(
+                                      fontFamily: 'Thmanyah',
+                                      fontSize: 13.5,
+                                      height: 1.65,
+                                      color: Color(0xFFD9F2FF)),
+                                  children: [
+                            TextSpan(
+                                text: '${tr('التواصل مع الزبون مقفل توا')}\n',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w900)),
+                            TextSpan(
+                                text: tr(
+                                    'ينفتح بعد ما يتأكد الطلب ويندفع وتستلم الطرد — وبعدها داخل التطبيق بس، بلا أرقام شخصية.')),
+                          ]))),
+                    ]),
+              ),
+            ] else ...[
+              HoldToConfirmButton(
+                label: tr('أكّد التسليم'),
+                icon: PhosphorIcons.check(),
+                backgroundColor: PandaColors.sky,
+                foregroundColor: const Color(0xFF06222F),
+                fillColor: const Color(0xFF06222F).withValues(alpha: 0.28),
+                holdDuration: const Duration(milliseconds: 1800),
+                height: 56,
+                onConfirmed: _confirmStopDelivery,
+              ),
+              const SizedBox(height: 13),
+              OutlinedButton(
+                onPressed: _failedSheet,
+                style: OutlinedButton.styleFrom(
+                    backgroundColor: _pBad.withValues(alpha: 0.13),
+                    foregroundColor: const Color(0xFFFF9B9B),
+                    side: BorderSide(color: _pBad.withValues(alpha: 0.45)),
+                    minimumSize: const Size.fromHeight(56),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(99))),
+                child: Text(tr('تعذّر التسليم'),
+                    style: const TextStyle(
+                        fontFamily: 'Thmanyah',
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        height: 1.55)),
+              ),
+            ],
+            if (_stopIdx < _roundStops.length - 1) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 22, 0, 12),
+                child: Text(tr('باقي وقفات الجولة'), style: _ph(15)),
+              ),
+              _pCard(_stopsList()),
+            ],
           ]),
         ),
-      ],
+      ]),
+    );
+  }
+
+  // --- الرجوع للمتجر (scr-returning) ----------------------------------------
+
+  Widget _returningPage() {
+    final storeIdx = _failedIdx == 2 ? 0 : 1;
+    final store = _roundStops[storeIdx];
+    return Container(
+      color: PandaColors.ink,
+      child: ListView(padding: EdgeInsets.zero, children: [
+        _pTopBar('رجّع الطرد للمتجر',
+            onBack: () => setState(() => _overlay = null)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+                tr('امشِ لنفس المتجر وسلّم الطرد، وبعدها أكّد بالضغط المطوّل.'),
+                style: _pm(14.5)),
+            const SizedBox(height: 15),
+            _pCard(Row(children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                    color: PandaColors.sky.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: PandaColors.sky.withValues(alpha: 0.45),
+                        width: 1.5)),
+                child: Icon(PhosphorIcons.storefront(),
+                    size: 18, color: PandaColors.sky),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(tr(store.$2), style: _ph(15)),
+                    Text(tr('نقطة الاستلام: حي الأندلس، طرابلس'),
+                        style: _pm(12.5)),
+                  ])),
+            ])),
+            _skyBtn('سلّمت الرجعة للمتجر', null, () {
+              _toast(tr('رجّعت الطرد للمتجر — الرحلة تسكّرت.'));
+              _advanceStop();
+            }),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  // --- تمت الجولة (scr-done) -------------------------------------------------
+
+  Widget _donePage() {
+    return Container(
+      color: PandaColors.ink,
+      child: ListView(padding: EdgeInsets.zero, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 90, 20, 40),
+          child: Column(children: [
+            Container(
+              width: 92,
+              height: 92,
+              decoration: BoxDecoration(
+                  color: _pGood.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _pGood.withValues(alpha: 0.4))),
+              child: Icon(PhosphorIcons.check(), size: 44, color: _pGood),
+            ),
+            const SizedBox(height: 24),
+            Text(tr('تمت الرحلة'), style: _ph(28)),
+            const SizedBox(height: 8),
+            Text(
+                tr('يعطيك الصحة! أرباح الرحلة تزادت في أرباحي، وعنوان الزبون اختفى من عندك.'),
+                textAlign: TextAlign.center,
+                style: _pm(15)),
+            const SizedBox(height: 24),
+            _pCard(Column(children: [
+              Text(tr('أرباح الرحلة'), style: _pm(13.5)),
+              Text('+35 ${tr('د.ل')}', style: _ph(37, PandaColors.sky)),
+              const SizedBox(height: 12),
+              Text(tr('كاش محصّل في الجولة'), style: _pm(13.5)),
+              Text('$_cashTotal ${tr('د.ل')}', style: _ph(24, _pWarn)),
+            ])),
+            _skyBtn(
+                'ارجع لمهامي',
+                null,
+                () => setState(() {
+                      _overlay = null;
+                      _tab = 0;
+                    })),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  // --- PAGE 4: الرسائل (approved preview scr-msgs / scr-chat) ----------
+  // Dark surface, three threads (customer / store / support), in-app
+  // only: numbers and links blocked with the preview toast, in-app
+  // call from the chat header, composer send morphs ready on text.
+
+  Widget _messages() {
+    if (_thread != null) return _threadView(_thread!);
+    final rows = <(String, IconData, String, String, String, bool)>[
+      (
+        'customer',
+        PhosphorIcons.user(),
+        'زبون — رحلة باب بن غشير',
+        'تمام، نستنى فيك عند العمارة',
+        'توا',
+        true
+      ),
+      (
+        'store',
+        PhosphorIcons.path(),
+        'متجر النور — حي الأندلس',
+        'الطرد جاهز عند الكاشير',
+        '12:40',
+        false
+      ),
+      (
+        'support',
+        PhosphorIcons.shield(),
+        'دعم أطـــلـــس',
+        'أهلاً بيك، كيف نقدروا نعاونوك؟',
+        '11:05',
+        false
+      ),
+    ];
+    return Container(
+      color: PandaColors.ink,
+      child: ListView(padding: EdgeInsets.zero, children: [
+        _pTopBar('الرسائل'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 40),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+                tr('الزبون والمتجر والدعم — داخل التطبيق بس، بلا أرقام شخصية.'),
+                style: _pm(13.5)),
+            const SizedBox(height: 14),
+            for (var i = 0; i < rows.length; i++)
+              StaggeredEntrance(
+                index: i,
+                child: InkWell(
+                  onTap: () => _openThread(rows[i].$1),
+                  borderRadius: BorderRadius.circular(22),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                        color: _pPanel,
+                        border: Border.all(color: _pLine),
+                        borderRadius: BorderRadius.circular(22)),
+                    child: Row(children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                            color: PandaColors.sky.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                                color: PandaColors.sky.withValues(alpha: 0.4))),
+                        child:
+                            Icon(rows[i].$2, size: 23, color: PandaColors.sky),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(tr(rows[i].$3), style: _ph(15.5)),
+                              Text(tr(rows[i].$4),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _pm(12.5)),
+                            ]),
+                      ),
+                      const SizedBox(width: 8),
+                      if (rows[i].$6)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(
+                              color: PandaColors.sky,
+                              borderRadius: BorderRadius.circular(99)),
+                          child: Text(tr(rows[i].$5),
+                              style: const TextStyle(
+                                  fontFamily: 'Thmanyah',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.55,
+                                  color: Color(0xFF052231))),
+                        )
+                      else
+                        Text(rows[i].$5, style: _pm(12)),
+                    ]),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ]),
     );
   }
 
   void _openThread(String key) {
-    if (key == 'customer' && !_picked) {
-      _toast('يتاح التواصل مع الزبون بعد استلامك الطرد من المتجر — أول ما '
-          'تأكد الاستلام يتفتح طول.');
-      if (_tab != 2) _goTab(2);
-      return;
-    }
     setState(() {
       _tab = 2;
       _thread = key;
-      _supportOpen = false;
     });
   }
 
   Widget _threadView(String key) {
-    final isCustomer = key == 'customer';
-    final title = isCustomer ? 'محادثة الزبون' : 'محادثة المتجر';
-    final sub = isCustomer
-        ? 'طلب #A-1042 · التواصل مفتوح لأنك استلمت الطرد من المتجر'
-        : 'طلب #A-1042 · نقطة الاستلام عند باب المتجر';
-    final name =
-        isCustomer ? 'الزبون — طلب #A-1042' : 'متجر النور للإلكترونيات';
-    final meta = isCustomer
-        ? 'حي الأندلس، طرابلس · التواصل داخل التطبيق بس'
-        : 'طرابلس · يرد خلال ساعة عادة';
-    final quick = isCustomer
-        ? [
-            'استلمت طلبيتك ومتوجه بيك',
-            'وصلت عند الباب',
-            'في زحمة في الطريق، بتأخر شوية'
-          ]
-        : ['أنا قريب من المتجر', 'الطرد جاهز؟', 'وصلت عند باب المتجر'];
+    final (title, sub, icon) = switch (key) {
+      'store' => (
+          'متجر النور — حي الأندلس',
+          'متجر رحلتك الحالية',
+          PhosphorIcons.path()
+        ),
+      'support' => (
+          'دعم أطـــلـــس',
+          'يرد عليك فريق أطـــلـــس',
+          PhosphorIcons.shield()
+        ),
+      _ => (
+          'زبون — رحلة باب بن غشير',
+          'رحلة نشطة — التواصل داخل التطبيق بس، والأرقام والروابط تتمنع',
+          PhosphorIcons.user()
+        ),
+    };
     final msgs = _threadMsgs[key]!;
-    return Column(
-      children: [
+    return Container(
+      color: PandaColors.ink,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+          child: Row(children: [
+            InkWell(
+              onTap: () => setState(() => _thread = null),
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                    color: _pPanel2,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _pLine)),
+                child: Icon(backArrowIcon(), size: 20, color: Colors.white),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                  color: PandaColors.sky.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                      color: PandaColors.sky.withValues(alpha: 0.4))),
+              child: Icon(icon, size: 22, color: PandaColors.sky),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(tr(title), style: _ph(17)),
+                    Text(tr(sub),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _pm(12)),
+                  ]),
+            ),
+            if (key != 'support') ...[
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () => openCall(
+                    context, tr(title), key == 'customer' ? 'زبونك' : 'المتجر'),
+                customBorder: const CircleBorder(),
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                      color: PandaColors.sky, shape: BoxShape.circle),
+                  child: Icon(PhosphorIcons.phone(PhosphorIconsStyle.fill),
+                      size: 21, color: const Color(0xFF052231)),
+                ),
+              ),
+            ],
+          ]),
+        ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
             children: [
-              _head(title, sub, onBack: () => setState(() => _thread = null)),
-              Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                margin: const EdgeInsets.only(bottom: 13),
-                decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22)),
-                child: Row(children: [
-                  _letterAvatar(isCustomer ? 'ز' : 'ن', size: 52, radius: 17),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(name,
-                              style: const TextStyle(
-                                  fontFamily: 'Thmanyah',
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w900,
-                                  height: 1.45,
-                                  color: PandaColors.ink)),
-                          const SizedBox(height: 2),
-                          Text(meta,
-                              style: const TextStyle(
-                                  fontSize: 11.5,
-                                  height: 1.6,
-                                  color: PandaColors.grey500)),
-                        ]),
-                  ),
-                  const SizedBox(width: 8),
-                  InkWell(
-                    onTap: isCustomer
-                        ? _callCustomer
-                        : () => openCall(
-                            context, 'متجر النور للإلكترونيات', 'المتجر'),
-                    customBorder: const CircleBorder(),
+              for (var i = 0; i < msgs.length; i++)
+                StaggeredEntrance(
+                  index: i,
+                  child: Align(
+                    alignment: msgs[i].$2
+                        ? AlignmentDirectional.centerEnd
+                        : AlignmentDirectional.centerStart,
                     child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(
-                          color: PandaColors.deep, shape: BoxShape.circle),
-                      child: Icon(PhosphorIcons.phone(PhosphorIconsStyle.fill),
-                          size: 22, color: Colors.white),
-                    ),
-                  ),
-                ]),
-              ),
-              for (final (text, mine) in msgs)
-                Align(
-                  alignment: mine
-                      ? AlignmentDirectional.centerEnd
-                      : AlignmentDirectional.centerStart,
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 300),
-                    margin: const EdgeInsets.only(bottom: 11),
-                    child: Column(
-                      crossAxisAlignment: mine
-                          ? CrossAxisAlignment.end
-                          : CrossAxisAlignment.start,
-                      children: [
-                        if (!mine)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 5),
-                            child: Text(isCustomer ? 'الزبون' : 'متجر النور',
-                                style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: PandaColors.grey500)),
-                          ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: mine ? PandaColors.ink : Colors.white,
-                            borderRadius: BorderRadiusDirectional.only(
-                              topStart: Radius.circular(mine ? 18 : 6),
-                              topEnd: Radius.circular(mine ? 6 : 18),
-                              bottomStart: const Radius.circular(18),
-                              bottomEnd: const Radius.circular(18),
-                            ),
-                          ),
-                          child: Text(text,
-                              style: TextStyle(
-                                  fontSize: 13.5,
-                                  height: 1.75,
-                                  color:
-                                      mine ? Colors.white : PandaColors.ink)),
+                      constraints: const BoxConstraints(maxWidth: 300),
+                      margin: const EdgeInsets.only(bottom: 11),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 15, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: msgs[i].$2 ? PandaColors.sky : _pPanel2,
+                        border: msgs[i].$2 ? null : Border.all(color: _pLine),
+                        borderRadius: BorderRadiusDirectional.only(
+                          topStart: Radius.circular(msgs[i].$2 ? 20 : 6),
+                          topEnd: Radius.circular(msgs[i].$2 ? 6 : 20),
+                          bottomStart: const Radius.circular(20),
+                          bottomEnd: const Radius.circular(20),
                         ),
-                      ],
+                      ),
+                      child: Text(tr(msgs[i].$1),
+                          style: TextStyle(
+                              fontFamily: 'Thmanyah',
+                              fontSize: 14,
+                              height: 1.7,
+                              color: msgs[i].$2
+                                  ? const Color(0xFF052231)
+                                  : Colors.white)),
                     ),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.only(top: 2, bottom: 2),
-                child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final q in quick)
-                    InkWell(
-                      onTap: () => _sendThread(key, q),
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 42),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                              color: PandaColors.sky.withValues(alpha: 0.65),
-                              width: 1.5),
-                        ),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(
-                              PhosphorIcons.chatCircle(
-                                  PhosphorIconsStyle.duotone),
-                              size: 15,
-                              color: PandaColors.deep),
-                          const SizedBox(width: 6),
-                          Text(q,
-                              style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: PandaColors.deep)),
-                        ]),
-                      ),
-                    ),
-                ]),
-              ),
-              _sysNote(PhosphorIcons.info(PhosphorIconsStyle.fill),
-                  'المراسلة والمكالمة داخل التطبيق بس: الأرقام ما تظهرش لبعضكم، والأرقام والروابط الخارجية محجوبة تلقائياً. جرّب تكتب رقم هاتف وشوف الحجب.'),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-          child: Container(
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: PandaColors.border, width: 1.5),
-            ),
-            child: Row(children: [
-              Expanded(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+          child: Row(children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                    color: _pPanel2,
+                    border: Border.all(color: _pLine),
+                    borderRadius: BorderRadius.circular(99)),
                 child: TextField(
                   controller: _threadInput,
-                  decoration: const InputDecoration(
-                    hintText: 'اكتب رسالتك...',
+                  style: const TextStyle(
+                      fontFamily: 'Thmanyah',
+                      fontSize: 14.5,
+                      height: 1.6,
+                      color: Colors.white),
+                  decoration: InputDecoration(
+                    hintText: tr('اكتب رسالتك…'),
+                    hintStyle: _pm(14),
                     border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
-                    contentPadding: EdgeInsetsDirectional.only(start: 13),
+                    contentPadding: const EdgeInsetsDirectional.only(
+                        start: 18, top: 14, bottom: 14),
                   ),
+                  onChanged: (_) => setState(() {}),
                   onSubmitted: (v) => _sendThread(key, v),
                 ),
               ),
-              InkWell(
-                onTap: () => _sendThread(key, _threadInput.text),
-                customBorder: const CircleBorder(),
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  decoration: const BoxDecoration(
-                      color: PandaColors.ink, shape: BoxShape.circle),
-                  child: Icon(
-                      PhosphorIcons.paperPlaneRight(PhosphorIconsStyle.fill),
-                      size: 19,
-                      color: Colors.white),
-                ),
+            ),
+            const SizedBox(width: 10),
+            InkWell(
+              onTap: () => _sendThread(key, _threadInput.text),
+              customBorder: const CircleBorder(),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutBack,
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                    color: _threadInput.text.trim().isEmpty
+                        ? _pPanel2
+                        : PandaColors.sky,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _pLine)),
+                child: Icon(
+                    PhosphorIcons.paperPlaneRight(PhosphorIconsStyle.fill),
+                    size: 21,
+                    color: _threadInput.text.trim().isEmpty
+                        ? _pMuted
+                        : const Color(0xFF052231)),
               ),
-            ]),
-          ),
+            ),
+          ]),
         ),
-      ],
+      ]),
     );
   }
 
@@ -2945,1029 +2761,943 @@ class _CourierTabsState extends State<CourierTabs> {
   void _sendThread(String key, String raw) {
     final text = raw.trim();
     if (text.isEmpty) return;
-    if (key == 'customer' && !_picked) {
-      _toast('يتاح التواصل مع الزبون بعد استلامك الطرد من المتجر.');
+    if (_contactRe.hasMatch(text)) {
+      _toast(tr(
+          'تمنعت الرسالة: الأرقام والروابط ما تتبعثش داخل المحادثة، خلي التواصل هنا في التطبيق.'));
       return;
     }
-    final blocked = _contactRe.hasMatch(text);
     setState(() {
-      _threadMsgs[key]!
-          .add((blocked ? '[انحجب رقم أو رابط خارجي لحمايتك]' : text, true));
+      _threadMsgs[key]!.add((text, true));
       _threadInput.clear();
     });
-    if (blocked) {
-      _toast('انحجب الرقم أو الرابط: المراسلة والمكالمة داخل التطبيق بس، '
-          'ورقمك ما يظهرش للطرف الثاني.');
-      return;
-    }
-    Future.delayed(const Duration(seconds: 1), () {
-      if (!mounted) return;
-      setState(() => _threadMsgs[key]!.add((
-            key == 'customer'
-                ? 'تمام، شكراً ليك. نستنى فيك، وكلّمني من التطبيق لما توصل.'
-                : 'تمام، الموظف يستنى فيك عند نقطة الاستلام.',
-            false
-          )));
-    });
   }
 
-  void _callCustomer() {
-    if (!_picked) {
-      _toast('يتاح الاتصال بالزبون بعد استلامك الطرد من المتجر.');
-      return;
-    }
-    openCall(context, 'الزبون — طلب #A-1042', 'زبونك');
+  // --- PAGE 5: أرباحي + حسابي (approved preview scr-earn / scr-account) --
+  // Earnings: deep balance panel (dashed ring), withdraw sheet with
+  // hold 1.8s, today/week dash + metrics, cash collected recorded
+  // separately from the 35 round wage (584 grouped cash), activity
+  // rows (round wage / cash appear once the round is done).
+  // Account: profile, vehicle, documents, language AR/EN segment
+  // (whole layout flips RTL/LTR, arrows mirror), location privacy
+  // sheet, consent revoke / re-consent, logout hold 1.8s, delete
+  // hold 3.0s gated on a chosen reason. أطـــلـــس stretched, dots
+  // protected (line-height >= 1.55), no excess/demo text.
+
+  double _balance = 142.5;
+  bool _roundPaid = false;
+  String? _deleteReason;
+
+  static const _eSurface = Color(0xFF131922);
+  static const _eSurface2 = Color(0xFF1A222E);
+  static const _eLine = Color(0x12FFFFFF);
+
+  String get _balanceLabel {
+    final v = _balance.toStringAsFixed(2);
+    return v.endsWith('.00') ? v.substring(0, v.length - 3) : v;
   }
 
-  Widget _supportView() {
-    const topics = <(String, String)>[
-      (
-        'الزبون ما يردش',
-        'راسله واتصل بيه داخل التطبيق من مهمتك، واستنى عند العنوان وقتاً معقولاً. لو ما ردش، سجّل «تعذّر التسليم» وارجع بالطرد للمتجر نفسه وأجر الإرجاع ينضاف ليك.'
-      ),
-      (
-        'أجري ما وصلش',
-        'أجر كل مهمة يبان قبل قبولها وينضاف لأرباحك أول ما تكمل التسليم بإثباته. لو ناقص، افتح تذكرة برقم المهمة وبنراجعوا سجلها.'
-      ),
-      (
-        'العنوان مش واضح',
-        'قبل الاستلام تشوف منطقة الزبون بس، والعنوان الدقيق والدبوس يبانوا بعد تأكيد الاستلام. راسل الزبون داخل التطبيق لعلامة أوضح، وأرقامكم مخفية.'
-      ),
-      (
-        'موقعي وخصوصيتي',
-        'موقعك يتتبع بس بموافقتك وانت متاح وفي مهمة جارية، ويوقف فوراً لو سكّرت التطبيق أو طلعت غير متاح أو ألغيت الموافقة من «أرباحي > الخصوصية والموقع».'
-      ),
-    ];
-    final selected = topics.where((t) => t.$1 == _supportTopic).firstOrNull;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
-      children: [
-        _head('دعم المندوبين',
-            'مهمة، أجر، عنوان، زبون أو موقع — نحن معاك وردنا يوصلك هنا وبإشعار.',
-            onBack: () => setState(() => _supportOpen = false)),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-              color: Colors.white, borderRadius: BorderRadius.circular(16)),
-          child: Row(children: [
-            Container(
-                width: 13,
-                height: 13,
-                decoration: const BoxDecoration(
-                    color: Color(0xFF22A06B), shape: BoxShape.circle)),
-            const SizedBox(width: 11),
-            const Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('الدعم متاح توا',
-                        style: TextStyle(
-                            fontFamily: 'Thmanyah',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            color: PandaColors.ink)),
-                    SizedBox(height: 2),
-                    Text(
-                        'الرد المعتاد خلال دقائق في أوقات العمل، والتذاكر العاجلة على طلب جارٍ تتقدم.',
-                        style: TextStyle(
-                            fontSize: 12,
-                            height: 1.65,
-                            color: PandaColors.grey500)),
-                  ]),
-            ),
-            const SizedBox(width: 8),
-            _pill('متصل', kind: 'ok'),
-          ]),
+  Widget _eCard(Widget child,
+          {EdgeInsets padding = const EdgeInsets.all(18),
+          Color? bg,
+          Color? border,
+          double radius = 24}) =>
+      Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: padding,
+        decoration: BoxDecoration(
+          color: bg ?? _eSurface,
+          border: Border.all(color: border ?? _eLine),
+          borderRadius: BorderRadius.circular(radius),
         ),
-        const Text('شنو موضوعك؟',
-            style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: PandaColors.grey700)),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final t in topics)
-            ChoiceChip(
-              label: Text(t.$1),
-              selected: _supportTopic == t.$1,
-              onSelected: (_) => setState(() => _supportTopic = t.$1),
-            ),
-        ]),
-        const SizedBox(height: 13),
-        _card(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(selected?.$1 ?? 'اختر موضوعاً',
-                style: const TextStyle(
-                    fontFamily: 'Thmanyah',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                    color: PandaColors.ink)),
-            const SizedBox(height: 7),
-            Text(
-                selected?.$2 ??
-                    'بنعرضولك الحل السريع أولاً، ولو ما نفعش افتح تذكرة تحت وفريق الدعم يكمل معاك.',
-                style: const TextStyle(
-                    fontSize: 13, height: 1.85, color: PandaColors.grey700)),
-          ]),
-        ),
-        _supportField(_supportRef, 'رقم المهمة (اختياري)', 'مثال: A-1042'),
-        _supportField(_supportMsg, 'احكيلنا شن صار',
-            'اكتب المشكلة بالتفصيل، وشنو تبي يصير...',
-            maxLines: 4),
-        _tapBtn('ارفق صور (اختياري)', PhosphorIcons.image(),
-            () => _toast('معاينة: هنا ترفق صور أو لقطات شاشة تقوّي تذكرتك.'),
-            kind: 'ghost'),
-        const SizedBox(height: 10),
-        _tapBtn('ابعث تذكرة الدعم',
-            PhosphorIcons.paperPlaneTilt(PhosphorIconsStyle.duotone), () {
-          if (_supportMsg.text.trim().isEmpty) {
-            _toast('اكتب مشكلتك أولاً باش يقدر الدعم يساعدك.');
-            return;
-          }
-          setState(() {
-            _supportTickets.insert(0, (
-              '${_supportTopic.isEmpty ? 'تذكرة دعم' : _supportTopic}'
-                  '${_supportRef.text.trim().isEmpty ? '' : ' · ${_supportRef.text.trim()}'}',
-              'استلمناها توا — الرد المعتاد خلال دقائق ويوصلك إشعار.',
-              'جديدة'
-            ));
-            _supportMsg.clear();
-          });
-          _toast('انبعثت تذكرة الدعم (معاينة) — ردنا يوصلك هنا وبإشعار، '
-              'ورقمك ما يظهرش لحد.');
-        }, kind: 'sky'),
-        _sec(PhosphorIcons.listBullets(PhosphorIconsStyle.duotone), 'تذاكرك'),
-        for (final t in _supportTickets)
-          _row(
-            leading: _ric(PhosphorIcons.headset(PhosphorIconsStyle.fill)),
-            title: t.$1,
-            sub: t.$2,
-            trailing: _pill(t.$3, kind: t.$3 == 'جديدة' ? 'sky' : 'warn'),
-          ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(2, 10, 2, 0),
-          child: Text(
-              'الدعم داخل التطبيق بس: ما تشاركش رمز التأكيد ولا بيانات بطاقتك مع حد، وفريق ATLAS ما يطلبهمش منك أبداً.',
+        child: child,
+      );
+
+  /// Amount + unit, digits always LTR (preview .ltr), unit smaller.
+  Widget _eAmount(String amount, double size, Color color,
+          {double unitSize = 14}) =>
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(amount, style: _ph(size, color)),
+          const SizedBox(width: 5),
+          Text(tr('د.ل'),
               style: TextStyle(
-                  fontSize: 12.5, height: 1.75, color: PandaColors.grey500)),
-        ),
-      ],
-    );
-  }
+                  fontFamily: 'Thmanyah',
+                  fontSize: unitSize,
+                  fontWeight: FontWeight.w800,
+                  height: 1.55,
+                  color: color)),
+        ]),
+      );
 
-  Widget _supportField(TextEditingController c, String label, String hint,
-      {int maxLines = 1}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 13),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label,
-            style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: PandaColors.grey700)),
-        const SizedBox(height: 7),
-        TextField(
-          controller: c,
-          maxLines: maxLines,
-          decoration: InputDecoration(
-            hintText: hint,
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide:
-                    const BorderSide(color: PandaColors.border, width: 1.5)),
-            enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide:
-                    const BorderSide(color: PandaColors.border, width: 1.5)),
-            focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide:
-                    const BorderSide(color: PandaColors.deep, width: 2)),
+  Widget _eSecTitle(String title) => Padding(
+        padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
+        child: Row(children: [
+          Container(
+            width: 8,
+            height: 8,
+            margin: const EdgeInsetsDirectional.only(start: 4, end: 12),
+            decoration: BoxDecoration(
+              color: PandaColors.sky,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                    color: PandaColors.sky.withValues(alpha: 0.18),
+                    spreadRadius: 3),
+              ],
+            ),
           ),
+          Expanded(child: Text(tr(title), style: _ph(17))),
+        ]),
+      );
+
+  Widget _eAvatar(IconData icon,
+          {double size = 52,
+          double radius = 18,
+          Color? bg,
+          Color? fg,
+          Color? border}) =>
+      Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: bg ?? PandaColors.sky.withValues(alpha: 0.13),
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(
+              color: border ?? PandaColors.sky.withValues(alpha: 0.22)),
         ),
-      ]),
+        child: Icon(icon, size: size * 0.46, color: fg ?? PandaColors.sky),
+      );
+
+  Widget _eSkyBtn(String label, VoidCallback onTap) => FilledButton(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+            backgroundColor: PandaColors.sky,
+            foregroundColor: const Color(0xFF052231),
+            minimumSize: const Size.fromHeight(54),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99))),
+        child: Text(tr(label),
+            style: const TextStyle(
+                fontFamily: 'Thmanyah',
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                height: 1.55)),
+      );
+
+  Widget _eDarkBtn(String label, VoidCallback onTap) => OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+            backgroundColor: _eSurface2,
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: _eLine),
+            minimumSize: const Size.fromHeight(54),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99))),
+        child: Text(tr(label),
+            style: const TextStyle(
+                fontFamily: 'Thmanyah',
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                height: 1.55)),
+      );
+
+  void _eSheet(Widget child) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF151B24),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+      builder: (_) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 26),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                    child: Container(
+                        width: 44,
+                        height: 5,
+                        decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.26),
+                            borderRadius: BorderRadius.circular(99)))),
+                const SizedBox(height: 18),
+                child,
+              ]),
+        ),
+      ),
     );
   }
 
-  // --- أرباحي وحسابي -------------------------------------------------------
+  Widget _eSheetHead(String title, [String? sub]) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr(title), style: _ph(21)),
+          if (sub != null) ...[
+            const SizedBox(height: 8),
+            Text(tr(sub),
+                style: TextStyle(
+                    fontFamily: 'Thmanyah',
+                    fontSize: 14,
+                    height: 1.75,
+                    color: _pMuted)),
+          ],
+        ],
+      );
+
+  Widget _ePrivRow(IconData icon, String text, {bool last = false}) =>
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          border: last ? null : const Border(bottom: BorderSide(color: _eLine)),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(icon, size: 19, color: PandaColors.sky)),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Text(tr(text),
+                  style: const TextStyle(
+                      fontFamily: 'Thmanyah',
+                      fontSize: 13.5,
+                      height: 1.75,
+                      color: Color(0xFFD7E6F0)))),
+        ]),
+      );
+
+  // --- أرباحي (scr-earn) ---------------------------------------------------
 
   Widget _earnings() {
-    if (_privacyOpen) return _privacyView();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
-      children: [
-        StaggeredEntrance(
-          index: 0,
-          child: Column(children: [
-            _head('أرباحي وحسابي',
-                'أرباحك وتوصيلاتك وتقييمك ومركبتك وأوراقك. بيانات معاينة.'),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(17),
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(22)),
-              child: Row(children: [
-                _letterAvatar('ي', size: 60, radius: 20),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('يوسف بن عمر',
-                            style: TextStyle(
-                                fontFamily: 'Thmanyah',
-                                fontSize: 19,
-                                fontWeight: FontWeight.w900,
-                                color: PandaColors.ink)),
-                        SizedBox(height: 3),
-                        Text(
-                            'مندوب ATLAS منذ 2025 · طرابلس · دراجة توصيل زرقاء',
-                            style: TextStyle(
-                                fontSize: 12.5, color: PandaColors.grey500)),
-                      ]),
-                ),
-                const SizedBox(width: 8),
-                _pill('4.9',
-                    kind: 'ok',
-                    icon: PhosphorIcons.star(PhosphorIconsStyle.fill)),
-              ]),
+    final todayEarn = 68 + (_roundDone ? 35 : 0);
+    final todayTrips = 4 + (_roundDone ? 3 : 0);
+    final tx = <(IconData, String, String, String, Color, bool)>[
+      if (_roundPaid)
+        (
+          PhosphorIcons.listChecks(),
+          'أجر جولة مجدولة — 5 وقفات',
+          'اليوم',
+          '+35',
+          _pGood,
+          false
+        ),
+      if (_cashTotal > 0)
+        (
+          PhosphorIcons.money(),
+          'كاش محصّل',
+          'اليوم',
+          '$_cashTotal',
+          _pWarn,
+          true
+        ),
+      (
+        PhosphorIcons.path(),
+        'رحلة توصيل — باب بن غشير',
+        'اليوم',
+        '+18',
+        _pGood,
+        false
+      ),
+      (
+        PhosphorIcons.path(),
+        'رحلة توصيل — حي الأندلس',
+        'اليوم',
+        '+15',
+        _pGood,
+        false
+      ),
+      (PhosphorIcons.path(), 'سحب لحسابك', 'أمس', '-100', Colors.white, false),
+      (
+        PhosphorIcons.path(),
+        'رحلة توصيل — الفرناج',
+        'أمس',
+        '+20',
+        _pGood,
+        false
+      ),
+    ];
+    return Container(
+      color: PandaColors.ink,
+      child: ListView(padding: EdgeInsets.zero, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+          child: Row(children: [
+            Expanded(child: Text(tr('أرباحي'), style: _ph(27))),
+            InkWell(
+              onTap: () => setState(() => _overlay = 'account'),
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                    color: _eSurface2,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _eLine)),
+                child:
+                    Icon(PhosphorIcons.user(), size: 21, color: Colors.white),
+              ),
             ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // Balance panel: deep gradient + dashed ring.
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              margin: const EdgeInsets.only(bottom: 14),
+              margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   begin: AlignmentDirectional.topStart,
                   end: AlignmentDirectional.bottomEnd,
-                  colors: [PandaColors.deep, PandaColors.ink],
-                  stops: [0, 0.84],
+                  colors: [
+                    Color(0xFF0E7FA8),
+                    Color(0xFF0A4258),
+                    Color(0xFF07293D)
+                  ],
+                  stops: [0, 0.58, 1],
                 ),
-                borderRadius: BorderRadius.circular(22),
+                border:
+                    Border.all(color: PandaColors.sky.withValues(alpha: 0.45)),
+                borderRadius: BorderRadius.circular(28),
               ),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('أرباحك القابلة للسحب',
-                        style: TextStyle(
-                            fontSize: 12.5, color: Color(0xFFCFE4F0))),
-                    const SizedBox(height: 4),
-                    Text('$_earn د.ل',
-                        style: const TextStyle(
-                            fontFamily: 'Thmanyah',
-                            fontSize: 34,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white)),
-                    const SizedBox(height: 2),
-                    Text(
-                        'من $_done توصيلات كملتها اليوم · أجر كل مهمة يبان قبل قبولها',
-                        style: const TextStyle(
-                            fontSize: 12.5, color: Color(0xFFCFE4F0))),
-                    const SizedBox(height: 14),
-                    _holdBtn(
-                        'اسحب أرباحك',
-                        PhosphorIcons.coins(PhosphorIconsStyle.duotone),
-                        () => _toast(
-                            'طلب سحب أرباحك $_earn د.ل تسجل (معاينة) — في النسخة الحقيقية يوصلك على حسابك المسجل عند الإدارة.'),
-                        bg: PandaColors.sky,
-                        fg: PandaColors.ink),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(28),
+                child: Stack(children: [
+                  PositionedDirectional(
+                    end: -96,
+                    top: -118,
+                    child: CustomPaint(
+                      size: const Size(230, 230),
+                      painter: _DashedRingPainter(const Color(0x598FD8F8)),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(tr('رصيدك القابل للسحب'),
+                              style: const TextStyle(
+                                  fontFamily: 'Thmanyah',
+                                  fontSize: 13,
+                                  height: 1.65,
+                                  color: Color(0xFFC9E6F5))),
+                          const SizedBox(height: 5),
+                          _eAmount(_balanceLabel, 45, Colors.white,
+                              unitSize: 18),
+                          const SizedBox(height: 16),
+                          _eSkyBtn('اسحب أرباحك', _withdrawSheet),
+                        ]),
+                  ),
+                ]),
+              ),
+            ),
+            // Today / week dash + metrics (same dash as مهامي).
+            _eCard(Column(children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(tr('أرباح اليوم'), style: _pm(13)),
+                      _eAmount('$todayEarn', 37, Colors.white, unitSize: 15),
+                      const SizedBox(height: 2),
+                      Text.rich(TextSpan(style: _pm(13), children: [
+                        TextSpan(
+                            text:
+                                '$todayTrips ${tr('رحلات اليوم')} · ${tr('كاش محصّل')}: '),
+                        TextSpan(
+                            text: '$_cashTotal ${tr('د.ل')}',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w900, color: _pWarn)),
+                      ])),
+                    ])),
+                const SizedBox(width: 12),
+                Column(children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    for (var i = 0; i < _weekBars.length; i++)
+                      Container(
+                        width: 9,
+                        height: 50 * _weekBars[i] / 100,
+                        margin:
+                            EdgeInsetsDirectional.only(start: i == 0 ? 0 : 5),
+                        decoration: BoxDecoration(
+                          gradient: i < 2
+                              ? null
+                              : const LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [PandaColors.sky, PandaColors.deep]),
+                          color: i < 2
+                              ? PandaColors.sky.withValues(alpha: 0.28)
+                              : null,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
                   ]),
+                  const SizedBox(height: 5),
+                  Text(tr('أرباح الأسبوع'), style: _pm(11)),
+                ]),
+              ]),
+              Container(
+                margin: const EdgeInsets.only(top: 16),
+                padding: const EdgeInsets.only(top: 16),
+                decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: _eLine))),
+                child: Row(children: [
+                  for (final (icon, value, label, color) in [
+                    (
+                      PhosphorIcons.target(),
+                      '96%',
+                      'نسبة القبول',
+                      PandaColors.sky
+                    ),
+                    (
+                      PhosphorIcons.lightning(),
+                      '98%',
+                      'الالتزام بالوقت',
+                      PandaColors.sky
+                    ),
+                    (
+                      PhosphorIcons.star(PhosphorIconsStyle.fill),
+                      '4.9',
+                      'تقييمك',
+                      _pWarn
+                    ),
+                    (
+                      PhosphorIcons.clock(),
+                      '5.5',
+                      'ساعات الشغل',
+                      PandaColors.sky
+                    ),
+                  ])
+                    Expanded(
+                        child: Column(children: [
+                      Icon(icon, size: 19, color: color),
+                      const SizedBox(height: 5),
+                      Text(value, style: _ph(16.5)),
+                      Text(tr(label),
+                          textAlign: TextAlign.center, style: _pm(11)),
+                    ])),
+                ]),
+              ),
+            ])),
+            // Cash collected: separate from the wage, never merged.
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                  colors: [
+                    _pWarn.withValues(alpha: 0.15),
+                    _eSurface,
+                  ],
+                  stops: const [0, 0.65],
+                ),
+                border: Border.all(color: _pWarn.withValues(alpha: 0.42)),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Row(children: [
+                _eAvatar(PhosphorIcons.money(),
+                    bg: _pWarn.withValues(alpha: 0.14),
+                    fg: _pWarn,
+                    border: _pWarn.withValues(alpha: 0.4)),
+                const SizedBox(width: 13),
+                Expanded(child: Text(tr('كاش محصّل'), style: _ph(17))),
+                _eAmount('$_cashTotal', 26, _pWarn),
+              ]),
             ),
-            _kpis([
-              (
-                PhosphorIcons.package(PhosphorIconsStyle.duotone),
-                '$_done',
-                'توصيلات مكتملة اليوم'
-              ),
-              (
-                PhosphorIcons.star(PhosphorIconsStyle.duotone),
-                '4.9',
-                'تقييمك من الزبائن والمتاجر'
-              ),
-            ]),
+            _eSecTitle('آخر الحركات'),
+            _eCard(
+              Column(children: [
+                for (var i = 0; i < tx.length; i++)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 2, vertical: 14),
+                    decoration: BoxDecoration(
+                      border: i == tx.length - 1
+                          ? null
+                          : const Border(bottom: BorderSide(color: _eLine)),
+                    ),
+                    child: Row(children: [
+                      _eAvatar(tx[i].$1,
+                          size: 42,
+                          radius: 14,
+                          bg: tx[i].$6 ? _pWarn.withValues(alpha: 0.14) : null,
+                          fg: tx[i].$6 ? _pWarn : null,
+                          border:
+                              tx[i].$6 ? _pWarn.withValues(alpha: 0.4) : null),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(tr(tx[i].$2), style: _ph(14.5)),
+                            Text(tr(tx[i].$3), style: _pm(12)),
+                          ])),
+                      const SizedBox(width: 8),
+                      _eAmount(tx[i].$4, 16, tx[i].$5, unitSize: 12),
+                    ]),
+                  ),
+              ]),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+            ),
           ]),
         ),
-        StaggeredEntrance(
-          index: 1,
-          child: Column(children: [
-            _sec(
-                PhosphorIcons.clockCounterClockwise(PhosphorIconsStyle.duotone),
-                'توصيلاتك اليوم'),
-            for (final h in _history)
-              _row(
-                leading:
-                    _ric(PhosphorIcons.package(PhosphorIconsStyle.duotone)),
-                title: h.$1,
-                sub: h.$2,
-                trailing: Text('+${h.$3} د.ل',
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: PandaColors.ink)),
-                onTap: () => _toast(
-                    'معاينة: تفاصيل التوصيلة وإثبات التسليم محفوظين في سجل المهمة.'),
-              ),
-            _sec(PhosphorIcons.moped(PhosphorIconsStyle.duotone),
-                'مركبتك وأوراقك'),
-            _row(
-              leading: _ric(PhosphorIcons.moped(PhosphorIconsStyle.duotone)),
-              title: 'دراجة توصيل زرقاء',
-              sub: 'المركبة المسجلة لمهامك في طرابلس',
-              trailing: _pill('مسجلة', kind: 'ok'),
-              onTap: () =>
-                  _toast('معاينة: بيانات مركبتك المسجلة عند إدارة ATLAS.'),
-            ),
-            _row(
-              leading:
-                  _ric(PhosphorIcons.briefcase(PhosphorIconsStyle.duotone)),
-              title: 'رخصة القيادة',
-              sub: 'موثقة · تتجدد قبل انتهائها بتنبيه من الإدارة',
-              trailing: _pill('موثقة', kind: 'ok'),
-              onTap: () => _toast('معاينة: رخصة قيادتك موثقة عند الإدارة.'),
-            ),
-            _row(
-              leading:
-                  _ric(PhosphorIcons.briefcase(PhosphorIconsStyle.duotone)),
-              title: 'أوراق الدراجة',
-              sub: 'موثقة · الملكية والتأمين مسجلين',
-              trailing: _pill('موثقة', kind: 'ok'),
-              onTap: () => _toast('معاينة: أوراق دراجتك موثقة عند الإدارة.'),
-            ),
-            _row(
-              leading:
-                  _ric(PhosphorIcons.shieldCheck(PhosphorIconsStyle.duotone)),
-              title: 'بطاقة الهوية',
-              sub: 'موثقة عند الإدارة · ما تظهرش للزبون ولا للمتجر',
-              trailing: _pill('موثقة', kind: 'ok'),
-              onTap: () =>
-                  _toast('معاينة: هويتك موثقة عند الإدارة، وما تظهرش للزبائن.'),
-            ),
-          ]),
-        ),
-        StaggeredEntrance(
-          index: 2,
-          child: Column(children: [
-            _sec(PhosphorIcons.lockKey(PhosphorIconsStyle.duotone),
-                'الخصوصية والموقع'),
-            _privacyCard(),
-            _sec(
-                PhosphorIcons.gear(PhosphorIconsStyle.duotone), 'حساب المندوب'),
-            _row(
-              leading: _ric(PhosphorIcons.moped(PhosphorIconsStyle.duotone)),
-              title: 'حالة التوفر',
-              sub: _appClosed
-                  ? 'التطبيق مغلق (محاكاة) — التتبع واقف'
-                  : !_consented
-                      ? 'بلا موافقة موقع — ما تقدرش تستلم مهام'
-                      : _available
-                          ? 'انت متاح لاستلام مهام جديدة'
-                          : 'انت غير متاح — التتبع واقف',
-              trailing: Icon(PhosphorIcons.caretLeft(),
-                  size: 18, color: PandaColors.grey300),
-              onTap: () => _goTab(0),
-            ),
-            _row(
-              leading: _ric(PhosphorIcons.headset(PhosphorIconsStyle.fill)),
-              title: 'دعم المندوبين',
-              sub: 'مشكلة في مهمة أو أجر أو زبون — افتح تذكرة دعم هنا',
-              trailing: Icon(PhosphorIcons.caretLeft(),
-                  size: 18, color: PandaColors.grey300),
-              onTap: () => setState(() {
-                _tab = 2;
-                _supportOpen = true;
-              }),
-            ),
-            _dangerZone(),
-          ]),
-        ),
-      ],
+      ]),
     );
   }
 
-  Widget _privacyCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(24)),
-      child: Column(children: [
-        _trackStrip(inCard: true),
-        _privRow(
-          PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
-          'مشاركة موقعي',
-          _consented
-              ? 'موافق — موقعك يتشارك بس وانت متاح وفي مهمة جارية، ويوقف فوراً لو سكّرت التطبيق أو طلعت غير متاح'
-              : 'مش موافق — ما تقدرش تكون متاح ولا تستلم مهام لين توافق',
-          trailing: Switch(
-            value: _consented,
-            activeTrackColor: PandaColors.deep,
-            onChanged: (_) {
-              if (_consented) {
-                _revokeConsent();
-              } else {
-                _consentSheet();
-              }
+  static const _weekBars = [38, 55, 46, 72, 62, 88, 100];
+
+  void _withdrawSheet() {
+    _eSheet(Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _eSheetHead('سحب الأرباح',
+              'المبلغ يتحوّل لحسابك المسجل عندنا. أكّد بالضغط المطوّل.'),
+          const SizedBox(height: 15),
+          _eCard(
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('المبلغ'), style: _pm(13)),
+            const SizedBox(height: 4),
+            _eAmount(_balanceLabel, 32, PandaColors.sky, unitSize: 16),
+          ])),
+          HoldToConfirmButton(
+            label: tr('اسحب أرباحك'),
+            hint: tr('اضغط مطوّلاً'),
+            showIcon: false,
+            backgroundColor: PandaColors.sky,
+            foregroundColor: const Color(0xFF052231),
+            fillColor: const Color(0xFF06222F).withValues(alpha: 0.28),
+            holdDuration: const Duration(milliseconds: 1800),
+            height: 54,
+            onConfirmed: () {
+              Navigator.of(context).pop();
+              setState(() => _balance = 0);
+              _toast(tr('تم طلب السحب — حيوصلك تأكيد في الرسائل.'));
             },
           ),
-        ),
-        _privRow(
-          PhosphorIcons.clock(PhosphorIconsStyle.duotone),
-          'سجل موقعك',
-          'نقاط مسار كل مهمة تنحفظ 30 يوماً بعد التسليم للمراجعة والشكاوى، وبعدها تنحذف تلقائياً. ما تنباع ولا تنشارك للإعلانات.',
-        ),
-        _privRow(
-          PhosphorIcons.house(PhosphorIconsStyle.duotone),
-          'عنوان الزبون',
-          'تشوف المنطقة بس قبل الاستلام، والعنوان الدقيق بعد تأكيد استلام الطرد، وينخفي بعد التسليم.',
-        ),
-        _privRow(
-          PhosphorIcons.shieldCheck(PhosphorIconsStyle.duotone),
-          'سياسة الخصوصية والموقع',
-          'شنو يتتبع، إمتى، من يشوفه، وإمتى يوقف فوراً',
-          trailing: Icon(PhosphorIcons.caretLeft(),
-              size: 18, color: PandaColors.grey300),
-          onTap: () => setState(() => _privacyOpen = true),
-        ),
-        const SizedBox(height: 9),
-        _holdBtn(
-          'إلغاء موافقة الموقع',
-          PhosphorIcons.lockKey(PhosphorIconsStyle.duotone),
-          _consented ? _revokeConsent : null,
-          bg: Colors.white,
-          fg: PandaColors.ink,
-        ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(2, 10, 2, 0),
-          child: Text(
-              'إلغاء الموافقة يوقف التتبع فوراً ويخليك غير متاح، وما توصلكش مهام جديدة لين توافق من جديد. ولو سكّرت التطبيق نهائياً أو كمّلت ورديتك، التتبع يوقف في نفس اللحظة بلا ما تحتاج تلغي.',
-              style: TextStyle(
-                  fontSize: 12.5, height: 1.75, color: PandaColors.grey500)),
-        ),
-        const SizedBox(height: 12),
-        _demoStep(
-          'سكّر التطبيق نهائياً أو ارجع لأول مرة بلا موافقة، وشوف حالة التتبع هنا وعند الزبون.',
-          [
-            _tapBtn(
-                _appClosed
-                    ? 'حاكي فتح التطبيق والرجوع متاحاً'
-                    : 'حاكي إغلاق التطبيق نهائياً',
-                PhosphorIcons.lockKey(PhosphorIconsStyle.duotone),
-                _toggleAppClosed,
-                kind: 'ghost',
-                height: 52),
-            _tapBtn(
-                'حاكي أول مرة (بلا موافقة موقع)',
-                PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
-                _simulateFirstTime,
-                kind: 'ghost',
-                height: 52),
-          ],
-        ),
-      ]),
-    );
+          const SizedBox(height: 10),
+          _eDarkBtn('إلغاء', () => Navigator.of(context).pop()),
+        ]));
   }
 
-  Widget _privRow(IconData icon, String title, String sub,
-      {Widget? trailing, VoidCallback? onTap}) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        margin: const EdgeInsets.only(bottom: 9),
-        decoration: BoxDecoration(
-            color: PandaColors.background,
-            borderRadius: BorderRadius.circular(16)),
-        child: Row(children: [
-          _ric(icon),
-          const SizedBox(width: 12),
-          Expanded(
+  // --- حسابي (scr-account) -------------------------------------------------
+
+  Widget _menuRow(IconData icon, String title, String sub,
+      {VoidCallback? onTap,
+      bool chevron = true,
+      bool last = false,
+      Color? iconBg,
+      Color? iconFg}) {
+    final row = Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 15),
+      decoration: BoxDecoration(
+        border: last ? null : const Border(bottom: BorderSide(color: _eLine)),
+      ),
+      child: Row(children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: iconBg ?? PandaColors.sky.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Icon(icon, size: 21, color: iconFg ?? PandaColors.sky),
+        ),
+        const SizedBox(width: 13),
+        Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title,
-                  style: const TextStyle(
-                      fontFamily: 'Thmanyah',
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      height: 1.45,
-                      color: PandaColors.ink)),
-              const SizedBox(height: 2),
-              Text(sub,
-                  style: const TextStyle(
-                      fontSize: 12.5, height: 1.6, color: PandaColors.grey500)),
-            ]),
-          ),
-          if (trailing != null) ...[const SizedBox(width: 8), trailing],
-        ]),
-      ),
-    );
-  }
-
-  Widget _dangerZone() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      margin: const EdgeInsets.fromLTRB(0, 22, 0, 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF7F7),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFF3CACA), width: 1.5),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(PhosphorIcons.warningCircle(PhosphorIconsStyle.duotone),
-              size: 21, color: PandaColors.badgeRed),
+          Text(tr(title), style: _ph(15.5)),
+          Text(tr(sub), style: _pm(12.5)),
+        ])),
+        if (chevron) ...[
           const SizedBox(width: 8),
-          const Text('الخروج وحذف الحساب',
-              style: TextStyle(
-                  fontFamily: 'Thmanyah',
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w900,
-                  color: PandaColors.ink)),
-        ]),
-        const SizedBox(height: 6),
-        const Text(
-            'تسجيل الخروج يطلعك من هذا الجهاز بس وأرباحك وسجل مهامك يقعدوا محفوظين. حذف الحساب نهائي وما يتراجعش.',
-            style: TextStyle(
-                fontSize: 12.5, height: 1.75, color: PandaColors.grey700)),
-        const SizedBox(height: 13),
-        _tapBtn('تسجيل الخروج', PhosphorIcons.arrowUUpRight(), _logoutSheet,
-            kind: 'ghost', height: 52),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(15),
-          margin: const EdgeInsets.only(top: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: const Color(0xFFF0B9B9), width: 1.5),
-          ),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Icon(PhosphorIcons.trash(PhosphorIconsStyle.duotone),
-                  size: 21, color: PandaColors.badgeRed),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text('حذف حساب المندوب نهائياً',
-                    style: TextStyle(
-                        fontFamily: 'Thmanyah',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                        color: PandaColors.badgeRed)),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            for (final t in [
-              'حسابك وسجل مهامك وتقييمك ينحذفوا نهائياً.',
-              'أرباح ما انسحبتش تضيع لو حذفت قبل سحبها.',
-              'ما تقدرش تستلم مهام جديدة لين تسجل وتتوثق من جديد.',
-            ])
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                          PhosphorIcons.warningCircle(
-                              PhosphorIconsStyle.duotone),
-                          size: 16,
-                          color: PandaColors.badgeRed),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(t,
-                            style: const TextStyle(
-                                fontSize: 12.5,
-                                height: 1.7,
-                                color: PandaColors.grey700)),
-                      ),
-                    ]),
-              ),
-            const SizedBox(height: 12),
-            _tapBtn('حذف الحساب',
-                PhosphorIcons.trash(PhosphorIconsStyle.duotone), _deleteSheet,
-                kind: 'danger', height: 52),
-          ]),
-        ),
+          Icon(forwardCaretIcon(), size: 18, color: _pMuted),
+        ],
       ]),
     );
+    if (onTap == null) return row;
+    return InkWell(
+        onTap: onTap, borderRadius: BorderRadius.circular(16), child: row);
   }
 
-  Widget _privacyView() {
-    final items = <(IconData, String, String)>[
-      (
-        PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
-        'موقع المندوب بموافقته الصريحة بس',
-        'قبل أول مرة يكون فيها المندوب «متاح» لازم يوافق بنفسه على مشاركة موقعه، بعد ما يقرأ علاش وإمتى ومن يشوفه. بلا موافقة ما يقدرش يكون متاح ولا يستلم مهام، ويقدر يلغي الموافقة في أي وقت من «أرباحي».'
-      ),
-      (
-        PhosphorIcons.moped(PhosphorIconsStyle.duotone),
-        'التتبع بس وهو متاح وفي توصيل جارٍ',
-        'موقع المندوب يتتبع بس لما يكون «متاح» وعنده مهمة توصيل جارية، وعنده مؤشر واضح «موقعك يتبع توا» طول المهمة. برا الوردية ما فيش تتبع.'
-      ),
-      (
-        PhosphorIcons.eye(PhosphorIconsStyle.fill),
-        'من يشوف موقع المندوب؟',
-        'زبون هذا الطلب بس، أثناء توصيل طلبه وبعد استلام المندوب للطلبية من المتجر، والمنصة للتشغيل والسلامة ومراجعة الشكاوى. المتاجر والزبائن الثانيين ما يشوفوش موقعه.'
-      ),
-      (
-        PhosphorIcons.lockKey(PhosphorIconsStyle.duotone),
-        'يوقف فوراً لما يطلع من التطبيق',
-        'لو المندوب سكّر التطبيق نهائياً، أو طلع غير متاح، أو كمّل ورديته، أو ألغى موافقته — التتبع يوقف في نفس اللحظة. الزبون وقتها يشوف «توقف تحديث موقع المندوب» وآخر موقع معروف ووقت آخر تحديث، بلا أي حركة وهمية على الخريطة.'
-      ),
-      (
-        PhosphorIcons.house(PhosphorIconsStyle.duotone),
-        'موقع الزبون: عنوان التوصيل بس',
-        'ما نتتبعوش حركة الزبون. المندوب يشوف منطقة التوصيل بس قبل استلام الطرد، والعنوان الدقيق يبان له بعد تأكيد الاستلام من المتجر، وينخفي بعد التسليم.'
-      ),
-      (
-        PhosphorIcons.clock(PhosphorIconsStyle.duotone),
-        'قداش يقعد سجل الموقع؟',
-        'نقاط مسار كل مهمة تنحفظ مع سجلها 30 يوماً بعد التسليم للمراجعة والشكاوى، وبعدها تنحذف تلقائياً. موقعك ما ينباع ولا ينشارك للإعلانات.'
-      ),
-      (
-        PhosphorIcons.phone(PhosphorIconsStyle.duotone),
-        'أرقام الهاتف مخفية',
-        'المراسلة والمكالمة بين الزبون والمندوب والمتجر داخل التطبيق بس، والأرقام ما تظهرش لبعضكم.'
-      ),
-    ];
-    final rows = items;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
-      children: [
-        _head('الخصوصية والموقع',
-            'بكلام واضح: شنو يتتبع، إمتى، من يشوفه، وإمتى يوقف فوراً. بيانات معاينة.',
-            onBack: () => setState(() => _privacyOpen = false)),
-        _card(
-          child: Column(children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const SizedBox(height: 14),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _ric(rows[i].$1),
-                const SizedBox(width: 12),
-                Expanded(
+  Widget _accountPage() {
+    return Container(
+      color: PandaColors.ink,
+      child: ListView(padding: EdgeInsets.zero, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+          child: Row(children: [
+            InkWell(
+              onTap: () => setState(() => _overlay = null),
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                    color: _eSurface2,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _eLine)),
+                child: Icon(backArrowIcon(), size: 20, color: Colors.white),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(tr('حسابي'), style: _ph(27))),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _eCard(Row(children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: PandaColors.sky.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                      color: PandaColors.sky.withValues(alpha: 0.22)),
+                ),
+                alignment: Alignment.center,
+                child: Text(isEnglish ? 'A' : 'أ',
+                    style: _ph(22, PandaColors.sky)),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(rows[i].$2,
-                            style: const TextStyle(
-                                fontFamily: 'Thmanyah',
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                                color: PandaColors.ink)),
-                        const SizedBox(height: 3),
-                        Text(rows[i].$3,
-                            style: const TextStyle(
-                                fontSize: 12.5,
-                                height: 1.75,
-                                color: PandaColors.grey500)),
-                      ]),
-                ),
-              ]),
-            ],
-          ]),
-        ),
-        _sysNote(PhosphorIcons.shieldCheck(PhosphorIconsStyle.fill),
-            'هذي قواعد المعاينة للخصوصية والموقع — النص النهائي لسياسة الخصوصية يُعلن قبل الإطلاق، وما يتغيرش عليك بلا إشعار واضح.'),
-      ],
-    );
-  }
-
-  // --- consent / privacy actions ------------------------------------------
-
-  void _consentSheet() {
-    final bullets = <(IconData, String, String)>[
-      (
-        PhosphorIcons.moped(PhosphorIconsStyle.duotone),
-        'علاش؟',
-        'باش نعرضولك مهام قريبة منك، والزبون يتابع طلبه على الخريطة بعد ما تستلم الطلبية، وللسلامة وإثبات مسار المهمة.'
-      ),
-      (
-        PhosphorIcons.clock(PhosphorIconsStyle.duotone),
-        'إمتى يتتبع؟',
-        'بس وانت «متاح» وعندك توصيل جارٍ، وعندك مؤشر واضح «موقعك يتبع توا». برا الوردية ما فيش تتبع.'
-      ),
-      (
-        PhosphorIcons.eye(PhosphorIconsStyle.fill),
-        'من يشوفه؟',
-        'زبون هذا الطلب بس أثناء توصيل طلبه، والمنصة للتشغيل والسلامة. المتاجر والزبائن الثانيين ما يشوفوش موقعك.'
-      ),
-      (
-        PhosphorIcons.lockKey(PhosphorIconsStyle.duotone),
-        'يوقف فوراً',
-        'لو سكّرت التطبيق نهائياً، أو طلعت غير متاح، أو كمّلت ورديتك. الزبون وقتها يشوف آخر موقع معروف ووقت آخر تحديث، بلا حركة وهمية.'
-      ),
-      (
-        PhosphorIcons.shieldCheck(PhosphorIconsStyle.duotone),
-        'تقدر توقفه أي وقت',
-        'من «أرباحي > الخصوصية والموقع». نقاط مسار المهمة تنحفظ 30 يوماً للشكاوى وبعدها تنحذف، وما تنباع ولا تنشارك للإعلانات.'
-      ),
-    ];
-    demoSheet(
-      context,
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Icon(PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
-                size: 24, color: PandaColors.deep),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: Text('فعّل موقعك باش تستلم مهام',
-                  style: TextStyle(
-                      fontFamily: 'Thmanyah',
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: PandaColors.ink)),
-            ),
-          ]),
-          const SizedBox(height: 8),
-          const Text(
-              'باش تكون «متاح» وتوصلك مهام قريبة، لازم توافق بنفسك على مشاركة موقعك. اقرأ شنو بيصير بالضبط قبل ما توافق:',
-              style: TextStyle(
-                  fontSize: 13.5, height: 1.7, color: PandaColors.grey700)),
-          const SizedBox(height: 12),
-          for (final b in bullets)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 11),
-              child:
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(b.$1, size: 21, color: PandaColors.deep),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: RichText(
-                    text: TextSpan(
-                      style: const TextStyle(
-                          fontFamily: 'Thmanyah',
-                          fontSize: 13,
-                          height: 1.7,
-                          color: PandaColors.grey700),
-                      children: [
-                        TextSpan(
-                            text: '${b.$2} ',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                color: PandaColors.ink)),
-                        TextSpan(text: b.$3),
-                      ],
-                    ),
-                  ),
-                ),
-              ]),
-            ),
-          _holdBtn('أوافق وأفعّل الموقع',
-              PhosphorIcons.mapPin(PhosphorIconsStyle.duotone), () {
-            Navigator.of(context).pop();
-            setState(() {
-              _consented = true;
-              _appClosed = false;
-              _available = true;
-              _lastUpdate = DateTime.now();
-            });
-            _toast(_activeTask
-                ? 'وافقت وفعّلت موقعك (معاينة) — انت متاح وموقعك يتبع توا لأن عندك مهمة جارية، وزبون هذا الطلب بس يشوفك.'
-                : 'وافقت وفعّلت موقعك (معاينة) — انت متاح والمهام القريبة بتوصلك، وما فيش زبون يشوف موقعك لين تبدأ توصيل.');
-          }),
-          const SizedBox(height: 9),
-          _tapBtn('لا، مش توا', PhosphorIcons.x(), () {
-            Navigator.of(context).pop();
-            setState(() => _available = false);
-            _toast('تمام، مش توا — بلا موافقة على الموقع ما تقدرش تكون متاح '
-                'ولا تستلم مهام. تقدر توافق أي وقت من «أرباحي > الخصوصية والموقع».');
-          }, kind: 'ghost'),
-          const Padding(
-            padding: EdgeInsets.only(top: 10),
-            child: Text(
-                'بلا موافقة ما تقدرش تكون متاح ولا تستلم مهام — وتقدر توافق بعدين في أي وقت. هذي معاينة، ما فيش موقع حقيقي يتشارك من هنا.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 12.5, height: 1.75, color: PandaColors.grey500)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _revokeConsent() {
-    if (!_consented) {
-      _toast(
-          'انت أصلاً مش موافق على مشاركة موقعك — التتبع واقف وما توصلكش مهام.');
-      return;
-    }
-    setState(() {
-      _consented = false;
-      _available = false;
-      _lastUpdate = DateTime.now();
-    });
-    _toast('انلغت موافقة الموقع (معاينة) — وقف التتبع فوراً وانت غير متاح، '
-        'وما توصلكش مهام جديدة لين توافق من جديد.');
-  }
-
-  void _toggleAppClosed() {
-    if (_appClosed) {
-      if (!_consented) {
-        setState(() => _appClosed = false);
-        _toast('فتحت التطبيق (محاكاة) — لازم توافق على الموقع أولاً باش تكون '
-            'متاح وتستلم مهام.');
-        _consentSheet();
-        return;
-      }
-      setState(() {
-        _appClosed = false;
-        _available = true;
-        _lastUpdate = DateTime.now();
-      });
-      _toast('فتحت التطبيق ورجعت متاح (معاينة) — كمل تحديث موقعك، وزبون '
-          'مهمتك الجارية بس يشوفك.');
-    } else {
-      setState(() {
-        _appClosed = true;
-        _available = false;
-        _lastUpdate = DateTime.now();
-      });
-      _toast('محاكاة: سكّرت التطبيق نهائياً — وقف تتبع موقعك فوراً. بدّل '
-          'للزبون وشوف «توقف تحديث موقع المندوب» وآخر تحديث.');
-    }
-  }
-
-  void _simulateFirstTime() {
-    setState(() {
-      _consented = false;
-      _available = false;
-      _appClosed = false;
-    });
-    _consentSheet();
-  }
-
-  // --- logout / delete sheets ----------------------------------------------
-
-  void _logoutSheet() {
-    demoSheet(
-      context,
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Icon(PhosphorIcons.arrowUUpRight(),
-                size: 24, color: PandaColors.deep),
-            const SizedBox(width: 8),
-            const Text('تسجيل الخروج؟',
-                style: TextStyle(
-                    fontFamily: 'Thmanyah',
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: PandaColors.ink)),
-          ]),
-          const SizedBox(height: 8),
-          const Text(
-              'بتطلع من حساب المندوب على هذا الجهاز بس. أرباحك وسجل مهامك وتقييمك يقعدوا محفوظين، وتقدر ترجع برقم هاتفك في أي وقت.',
-              style: TextStyle(
-                  fontSize: 13.5, height: 1.7, color: PandaColors.grey700)),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(2, 10, 2, 0),
-            child: Text(
-                'التأكيد بالضغط المطوّل 1.8 ثانية — سيّب صبعك بدري يلغي. الإجراء ينسجل في سجل إجراءات الحساب (معاينة).',
-                style: TextStyle(
-                    fontSize: 12.5, height: 1.75, color: PandaColors.grey500)),
-          ),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
-                child: _tapBtn('إلغاء', PhosphorIcons.x(),
-                    () => Navigator.of(context).pop(),
-                    kind: 'ghost')),
-            const SizedBox(width: 9),
-            Expanded(
-              flex: 2,
-              child:
-                  _holdBtn('تسجيل الخروج', PhosphorIcons.arrowUUpRight(), () {
-                Navigator.of(context).pop();
-                _toast('تم تسجيل الخروج (معاينة) — حسابك وبياناتك محفوظين، '
-                    'والإجراء انسجل في سجل الحساب.');
-                Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const OtpLoginScreen()));
-              }, bg: PandaColors.ink),
-            ),
-          ]),
-        ],
-      ),
-    );
-  }
-
-  void _deleteSheet() {
-    String? reason;
-    demoSheet(
-      context,
-      StatefulBuilder(builder: (sheet, setSheet) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Icon(PhosphorIcons.trash(PhosphorIconsStyle.duotone),
-                  size: 24, color: PandaColors.badgeRed),
+                    Text(tr('سلام، أحمد'), style: _ph(17)),
+                    Text(tr('مندوب معتمد — طرابلس'), style: _pm(13)),
+                  ])),
               const SizedBox(width: 8),
-              const Text('حذف الحساب نهائياً؟',
-                  style: TextStyle(
-                      fontFamily: 'Thmanyah',
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: PandaColors.ink)),
-            ]),
-            const SizedBox(height: 8),
-            const Text(
-                'هذي خطوة ما تتراجعش. قبل ما تكمل، تأكد إنك فاهم شنو بيصير:',
-                style: TextStyle(
-                    fontSize: 13.5, height: 1.7, color: PandaColors.grey700)),
-            const SizedBox(height: 10),
-            for (final t in [
-              'حساب المندوب وسجل مهامك وتقييمك ينحذفوا نهائياً.',
-              'أرباح ما انسحبتش تضيع لو حذفت قبل سحبها.',
-              'ما تقدرش تستلم مهام جديدة لين تسجل وتتوثق من جديد.',
-            ])
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                          PhosphorIcons.warningCircle(
-                              PhosphorIconsStyle.duotone),
-                          size: 16,
-                          color: PandaColors.badgeRed),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(t,
-                            style: const TextStyle(
-                                fontSize: 12.5,
-                                height: 1.7,
-                                color: PandaColors.grey700)),
-                      ),
-                    ]),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: _pGood.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(tr('تم'),
+                    style: const TextStyle(
+                        fontFamily: 'Thmanyah',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        height: 1.55,
+                        color: _pGood)),
               ),
-            const SizedBox(height: 12),
-            const Text('علاش تبي تحذف حسابك؟',
-                style: TextStyle(
-                    fontWeight: FontWeight.w800, color: PandaColors.ink)),
-            const SizedBox(height: 8),
+            ])),
+            _eCard(
+              Column(children: [
+                _menuRow(PhosphorIcons.car(), 'مركبتي',
+                    'هيونداي أكسنت — لوحة 5-12345'),
+                _menuRow(PhosphorIcons.fileText(), 'أوراقي',
+                    'الهوية والرخصة معتمدات — التجديد بعد 8 شهور',
+                    last: true),
+              ]),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+            ),
+            _eSecTitle('الإعدادات'),
+            _eCard(
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                _eAvatar(PhosphorIcons.globe(), size: 42, radius: 14),
+                const SizedBox(width: 13),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(tr('اللغة'), style: _ph(17)),
+                      Text(tr('لغة التطبيق'), style: _pm(13)),
+                    ])),
+              ]),
+              const SizedBox(height: 13),
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: _eSurface2,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(children: [
+                  for (final (code, label) in [
+                    ('ar', 'العربية'),
+                    ('en', 'English'),
+                  ])
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          if (atlasLanguage.value == code) return;
+                          setState(() => atlasLanguage.value = code);
+                          _toast(tr('تبدلت اللغة.'));
+                        },
+                        borderRadius: BorderRadius.circular(99),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 260),
+                          curve: AtlasMotion.ease,
+                          constraints: const BoxConstraints(minHeight: 46),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: atlasLanguage.value == code
+                                ? PandaColors.sky
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(label,
+                              style: TextStyle(
+                                  fontFamily: 'Thmanyah',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.55,
+                                  color: atlasLanguage.value == code
+                                      ? const Color(0xFF052231)
+                                      : _pMuted)),
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
+            ])),
+            _eCard(
+              Column(children: [
+                _menuRow(PhosphorIcons.shield(), 'خصوصية الموقع',
+                    'إمتى يتشغّل موقعك وإمتى يوقف',
+                    onTap: _privacySheet),
+                if (_consented)
+                  _menuRow(PhosphorIcons.mapPin(), 'اسحب موافقة الموقع',
+                      'يوقف التتبع طول وتطفي إتاحتك',
+                      chevron: false,
+                      last: true,
+                      iconBg: _pWarn.withValues(alpha: 0.12),
+                      iconFg: _pWarn,
+                      onTap: _revokeConsent)
+                else
+                  _menuRow(PhosphorIcons.mapPin(), 'أوافق على مشاركة الموقع',
+                      'بلا موافقة ما نقدروش نفعّلوك ولا نبعثولك مهام',
+                      last: true,
+                      iconBg: _pGood.withValues(alpha: 0.12),
+                      iconFg: _pGood,
+                      onTap: _consentSheet),
+              ]),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+            ),
+            const SizedBox(height: 6),
+            HoldToConfirmButton(
+              label: tr('تسجيل الخروج'),
+              hint: tr('اضغط مطوّلاً'),
+              showIcon: false,
+              backgroundColor: _eSurface2,
+              foregroundColor: Colors.white,
+              fillColor: PandaColors.sky.withValues(alpha: 0.28),
+              borderColor: _eLine,
+              holdDuration: const Duration(milliseconds: 1800),
+              height: 54,
+              onConfirmed: () => _exitCourier(deleted: false),
+            ),
+            const SizedBox(height: 18),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 0, 2, 9),
+              child: Text(
+                  tr('ينحذف حسابك وبياناتك وما يرجعش — اضغط مطوّلاً 3 ثواني للتأكيد.'),
+                  style: _pm(13)),
+            ),
+            Text(tr('علاش تبي تحذف حسابك؟'), style: _ph(15)),
+            const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final r in [
+              for (final reason in [
                 'ما عادش نستخدم التطبيق',
                 'عندي حساب ثاني',
                 'قلق على خصوصيتي',
                 'سبب ثاني',
               ])
-                ChoiceChip(
-                  label: Text(r),
-                  selected: reason == r,
-                  onSelected: (_) => setSheet(() => reason = r),
+                InkWell(
+                  onTap: () => setState(() => _deleteReason = reason),
+                  borderRadius: BorderRadius.circular(99),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: AtlasMotion.ease,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: _deleteReason == reason
+                          ? _pBad.withValues(alpha: 0.16)
+                          : _eSurface2,
+                      border: Border.all(
+                          color: _deleteReason == reason
+                              ? _pBad.withValues(alpha: 0.55)
+                              : _eLine),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(tr(reason),
+                        style: TextStyle(
+                            fontFamily: 'Thmanyah',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            height: 1.55,
+                            color: _deleteReason == reason
+                                ? const Color(0xFFFF9B9B)
+                                : _pMuted)),
+                  ),
                 ),
             ]),
-            const SizedBox(height: 16),
-            _holdBtn(
-              reason == null ? 'اختر سبباً أولاً' : 'حذف الحساب نهائياً',
-              PhosphorIcons.trash(PhosphorIconsStyle.duotone),
-              reason == null
+            const SizedBox(height: 14),
+            HoldToConfirmButton(
+              label: tr('حذف الحساب نهائياً'),
+              hint: tr('اضغط مطوّلاً'),
+              showIcon: false,
+              backgroundColor: _pBad.withValues(alpha: 0.12),
+              foregroundColor: const Color(0xFFFF9B9B),
+              fillColor: _pBad.withValues(alpha: 0.35),
+              borderColor: _pBad.withValues(alpha: 0.4),
+              holdDuration: const Duration(milliseconds: 3000),
+              height: 54,
+              onConfirmed: _deleteReason == null
                   ? null
-                  : () {
-                      Navigator.of(sheet).pop();
-                      _toast('معاينة: انسجل طلب حذف الحساب في سجل الإجراءات — '
-                          'هنا يتنفذ الحذف النهائي في النسخة الحقيقية، وحسابك ما انحذفش.');
-                    },
-              bg: PandaColors.badgeRed,
-              duration: const Duration(milliseconds: 3000),
+                  : () => _exitCourier(deleted: true),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(2, 10, 2, 0),
-              child: Text(
-                  'اضغط مطولاً 3 ثواني وخلّي صبعك على الزر لين يكمل الشريط — لو سيّبته بدري يلغي ويرجع من الصفر. الإجراء ينسجل في سجل إجراءات الحساب. هذي معاينة، ما يتنفذش حذف حقيقي.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.75,
-                      color: PandaColors.grey500)),
-            ),
-            const SizedBox(height: 9),
-            _tapBtn('إلغاء، بنخلي حسابي', PhosphorIcons.x(),
-                () => Navigator.of(sheet).pop(),
-                kind: 'ghost'),
-          ],
-        );
-      }),
+          ]),
+        ),
+      ]),
     );
   }
+
+  void _privacySheet() {
+    _eSheet(Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _eSheetHead('خصوصية موقعك'),
+          const SizedBox(height: 6),
+          _ePrivRow(PhosphorIcons.mapPin(),
+              'موقعك يتشغّل بس في حالتين مع بعض: انت متاح للشغل، وعندك مهمة نشطة قبلتها.'),
+          _ePrivRow(PhosphorIcons.mapPin(),
+              'يوقف طول لما تسكّر التطبيق بالكامل، أو تطفي الإتاحة، أو تسحب موافقتك من هنا. الزبون وقتها يشوف «توقف التتبع» وآخر وقت تحديث، مش موقعك.'),
+          _ePrivRow(PhosphorIcons.mapPin(),
+              'عنوان الزبون: منطقة بس قبل الاستلام، كامل بعد الاستلام، ويختفي بعد التسليم أو الرجعة.',
+              last: true),
+          const SizedBox(height: 18),
+          _eSkyBtn('سكّر', () => Navigator.of(context).pop()),
+        ]));
+  }
+
+  // --- consent / revoke / exit ---------------------------------------------
+
+  void _consentSheet() {
+    _eSheet(Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _eSheetHead('موافقة على مشاركة الموقع',
+              'قبل ما تتفعّل وتوصلك المهام، لازم توافق بصراحة على مشاركة موقعك. هذي حدودها بالضبط:'),
+          const SizedBox(height: 6),
+          _ePrivRow(PhosphorIcons.shield(),
+              'الموقع يتشغّل بس وانت متاح للشغل وعندك مهمة نشطة.'),
+          _ePrivRow(PhosphorIcons.shield(),
+              'يوقف طول لما تسكّر التطبيق بالكامل، أو تطفي الإتاحة، أو تسحب موافقتك.'),
+          _ePrivRow(PhosphorIcons.shield(),
+              'الزبون يشوف موقعك أثناء رحلته بس، ولما يوقف التتبع يشوف «توقف التتبع» وآخر وقت تحديث.'),
+          _ePrivRow(PhosphorIcons.shield(),
+              'عنوان الزبون يبان لك منطقة بس قبل الاستلام، والعنوان الكامل بعد ما تستلم الطرد، ويختفي بعد التسليم.',
+              last: true),
+          const SizedBox(height: 18),
+          _eSkyBtn('أوافق وأفعّل موقعي', () {
+            Navigator.of(context).pop();
+            setState(() {
+              _consented = true;
+              _available = true;
+              _appClosed = false;
+              _lastUpdate = DateTime.now();
+            });
+            _toast(tr(
+                'تمت الموافقة — موقعك يتشغّل بس وانت متاح وعندك مهمة نشطة.'));
+          }),
+          const SizedBox(height: 10),
+          _eDarkBtn('مش توا', () {
+            Navigator.of(context).pop();
+            _toast(tr(
+                'بلا موافقة ما نقدروش نفعّلوك ولا نبعثولك مهام — تقدر توافق في أي وقت من حسابي.'));
+          }),
+        ]));
+  }
+
+  void _revokeConsent() {
+    setState(() {
+      _consented = false;
+      _available = false;
+      _lastUpdate = DateTime.now();
+    });
+    _toast(tr(
+        'سحبت موافقة الموقع — التتبع وقف وإتاحتك طفت. تقدر توافق من جديد في أي وقت.'));
+  }
+
+  /// Preview resetToEntry: fresh courier state, back to the start.
+  void _exitCourier({required bool deleted}) {
+    setState(() {
+      _consented = false;
+      _available = false;
+      _appClosed = false;
+      _paused = false;
+      _tab = 0;
+      _overlay = null;
+      _thread = null;
+      _stopIdx = 0;
+      _stopPhoto = false;
+      _cashGot = false;
+      _cashTotal = 0;
+      _failedIdx = null;
+      _roundAccepted = false;
+      _roundDeclined = false;
+      _roundDone = false;
+      _roundPaid = false;
+      _returnAccepted = false;
+      _balance = 142.5;
+      _deleteReason = null;
+      _clearStopCode();
+    });
+    _toast(tr(deleted ? 'انحذف الحساب — رجعناك للبداية.' : 'تم تسجيل الخروج.'));
+    if (deleted) {
+      widget.onDeleteAccount?.call();
+    } else {
+      widget.onLogout?.call();
+    }
+  }
+}
+
+/// Dashed ring on the balance panel (preview ::after dashed circle).
+class _DashedRingPainter extends CustomPainter {
+  const _DashedRingPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final rect = Offset.zero & size;
+    const dash = 0.14;
+    const gap = 0.09;
+    for (var a = 0.0; a < 6.2832; a += dash + gap) {
+      canvas.drawArc(rect.deflate(1), a, dash, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRingPainter old) => old.color != color;
 }
 
 // ---------------------------------------------------------------------------
@@ -4064,7 +3794,7 @@ List<_PendingStore> _pendingStores() => [
         id: 'wahat',
         name: 'متجر الواحة للعطور',
         initial: 'و',
-        city: 'طرابلس',
+        city: tr('طرابلس'),
         area: 'حي الأندلس',
         owner: 'يوسف الحداد',
         activity: 'عطور وعناية',
@@ -4094,11 +3824,11 @@ List<_PendingStore> _pendingStores() => [
             desc: 'رخصة تجارية · انرفعت 28 ديسمبر',
             ok: true,
             file: 'رخصة-النشاط.pdf',
-            rows: const [
+            rows: [
               ('النشاط', 'تجارة عطور ومستحضرات عناية'),
               ('رقم الرخصة', '•••• 2046'),
               ('سارية لين', 'ديسمبر 2026'),
-              ('المدينة', 'طرابلس'),
+              ('المدينة', tr('طرابلس')),
             ],
           ),
           _AdminDoc(
@@ -4107,9 +3837,9 @@ List<_PendingStore> _pendingStores() => [
             desc: 'عقد إيجار محل ومخزن · انرفع 28 ديسمبر',
             ok: true,
             file: 'عقد-المحل-والمخزن.pdf',
-            rows: const [
+            rows: [
               ('المكان', 'محل + مخزن خاص بالمتجر'),
-              ('العنوان', 'طرابلس · حي الأندلس'),
+              (tr('العنوان'), 'طرابلس · حي الأندلس'),
               ('العقد ساري لين', 'يونيو 2027'),
               ('التجهيز والتغليف', 'داخل المحل، عند المتجر نفسه'),
             ],
@@ -4166,7 +3896,7 @@ List<_PendingStore> _pendingStores() => [
         id: 'maktaba',
         name: 'مكتبة المدينة',
         initial: 'م',
-        city: 'بنغازي',
+        city: tr('بنغازي'),
         area: 'وسط البلاد',
         owner: 'سارة المنصوري',
         activity: 'كتب وقرطاسية',
@@ -4196,11 +3926,11 @@ List<_PendingStore> _pendingStores() => [
             desc: 'رخصة تجارية · انرفعت 27 ديسمبر',
             ok: true,
             file: 'رخصة-النشاط.pdf',
-            rows: const [
+            rows: [
               ('النشاط', 'مكتبة وقرطاسية'),
               ('رقم الرخصة', '•••• 1173'),
               ('سارية لين', 'أكتوبر 2026'),
-              ('المدينة', 'بنغازي'),
+              ('المدينة', tr('بنغازي')),
             ],
           ),
           _AdminDoc(
@@ -4279,7 +4009,7 @@ Widget _admPill(String label, String kind) {
       style: TextStyle(
           fontFamily: 'Thmanyah',
           fontSize: 12.5,
-          height: 1.35,
+          height: 1.55,
           fontWeight: FontWeight.w700,
           color: fg),
     ),
@@ -4300,7 +4030,7 @@ Widget _admSection(IconData icon, String title,
             style: const TextStyle(
               fontFamily: 'Thmanyah',
               fontSize: 18,
-              height: 1.45,
+              height: 1.55,
               fontWeight: FontWeight.w800,
               color: PandaColors.ink,
             ),
@@ -4465,7 +4195,7 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
   final _audit = <(IconData, String, String, String)>[
     (
       PhosphorIcons.briefcase(PhosphorIconsStyle.duotone),
-      'مراجعة ملف متجر (بيانات تجربة)',
+      'مراجعة ملف متجر ()',
       'متجر الواحة للعطور — الأوراق انفتحت قبل أي قرار اعتماد.',
       'اليوم',
     ),
@@ -4500,7 +4230,7 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
       _addAudit(
         PhosphorIcons.shieldCheck(PhosphorIconsStyle.duotone),
         label,
-        '${msg.replaceAll(' (معاينة)', '')} — انأكد بالضغط المطوّل.',
+        '${msg.replaceAll('', '')} — انأكد بالضغط المطوّل.',
       );
     });
     _admToast(context, msg);
@@ -4516,8 +4246,8 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
         'قرار الإدارة انأكد بالضغط المطوّل ووصل للطرفين بكلام واضح.',
       );
     });
-    _admToast(context,
-        'سجلنا قرارك على $what (معاينة) — القرار يوصل للطرفين بكلام واضح.');
+    _admToast(
+        context, 'سجلنا قرارك على $what — القرار يوصل للطرفين بكلام واضح.');
   }
 
   /// Preview adminStoreDecide: approve / request docs / reject a pending
@@ -4529,21 +4259,21 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
           'معتمد وموثّق',
           'ok',
           'اعتمدت المتجر ووثّقته بعد مراجعة أوراقه — ظهرت عنده شارة «متجر موثّق» ومنتجاته تولي ظاهرة للزبائن.',
-          'اعتمدت ووثّقت ${s.name} (معاينة) — بعد ما شفت أوراقه وهدرزت معاه.',
+          'اعتمدت ووثّقت ${s.name} — بعد ما شفت أوراقه وهدرزت معاه.',
           'تمام، راجعنا أوراقك واعتمدنا متجرك ووثّقناه. أهلاً بيك في ATLAS، ومنتجاتك تولي ظاهرة للزبائن.',
         ),
       'docs' => (
           'انطلب استكمال الأوراق',
           'warn',
           'طلبت من المتجر استكمال أوراقه — يقعد بلا شارة توثيق وبلا ظهور للزبائن لين تكتمل، والطلب وصله في محادثة الاعتماد.',
-          'طلبت من ${s.name} استكمال الأوراق (معاينة) — وصله الطلب في المحادثة.',
+          'طلبت من ${s.name} استكمال الأوراق — وصله الطلب في المحادثة.',
           'راجعنا ملفك، ونحتاجوا تستكمل الأوراق الناقصة قبل الاعتماد. ارفعها في ملفك وعلّمنا هنا.',
         ),
       _ => (
           'قرارك: رفض الاعتماد',
           'warn',
           'رفضت طلب الاعتماد — القرار وسببه يوصلوا للمتجر بكلام واضح في محادثة الاعتماد، وما يظهرش للزبائن.',
-          'رفضت طلب اعتماد ${s.name} (معاينة) — القرار يوصله بكلام واضح.',
+          'رفضت طلب اعتماد ${s.name} — القرار يوصله بكلام واضح.',
           'راجعنا ملفك، وللأسف ما نقدروش نعتمدوا المتجر توا. لو تغير وضع أوراقك تقدر تقدم من جديد.',
         ),
     };
@@ -4598,7 +4328,7 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
         ),
         const SizedBox(height: 4),
         const Text(
-          'انت مدير المتاجر بس: اعتماد وإيقاف وشكاوى واعتدال تقييمات وأداء كل متجر — المنصة بلا مخازن، والمخزون عند كل متجر. بيانات معاينة.',
+          'انت مدير المتاجر بس: اعتماد وإيقاف وشكاوى واعتدال تقييمات وأداء كل متجر — المنصة بلا مخازن، والمخزون عند كل متجر. .',
           style:
               TextStyle(fontSize: 14, height: 1.75, color: PandaColors.grey700),
         ),
@@ -4642,15 +4372,13 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
         _admSection(
           PhosphorIcons.scales(PhosphorIconsStyle.duotone),
           'الشكاوى المفتوحة',
-          chip: _complaintCountDropped
-              ? 'نقص العدد بعد قرارك (معاينة)'
-              : '4 شكاوى',
+          chip: _complaintCountDropped ? 'نقص العدد بعد قرارك' : '4 شكاوى',
         ),
         _complaintCard(),
         _admSection(
           PhosphorIcons.flag(),
           'تقييمات مسيئة مبلغ عليها',
-          chip: _modCountDropped ? 'نقص العدد بعد قرارك (معاينة)' : 'بلاغان',
+          chip: _modCountDropped ? 'نقص العدد بعد قرارك' : 'بلاغان',
         ),
         _reviewCard(),
         _admSection(
@@ -4661,7 +4389,7 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
         _admSection(
           PhosphorIcons.listBullets(PhosphorIconsStyle.duotone),
           'سجل تدقيق الإدارة',
-          chip: 'معاينة',
+          chip: tr('معاينة'),
           chipKind: 'sky',
         ),
         _auditBox(),
@@ -4963,7 +4691,7 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
                     : () => _adminDone(
                           label: 'موقوف مؤقتاً',
                           msg:
-                              'أوقفت $name مؤقتاً (معاينة) — منتجاته ما تظهرش لين يتصلح وضعه.',
+                              'أوقفت $name مؤقتاً — منتجاته ما تظهرش لين يتصلح وضعه.',
                           apply: () => _suspended.add(name),
                         ),
               ),
@@ -5041,7 +4769,7 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
                         : () => _adminDone(
                               label: 'استرجع حق الزبون',
                               msg:
-                                  'استرجعت حق الزبون في طلب #P-0910 (معاينة) — المبلغ رجع لمحفظته والمنتج يرجع لمتجره.',
+                                  'استرجعت حق الزبون في طلب #P-0910 — المبلغ رجع لمحفظته والمنتج يرجع لمتجره.',
                               apply: () =>
                                   _complaintDecision = 'استرجع حق الزبون',
                               dropComplaintCount: true,
@@ -5125,7 +4853,7 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
                         : () => _adminDone(
                               label: 'انحذف التعليق',
                               msg:
-                                  'انحذف التعليق المسيء (معاينة) — وصاحبه ما يعرفش من بلّغ.',
+                                  'انحذف التعليق المسيء — وصاحبه ما يعرفش من بلّغ.',
                               apply: () => _reviewDecision = 'انحذف التعليق',
                               dropModCount: true,
                             ),
@@ -5220,7 +4948,7 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
                       ),
                     )
                   else
-                    Icon(PhosphorIcons.caretLeft(),
+                    Icon(forwardCaretIcon(),
                         size: 18, color: PandaColors.mutedText),
                 ],
               ),
@@ -5245,7 +4973,7 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
           title: 'إدارة ومراقبة المتاجر',
           sub: 'أداء والتزام كل متجر — مخزونه وتجهيزه عنده هو',
           onTap: () => _admToast(context,
-              'معاينة: متابعة أداء المتاجر والتزامها — المخزون والتجهيز والتغليف مسؤولية كل متجر.'),
+              'متابعة أداء المتاجر والتزامها — المخزون والتجهيز والتغليف مسؤولية كل متجر.'),
         ),
         row(
           icon: PhosphorIcons.scales(PhosphorIconsStyle.duotone),
@@ -5279,21 +5007,21 @@ class _AdminApprovalSectionState extends State<AdminApprovalSection> {
           title: 'إعلانات البداية والمواضع الممولة',
           sub: 'عدّاد وتخطي وسقف يومي لكل مستخدم',
           onTap: () => _admToast(context,
-              'معاينة: إعلانات بداية بعدّاد وتخطي وسقف يومي، وكل موضع ممول موسوم «إعلان».'),
+              'إعلانات بداية بعدّاد وتخطي وسقف يومي، وكل موضع ممول موسوم «إعلان».'),
         ),
         row(
           icon: PhosphorIcons.shieldCheck(PhosphorIconsStyle.duotone),
           title: 'اعتدال المحتوى والعقوبات',
           sub: 'تدرج واضح قبل أي إيقاف',
-          onTap: () => _admToast(
-              context, 'معاينة: اعتدال محتوى وعقوبات متدرجة بقواعد معلنة.'),
+          onTap: () =>
+              _admToast(context, 'اعتدال محتوى وعقوبات متدرجة بقواعد معلنة.'),
         ),
         row(
           icon: PhosphorIcons.slidersHorizontal(PhosphorIconsStyle.duotone),
           title: 'إعدادات الأرقام',
           sub: 'مهل وحدود وأسعار إعلانات — قرار إدارة',
           onTap: () => _admToast(context,
-              'معاينة: أرقام التشغيل إعدادات قابلة للتعديل بقرار الإدارة، بلا قيم نهائية موعودة هنا.'),
+              'أرقام التشغيل إعدادات قابلة للتعديل بقرار الإدارة، بلا قيم نهائية موعودة هنا.'),
         ),
       ],
     );
@@ -5449,10 +5177,10 @@ class _AdminStoreReviewScreenState extends State<_AdminStoreReviewScreen> {
               ),
             ),
             Text(
-              'شوف بياناته وأوراقه ومنتجاته، وراسله وتأكد بنفسك — القرار بعدها بس. بيانات معاينة.',
+              'شوف بياناته وأوراقه ومنتجاته، وراسله وتأكد بنفسك — القرار بعدها بس. .',
               style: TextStyle(
                   fontSize: 12.5,
-                  height: 1.35,
+                  height: 1.55,
                   fontWeight: FontWeight.w700,
                   color: Colors.white),
             ),
@@ -5712,7 +5440,7 @@ class _AdminStoreReviewScreenState extends State<_AdminStoreReviewScreen> {
                       style: const TextStyle(
                         fontFamily: 'Thmanyah',
                         fontSize: 20,
-                        height: 1.35,
+                        height: 1.55,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
                       ),
@@ -5782,7 +5510,7 @@ class _AdminStoreReviewScreenState extends State<_AdminStoreReviewScreen> {
                         style: const TextStyle(
                           fontFamily: 'Thmanyah',
                           fontSize: 14.5,
-                          height: 1.45,
+                          height: 1.55,
                           fontWeight: FontWeight.w800,
                           color: PandaColors.ink,
                         ),
@@ -5962,8 +5690,8 @@ class _AdminStoreChatScreenState extends State<_AdminStoreChatScreen> {
       _input.clear();
     });
     _scrollToEnd();
-    _admToast(context,
-        'انبعثت رسالتك لـ${s.name} (معاينة) — المحادثة مسجلة داخل التطبيق.');
+    _admToast(
+        context, 'انبعثت رسالتك لـ${s.name} — المحادثة مسجلة داخل التطبيق.');
     Future<void>.delayed(const Duration(milliseconds: 1100), () {
       if (!mounted) return;
       setState(() => s.thread.add((_storeReply(msg), false)));
@@ -6003,10 +5731,10 @@ class _AdminStoreChatScreenState extends State<_AdminStoreChatScreen> {
               ),
             ),
             Text(
-              'هدرز مع المتجر قبل الاعتماد، واسأله على أوراقه — الكلام داخل التطبيق ومسجل. بيانات معاينة.',
+              'هدرز مع المتجر قبل الاعتماد، واسأله على أوراقه — الكلام داخل التطبيق ومسجل. .',
               style: TextStyle(
                   fontSize: 12.5,
-                  height: 1.35,
+                  height: 1.55,
                   fontWeight: FontWeight.w700,
                   color: Colors.white),
             ),
@@ -6035,7 +5763,7 @@ class _AdminStoreChatScreenState extends State<_AdminStoreChatScreen> {
                               style: const TextStyle(
                                 fontFamily: 'Thmanyah',
                                 fontSize: 16,
-                                height: 1.4,
+                                height: 1.55,
                                 fontWeight: FontWeight.w900,
                                 color: PandaColors.ink,
                               ),
@@ -6336,7 +6064,7 @@ class _StoreCrudSectionState extends State<StoreCrudSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _rSectionTitle('منتجاتي ومخزوني', chip: 'بيانات معاينة'),
+        _rSectionTitle('منتجاتي ومخزوني', chip: ''),
         PandaTapButton(
           label: 'ضيف منتج جديد',
           icon: PhosphorIcons.plus(),
@@ -6357,7 +6085,7 @@ class _StoreCrudSectionState extends State<StoreCrudSection> {
           'يستلم منك طول.',
           style: TextStyle(
             fontSize: 13.5,
-            height: 1.45,
+            height: 1.55,
             color: PandaColors.mutedText,
           ),
         ),
@@ -6414,7 +6142,7 @@ class _StoreCrudSectionState extends State<StoreCrudSection> {
                         fontFamily: 'Thmanyah',
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        height: 1.35,
+                        height: 1.55,
                         color: PandaColors.ink,
                       ),
                     ),
@@ -6442,7 +6170,7 @@ class _StoreCrudSectionState extends State<StoreCrudSection> {
                 child: OutlinedButton.icon(
                   onPressed: () => _addOrEdit(index),
                   icon: Icon(PhosphorIcons.pencilSimple(), size: 18),
-                  label: const Text('تعديل'),
+                  label: Text(tr('تعديل')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -6454,8 +6182,8 @@ class _StoreCrudSectionState extends State<StoreCrudSection> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          sheetTitle(context, 'صور $name',
-                              'صور المنتج الحقيقية — بيانات معاينة'),
+                          sheetTitle(
+                              context, 'صور $name', 'صور المنتج الحقيقية'),
                           if (imageUrl != null)
                             ClipRRect(
                               borderRadius:
@@ -6473,7 +6201,7 @@ class _StoreCrudSectionState extends State<StoreCrudSection> {
                               width: double.infinity,
                               child: FilledButton(
                                   onPressed: () => Navigator.of(context).pop(),
-                                  child: const Text('تمام'))),
+                                  child: Text(tr('تمام')))),
                         ]),
                   ),
                   icon: Icon(PhosphorIcons.images(), size: 18),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../data/demo_data.dart';
@@ -10,7 +11,6 @@ import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import 'gaps.dart';
 import 'product_screen.dart';
-import 'rfq_screen.dart';
 
 /// Categories VIP screen — element-for-element match with the approved
 /// ATLAS preview (vip-hero, numbered trending, photo rail + pane,
@@ -167,34 +167,19 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         ]),
                       ),
                       const SizedBox(height: 5),
-                      const Text('الفئات',
+                      Text(tr('الفئات'),
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 30,
-                              height: 1.2,
+                              height: 1.55,
                               fontWeight: FontWeight.w900)),
                     ],
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Text('بيانات معاينة',
-                        style: TextStyle(
-                            color: Color(0xFFD6E7F2),
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
               const Text(
-                'تصفّح على مهلك: فئات مرتّبة بعناية، ومتاجر موثقة، '
-                'ومختارات تناسب ذوقك — كأنك داخل صالة خاصة.',
+                'فئات مرتّبة ومتاجر موثقة.',
                 style: TextStyle(
                     color: Color(0xFFC7DCEA), fontSize: 13.5, height: 1.8),
               ),
@@ -281,12 +266,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         ),
         child: Column(children: [
           Text(value,
-              style: const TextStyle(
+              style: TextStyle(
                   color: Colors.white,
                   fontSize: 16.5,
                   fontWeight: FontWeight.w900)),
           Text(label,
-              style: const TextStyle(color: Color(0xFFA9C2D4), fontSize: 10.5)),
+              style: TextStyle(color: Color(0xFFA9C2D4), fontSize: 10.5)),
         ]),
       ),
     );
@@ -294,7 +279,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   // ---- numbered trending (preview .vip-trend) ----
   Widget _trending(BuildContext context) {
-    const items = ['سماعات عزل ضوضاء', 'ساعة ذكية', 'باور بانك', 'عطر شرقي'];
+    final items = [
+      tr('سماعات عزل ضوضاء'),
+      tr('ساعة ذكية'),
+      tr('باور بانك'),
+      'عطر شرقي'
+    ];
     const queries = ['سماعات', 'ساعة', 'باور', 'عطر'];
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -362,7 +352,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         _rail(context),
         const SizedBox(width: 12),
         Expanded(
-          child: _loadingPane ? _skeleton() : _pane(context, category),
+          child: AtlasStateSwitcher(
+            child: _loadingPane
+                ? KeyedSubtree(
+                    key: const ValueKey('pane-loading'), child: _skeleton())
+                : KeyedSubtree(
+                    key: ValueKey('pane-${category.name}'),
+                    child: _pane(context, category)),
+          ),
         ),
       ],
     );
@@ -491,7 +488,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11.5,
-                          height: 1.35,
+                          height: 1.55,
                           fontWeight:
                               active ? FontWeight.w800 : FontWeight.w700,
                           color:
@@ -587,7 +584,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   Text(category.name,
                       style: const TextStyle(
                           fontSize: 20,
-                          height: 1.3,
+                          height: 1.55,
                           fontWeight: FontWeight.w900)),
                   const SizedBox(height: 2),
                   Text(category.tagline,
@@ -643,8 +640,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     MaterialPageRoute<void>(
                       builder: (_) => ProductListScreen(
                         title: s.name,
-                        note: 'قسم «${s.name}» من متاجر موثقة (معاينة) — '
-                            'هذي عينة من منتجاته، ودوّر فوق لأي منتج ثاني.',
+                        note: 'قسم «${s.name}» من متاجر موثقة — '
+                            'دوّر فوق لأي منتج ثاني.',
                         products: [
                           for (final pi in category.picks)
                             DemoData.products[pi % DemoData.products.length],
@@ -678,7 +675,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                   fontSize: 13,
-                                  height: 1.45,
+                                  height: 1.55,
                                   fontWeight: FontWeight.w800)),
                         ),
                         Padding(
@@ -730,9 +727,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         index: j,
         child: ProductCard(
           product: products[j],
-          onTap: () => Navigator.of(context).push(
+          onTap: (heroTag) => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => ProductScreen(product: products[j]),
+              builder: (_) =>
+                  ProductScreen(product: products[j], heroTag: heroTag),
             ),
           ),
         ),
@@ -839,11 +837,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   child: Text.rich(
                     TextSpan(children: [
                       TextSpan(
-                          text: 'تجربة VIP بحماية ATLAS: ',
+                          text: 'حماية ATLAS: ',
                           style: TextStyle(fontWeight: FontWeight.w800)),
-                      TextSpan(
-                          text: 'كل فئة من متاجر موثقة، والدفع والكلام داخل '
-                              'التطبيق بس، وحقك في الاسترجاع محفوظ.'),
+                      TextSpan(text: 'كل فئة من متاجر موثقة، وحقك محفوظ.'),
                     ]),
                     style: TextStyle(
                         fontSize: 12.5,
@@ -899,8 +895,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
           const Text(
-            'جرّب كلمة ثانية، أو ابعث طلبك للمتاجر الموثقة '
-            'وخليهم يتنافسوا عليك بعروض.',
+            'جرّب كلمة ثانية.',
             textAlign: TextAlign.center,
             style: TextStyle(
                 fontSize: 13, height: 1.8, color: PandaColors.grey500),
@@ -910,13 +905,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             OutlinedButton(
               onPressed: _clearSearch,
               child: const Text('امسح البحث'),
-            ),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const RfqScreen()),
-              ),
-              child: const Text('انشر طلب مخصص'),
             ),
           ]),
         ]),
@@ -976,7 +964,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                           Text(hits[j].$2.name,
                               style: const TextStyle(
                                   fontSize: 14,
-                                  height: 1.45,
+                                  height: 1.55,
                                   fontWeight: FontWeight.w800)),
                           const SizedBox(height: 2),
                           Text(
@@ -986,7 +974,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         ],
                       ),
                     ),
-                    Icon(PhosphorIcons.caretLeft(),
+                    Icon(forwardCaretIcon(),
                         size: 18, color: PandaColors.grey300),
                   ]),
                 ),

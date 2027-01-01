@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" role="img" aria-labelledby="title">
+  <title id="title">Atlas Courier app icon</title>
+  <rect width="100" height="100" fill="#03668D"/>
+  <path fill="#FFFFFF" d="M20 28H55.5A4.5 4.5 0 0 1 60 32.5V34H68.4C71.2 34 73.1 35.1 74.7 37.4L84.5 51.9C85.6 52.8 86.5 54.6 86.5 56.6V61.8A4.7 4.7 0 0 1 81.8 66.5H78.2A9.5 9.5 0 0 0 59.2 66.5H40.4A9.5 9.5 0 0 0 21.4 66.5H20A5.5 5.5 0 0 1 14.5 61V33.5A5.5 5.5 0 0 1 20 28Z"/>
+  <path fill="#03668D" d="M64 39H68.4Q69.8 39 70.6 40.1L75.7 47.4Q76.2 48.2 75.2 48.2H64Q63.2 48.2 63.2 47.4V39.8Q63.2 39 64 39Z"/>
+  <path fill="#4EBEF0" d="M24 47.2H34.5L43.2 38.5H53V44H45.4L36.7 52.7H24Z"/>
+  <circle cx="30.9" cy="66.6" r="6.3" fill="#FFFFFF"/>
+  <circle cx="68.7" cy="66.6" r="6.3" fill="#FFFFFF"/>
+</svg>

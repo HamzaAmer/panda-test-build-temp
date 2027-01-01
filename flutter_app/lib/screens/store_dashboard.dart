@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../data/demo_data.dart';
@@ -18,7 +19,7 @@ import 'store_screen.dart';
 /// Mixed human+AI team: AI never confirms a final price — a human
 /// confirms by Hold 1.8s. Hold is only for price confirmation,
 /// withdrawal and product deletion; everything else is one tap.
-/// All numbers are labelled demo data (بيانات معاينة).
+/// All numbers are labelled demo data ().
 /// TODO(codex): wire to backend (store RLS, orders, team, wallet).
 
 const _storeName = 'متجر النور للإلكترونيات';
@@ -66,13 +67,13 @@ class _MerchantShellState extends State<MerchantShell> {
         null
       ),
       (
-        'الرسائل',
+        tr('الرسائل'),
         PhosphorIcons.chatCircle(),
         PhosphorIcons.chatCircle(PhosphorIconsStyle.fill),
         '2'
       ),
       (
-        'زبون',
+        tr('زبون'),
         PhosphorIcons.arrowUUpRight(),
         PhosphorIcons.arrowUUpRight(PhosphorIconsStyle.fill),
         null
@@ -189,7 +190,7 @@ Widget _head(String title, String sub, {VoidCallback? onBack}) => Row(
                 color: PandaColors.surface,
                 shape: BoxShape.circle,
               ),
-              child: Icon(PhosphorIcons.arrowRight(),
+              child: Icon(backArrowIcon(),
                   size: 20, color: PandaColors.ink),
             ),
           ),
@@ -242,7 +243,7 @@ Widget _pill(String label, {Color? bg, Color? fg}) => Container(
       child: Text(label,
           style: TextStyle(
               fontSize: 12.5,
-              height: 1.3,
+              height: 1.55,
               fontWeight: FontWeight.w800,
               color: fg ?? PandaColors.deep)),
     );
@@ -280,7 +281,7 @@ Widget _row({
                       style: const TextStyle(
                           fontFamily: 'Thmanyah',
                           fontSize: 16,
-                          height: 1.35,
+                          height: 1.55,
                           fontWeight: FontWeight.w800,
                           color: PandaColors.ink)),
                   const SizedBox(height: 2),
@@ -294,7 +295,7 @@ Widget _row({
             ),
             const SizedBox(width: 8),
             trailing ??
-                Icon(PhosphorIcons.caretLeft(),
+                Icon(forwardCaretIcon(),
                     size: 18, color: PandaColors.mutedText),
           ],
         ),
@@ -374,7 +375,7 @@ class StoreDashboardPage extends StatelessWidget {
       'الجمعة'
     ];
     final blocks = <Widget>[
-      _head('لوحة متجري', '$_storeName · بيانات معاينة'),
+      _head('لوحة متجري', '$_storeName · '),
       GridView.count(
         crossAxisCount: 2,
         shrinkWrap: true,
@@ -395,7 +396,7 @@ class StoreDashboardPage extends StatelessWidget {
                   Text(label,
                       style: const TextStyle(
                           fontSize: 13.5,
-                          height: 1.4,
+                          height: 1.55,
                           fontWeight: FontWeight.w700,
                           color: PandaColors.mutedText)),
                 ],
@@ -462,11 +463,11 @@ class StoreDashboardPage extends StatelessWidget {
         sub: 'شوف شنو قالوا على متجرك ورد عليهم من صفحة المتجر',
         onTap: () => _push(
           context,
-          const StoreScreen(
+          StoreScreen(
             store: Store(
               id: 'merchant-demo',
               name: _storeName,
-              city: 'طرابلس',
+              city: tr('طرابلس'),
               rating: 4.8,
               ratingCount: 612,
               completedOrders: 5400,
@@ -509,7 +510,7 @@ class StoreDashboardPage extends StatelessWidget {
                         style: TextStyle(
                             fontFamily: 'Thmanyah',
                             fontSize: 16,
-                            height: 1.35,
+                            height: 1.55,
                             fontWeight: FontWeight.w800,
                             color: PandaColors.ink)),
                     SizedBox(height: 3),
@@ -537,28 +538,28 @@ class StoreDashboardPage extends StatelessWidget {
         title: 'دعم المتاجر',
         sub: 'طلبات، مندوبين، مستحقات أو شكاوى — افتح تذكرة دعم',
         onTap: () =>
-            _push(context, const SupportScreen(roleLabel: 'دعم المتاجر')),
+            _push(context, SupportScreen(roleLabel: 'دعم المتاجر')),
       ),
       _row(
         icon: PhosphorIcons.trendUp(PhosphorIconsStyle.duotone),
         title: 'فرص بيع ونمو',
         sub: 'طلبات سوق عكسي تناسب منتجاتك',
         onTap: () => _toast(context,
-            'معاينة: فرص بيع مقترحة من طلبات السوق العكسي القريبة من نشاطك.'),
+            'فرص بيع مقترحة من طلبات السوق العكسي القريبة من نشاطك.'),
       ),
       _row(
         icon: PhosphorIcons.megaphone(PhosphorIconsStyle.duotone),
         title: 'إعلانات المتجر',
         sub: 'مواضع ممولة موسومة بوضوح',
         onTap: () => _toast(context,
-            'معاينة: إعلانات ممولة موسومة «إعلان» دائماً، بلا أولوية مخفية.'),
+            'إعلانات ممولة موسومة «إعلان» دائماً، بلا أولوية مخفية.'),
       ),
       _row(
         icon: PhosphorIcons.crown(PhosphorIconsStyle.duotone),
         title: 'خطة المتجر',
         sub: 'اشتراك وخطط دخل للمتجر فقط',
         onTap: () => _toast(context,
-            'معاينة: خطط دخل المتجر واشتراكه — الأرقام النهائية قرار الإدارة.'),
+            'خطط دخل المتجر واشتراكه — الأرقام النهائية قرار الإدارة.'),
       ),
       _row(
         icon: PhosphorIcons.wallet(PhosphorIconsStyle.duotone),
@@ -654,7 +655,7 @@ class _StoreTeamPageState extends State<StoreTeamPage> {
                         style: const TextStyle(
                             fontFamily: 'Thmanyah',
                             fontSize: 16,
-                            height: 1.35,
+                            height: 1.55,
                             fontWeight: FontWeight.w800,
                             color: PandaColors.ink)),
                     _pill(badge, bg: badgeBg, fg: badgeFg),
@@ -722,7 +723,7 @@ class _StoreTeamPageState extends State<StoreTeamPage> {
                             style: TextStyle(
                                 fontFamily: 'Thmanyah',
                                 fontSize: 16,
-                                height: 1.35,
+                                height: 1.55,
                                 fontWeight: FontWeight.w800,
                                 color: PandaColors.ink)),
                         _pill('AI'),
@@ -760,7 +761,7 @@ class _StoreTeamPageState extends State<StoreTeamPage> {
                       ? () {
                           setState(() => _queue[index] = 1);
                           _toast(context,
-                              'أكّدت السعر $price بنفسك (معاينة) — توا بس يقدر الزبون يدفع داخل التطبيق.');
+                              'أكّدت السعر $price بنفسك — توا بس يقدر الزبون يدفع داخل التطبيق.');
                         }
                       : null,
                 ),
@@ -774,7 +775,7 @@ class _StoreTeamPageState extends State<StoreTeamPage> {
                         ? () {
                             setState(() => _queue[index] = 2);
                             _toast(context,
-                                'تمام، الطلب المبدئي ما تأكدش (معاينة) — المساعد يبلّغ الزبون إن السعر يتعاود تأكيده.');
+                                'تمام، الطلب المبدئي ما تأكدش — المساعد يبلّغ الزبون إن السعر يتعاود تأكيده.');
                           }
                         : null,
                     child: const Text('عدّل أو ارفض'),
@@ -813,11 +814,11 @@ class _StoreTeamPageState extends State<StoreTeamPage> {
                   Text('انبعتت الدعوة',
                       style: Theme.of(sheet).textTheme.titleLarge),
                   const SizedBox(height: 6),
-                  Text('${name.text} — دور $role. بيانات معاينة',
+                  Text('${name.text} — دور $role. ',
                       textAlign: TextAlign.center),
                   const SizedBox(height: 16),
                   PandaTapButton(
-                    label: 'تمام',
+                    label: tr('تمام'),
                     onPressed: () => Navigator.of(sheet).pop(),
                   ),
                 ]);
@@ -831,7 +832,7 @@ class _StoreTeamPageState extends State<StoreTeamPage> {
                         style: Theme.of(sheet).textTheme.titleLarge),
                     const SizedBox(height: 6),
                     const Text(
-                        'الموظف يدخل بحسابه وصلاحيات دوره بس — بيانات معاينة'),
+                        'الموظف يدخل بحسابه وصلاحيات دوره بس'),
                     const SizedBox(height: 14),
                     TextField(
                       controller: name,
@@ -1102,7 +1103,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
   final _audit = <(IconData, String, String, String)>[
     (
       PhosphorIcons.package(PhosphorIconsStyle.duotone),
-      'تعديل مخزون (بيانات تجربة)',
+      'تعديل مخزون ()',
       'ساعة ذكية — المخزون عند المتجر صار 3 قطع.',
       'اليوم'
     ),
@@ -1120,11 +1121,11 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
   int _editIndex = -1;
   String? _error;
 
-  static const _categories = [
+  static final _categories = [
     'صوتيات',
     'هواتف وإكسسوارات',
     'ساعات ذكية',
-    'البيت',
+    tr('البيت'),
     'أزياء',
     'عناية وعطور',
   ];
@@ -1197,7 +1198,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
       );
     });
     _toast(context,
-        'زاد مخزون «${_products[i].name}» عندك في المتجر وصار ${_products[i].stock} (معاينة).');
+        'زاد مخزون «${_products[i].name}» عندك في المتجر وصار ${_products[i].stock}.');
   }
 
   void _save() {
@@ -1254,8 +1255,8 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
     _toast(
       context,
       _editIndex >= 0
-          ? 'انحفظت تعديلات «$name» (معاينة) — السعر والمخزون تحدثوا عند الزبائن.'
-          : 'اننشر «$name» بسعر $price د.ل (معاينة) — يظهر للزبائن ومخزونه عندك في متجرك.',
+          ? 'انحفظت تعديلات «$name» — السعر والمخزون تحدثوا عند الزبائن.'
+          : 'اننشر «$name» بسعر $price د.ل — يظهر للزبائن ومخزونه عندك في متجرك.',
     );
     _newProduct(scroll: false);
   }
@@ -1331,7 +1332,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
                     }
                   });
                   _toast(context,
-                      'انحذف «${m.name}» من متجرك (معاينة) — وانسجل الحذف في سجل تدقيق المنتجات.');
+                      'انحذف «${m.name}» من متجرك — وانسجل الحذف في سجل تدقيق المنتجات.');
                 },
               ),
               const SizedBox(height: 10),
@@ -1406,7 +1407,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
                     style: const TextStyle(
                         fontFamily: 'Thmanyah',
                         fontSize: 15,
-                        height: 1.35,
+                        height: 1.55,
                         fontWeight: FontWeight.w800,
                         color: PandaColors.ink)),
                 const SizedBox(height: 3),
@@ -1469,7 +1470,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
                     ),
                     icon: Icon(PhosphorIcons.trash(PhosphorIconsStyle.duotone),
                         size: 16),
-                    label: const Text('حذف', style: TextStyle(fontSize: 13)),
+                    label: Text(tr('حذف'), style: TextStyle(fontSize: 13)),
                   ),
                 ]),
               ],
@@ -1520,7 +1521,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
             _secTitle(
               PhosphorIcons.listBullets(PhosphorIconsStyle.duotone),
               'سجل تدقيق المنتجات',
-              trailing: _pill('معاينة'),
+              trailing: _pill(tr('معاينة')),
             ),
             _card(
               Column(
@@ -1553,7 +1554,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
                                   style: const TextStyle(
                                       fontFamily: 'Thmanyah',
                                       fontSize: 15,
-                                      height: 1.35,
+                                      height: 1.55,
                                       fontWeight: FontWeight.w800,
                                       color: PandaColors.ink)),
                               const SizedBox(height: 2),
@@ -1612,8 +1613,8 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
                         _toast(
                             context,
                             _photoOn
-                                ? 'انحفظت صورة المنتج (معاينة).'
-                                : 'انشالت صورة المنتج (معاينة).');
+                                ? 'انحفظت صورة المنتج.'
+                                : 'انشالت صورة المنتج.');
                       },
                       icon: Icon(
                           PhosphorIcons.camera(PhosphorIconsStyle.duotone)),
@@ -1693,7 +1694,7 @@ class _StoreProductsPageState extends State<StoreProductsPage> {
                                   style: TextStyle(
                                       fontFamily: 'Thmanyah',
                                       fontSize: 16,
-                                      height: 1.35,
+                                      height: 1.55,
                                       fontWeight: FontWeight.w800,
                                       color: PandaColors.ink)),
                               SizedBox(height: 2),
@@ -1800,7 +1801,7 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
                         style: const TextStyle(
                             fontFamily: 'Thmanyah',
                             fontSize: 16,
-                            height: 1.35,
+                            height: 1.55,
                             fontWeight: FontWeight.w800,
                             color: PandaColors.ink)),
                     const SizedBox(height: 2),
@@ -1859,7 +1860,7 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
                   ? () {
                       setState(() => _stage[id] = 2);
                       _toast(context,
-                          'طلب $id جاهز (معاينة) — تعيّن يوسف للاستلام من باب متجرك.');
+                          'طلب $id جاهز — تعيّن يوسف للاستلام من باب متجرك.');
                     }
                   : null,
             ),
@@ -1886,7 +1887,7 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
               onPressed: () {
                 setState(() => _stage[id] = 4);
                 _toast(context,
-                    'يوسف استلم طلب $id من متجرك ومتوجه للزبون (معاينة).');
+                    'يوسف استلم طلب $id من متجرك ومتوجه للزبون.');
               },
             ),
           ] else if (stage == 3) ...[
@@ -1911,7 +1912,7 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
               icon: PhosphorIcons.arrowClockwise(),
               backgroundColor: PandaColors.deep,
               onPressed: () => _toast(context,
-                  'عاودنا البحث (معاينة) — لسه ما فيش مندوب قريب، والطرد عندك في متجرك.'),
+                  'عاودنا البحث — لسه ما فيش مندوب قريب، والطرد عندك في متجرك.'),
             ),
           ] else
             const Text('المندوب استلم من متجرك ومتوجه للزبون.',
@@ -1927,7 +1928,7 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
     final blocks = <Widget>[
       _head(
         'طلبات متجري',
-        'جهّز وغلّف عندك في متجرك، والمندوب يستلم منك طول — بيانات معاينة',
+        'جهّز وغلّف عندك في متجرك، والمندوب يستلم منك طول',
       ),
       _order('#A-1042', 'سماعات لاسلكية بعزل ضوضاء × 1', 'حي الأندلس',
           code: '7315'),
@@ -1990,7 +1991,7 @@ class _StoreWalletPageState extends State<StoreWalletPage> {
                       style: const TextStyle(
                           fontFamily: 'Thmanyah',
                           fontSize: 16,
-                          height: 1.35,
+                          height: 1.55,
                           fontWeight: FontWeight.w800,
                           color: PandaColors.ink)),
                   const SizedBox(height: 2),
@@ -2022,7 +2023,7 @@ class _StoreWalletPageState extends State<StoreWalletPage> {
           children: [
             _head(
               'محفظة المتجر والسحب',
-              '$_storeName · بيانات معاينة',
+              '$_storeName · ',
               onBack: () => Navigator.of(context).maybePop(),
             ),
             const SizedBox(height: 16),
@@ -2060,7 +2061,7 @@ class _StoreWalletPageState extends State<StoreWalletPage> {
                       style: priceStyle(size: 32, color: Colors.white)),
                   const SizedBox(height: 4),
                   const Text(
-                    'من طلبات مكتملة وصلت لحسابك — بيانات معاينة، '
+                    'من طلبات مكتملة وصلت لحسابك، '
                     'الأرقام النهائية بعد ربط الدفع الحقيقي.',
                     style: TextStyle(
                         fontSize: 14, height: 1.55, color: Colors.white),
@@ -2132,7 +2133,7 @@ class _StoreWalletPageState extends State<StoreWalletPage> {
                                   fontWeight: FontWeight.w800,
                                   color: PandaColors.ink)),
                           SizedBox(height: 2),
-                          Text('بيانات معاينة — بلا تحويل حقيقي بعد',
+                          Text('بلا تحويل حقيقي بعد',
                               style: TextStyle(
                                   fontSize: 14,
                                   height: 1.5,

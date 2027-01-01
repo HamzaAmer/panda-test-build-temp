@@ -6,13 +6,15 @@ import 'package:latlong2/latlong.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/panda_theme.dart';
+import 'motion.dart';
 
 /// Real Tripoli map (OpenStreetMap tiles) with store -> customer route.
 /// Demo courier moves along the route; live position wiring is TODO(codex):
 /// OSRM route + courier GPS only with consent + active delivery, stops
 /// when courier closes app/offline (stale state, never fake movement).
 class PandaMap extends StatefulWidget {
-  const PandaMap({super.key, this.height = 240, this.stale = false, this.moving = true});
+  const PandaMap(
+      {super.key, this.height = 240, this.stale = false, this.moving = true});
   final double height;
   final bool stale;
   final bool moving;
@@ -50,9 +52,12 @@ class _PandaMapState extends State<PandaMap> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 2), (_) {
+    // Smooth marker travel: small steps at ~10fps instead of 2s jumps.
+    // Reduced-motion is checked per tick and falls back to coarse steps.
+    _timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (!mounted || widget.stale || !widget.moving) return;
-      setState(() => _t = (_t + 0.03).clamp(0, 1));
+      final reduced = MediaQuery.disableAnimationsOf(context);
+      setState(() => _t = (_t + (reduced ? 0.03 : 0.0015)).clamp(0, 1));
       if (_follow) _controller.move(_courier, _controller.camera.zoom);
     });
   }
@@ -83,13 +88,19 @@ class _PandaMapState extends State<PandaMap> {
                 userAgentPackageName: 'com.panda.platform',
               ),
               PolylineLayer(polylines: [
-                Polyline(points: _route, strokeWidth: 5, color: PandaColors.deep),
+                Polyline(
+                    points: _route, strokeWidth: 5, color: PandaColors.deep),
               ]),
               MarkerLayer(markers: [
-                _pin(_store, PhosphorIcons.storefront(PhosphorIconsStyle.fill), PandaColors.ink),
-                _pin(_customer, PhosphorIcons.house(PhosphorIconsStyle.fill), PandaColors.deep),
-                _pin(_courier, PhosphorIcons.motorcycle(PhosphorIconsStyle.fill),
-                    widget.stale ? PandaColors.mutedText : PandaColors.badgeRed),
+                _pin(_store, PhosphorIcons.storefront(PhosphorIconsStyle.fill),
+                    PandaColors.ink),
+                _pin(_customer, PhosphorIcons.house(PhosphorIconsStyle.fill),
+                    PandaColors.deep),
+                _pin(
+                    _courier,
+                    PhosphorIcons.motorcycle(PhosphorIconsStyle.fill),
+                    widget.stale ? PandaColors.mutedText : PandaColors.badgeRed,
+                    pulse: !widget.stale && widget.moving),
               ]),
               const RichAttributionWidget(attributions: [
                 TextSourceAttribution('© OpenStreetMap contributors'),
@@ -99,10 +110,13 @@ class _PandaMapState extends State<PandaMap> {
           PositionedDirectional(
             top: 10,
             start: 10,
-            child: Chip(
-              label: Text(widget.stale
-                  ? 'توقف تحديث موقع المندوب'
-                  : 'الوصول المتوقع $eta دقيقة'),
+            child: StatusPillMorph(
+              statusKey: widget.stale ? 'stale' : 'live-$eta',
+              child: Chip(
+                label: Text(widget.stale
+                    ? 'توقف تحديث موقع المندوب'
+                    : 'الوصول المتوقع $eta دقيقة'),
+              ),
             ),
           ),
           PositionedDirectional(
@@ -119,7 +133,8 @@ class _PandaMapState extends State<PandaMap> {
               ),
               IconButton.filledTonal(
                 tooltip: 'إعادة التمركز',
-                onPressed: () => _controller.move(const LatLng(32.88, 13.15), 12.5),
+                onPressed: () =>
+                    _controller.move(const LatLng(32.88, 13.15), 12.5),
                 icon: Icon(PhosphorIcons.mapPin()),
               ),
             ]),
@@ -129,20 +144,21 @@ class _PandaMapState extends State<PandaMap> {
     );
   }
 
-  Marker _pin(LatLng point, IconData icon, Color color) {
+  Marker _pin(LatLng point, IconData icon, Color color, {bool pulse = false}) {
+    final pin = Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: color, width: 2),
+        boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black26)],
+      ),
+      child: Icon(icon, color: color, size: 22),
+    );
     return Marker(
       point: point,
       width: 42,
       height: 42,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: color, width: 2),
-          boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black26)],
-        ),
-        child: Icon(icon, color: color, size: 22),
-      ),
+      child: pulse ? MarkerPulse(color: color, child: pin) : pin,
     );
   }
 }

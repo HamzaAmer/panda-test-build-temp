@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../data/demo_data.dart';
@@ -15,7 +16,7 @@ import 'product_screen.dart';
 /// preview (`#v-store` + `#v-ratings` + verified/report sheets):
 /// back header, gradient store head (avatar, name, city/verified/
 /// response/followers line, self-explaining verified badge, 4 trust
-/// stats, sky partner sign «متجر شريك على أطلس», chat + follow),
+/// stats, sky partner sign «متجر شريك على أطـــلـــس», chat + follow),
 /// trust chips, store products, trust note («متجر جديد» instead of
 /// misleading zeros), customer ratings (average, count, distribution
 /// bars, sub-ratings, filters, review cards with helpful/report and
@@ -26,7 +27,7 @@ import 'product_screen.dart';
 /// TODO(codex): store stats/reviews from real orders (one rating per
 /// completed order, response = first customer message → first real
 /// store reply, moderation queue for reports). Demo data labelled
-/// «بيانات معاينة».
+/// «».
 
 const _g700 = Color(0xFF22313E);
 const _g500 = Color(0xFF3F5566);
@@ -238,8 +239,8 @@ class _StoreScreenState extends State<StoreScreen> {
       if (mounted) setState(() => _justAdded = false);
     });
     _toast(editing
-        ? 'تمام، تحدّث تقييمك في صفحة المتجر (معاينة).'
-        : 'شكراً حمزة! اننشر تقييمك وتعليقك في صفحة المتجر (معاينة).');
+        ? 'تمام، تحدّث تقييمك في صفحة المتجر.'
+        : 'شكراً حمزة! اننشر تقييمك وتعليقك في صفحة المتجر.');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _reviewsKey.currentContext;
       if (ctx != null) {
@@ -275,8 +276,8 @@ class _StoreScreenState extends State<StoreScreen> {
             step(Row(
               children: [
                 _CircleButton(
-                  icon: PhosphorIcons.arrowRight(),
-                  tooltip: 'رجوع',
+                  icon: backArrowIcon(),
+                  tooltip: tr('رجوع'),
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(width: 12),
@@ -284,7 +285,7 @@ class _StoreScreenState extends State<StoreScreen> {
                     style: TextStyle(
                         fontSize: 23,
                         fontWeight: FontWeight.w800,
-                        height: 1.35)),
+                        height: 1.55)),
               ],
             )),
             const SizedBox(height: 16),
@@ -293,7 +294,7 @@ class _StoreScreenState extends State<StoreScreen> {
             step(_trustChips()),
             step(_sectionHead(
               PhosphorIcons.squaresFour(PhosphorIconsStyle.duotone),
-              'منتجات المتجر',
+              tr('منتجات المتجر'),
             )),
             step(GridView.builder(
               shrinkWrap: true,
@@ -308,9 +309,10 @@ class _StoreScreenState extends State<StoreScreen> {
               itemCount: products.length,
               itemBuilder: (context, idx) => ProductCard(
                 product: products[idx],
-                onTap: () => Navigator.of(context).push(
+                onTap: (heroTag) => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ProductScreen(product: products[idx]),
+                    builder: (_) =>
+                        ProductScreen(product: products[idx], heroTag: heroTag),
                   ),
                 ),
               ),
@@ -329,7 +331,6 @@ class _StoreScreenState extends State<StoreScreen> {
               child: _sectionHead(
                 PhosphorIcons.star(PhosphorIconsStyle.duotone),
                 'تقييمات الزبائن للمتجر',
-                trailing: _pill('بيانات معاينة', sky: true),
               ),
             )),
             if (s.isNew)
@@ -386,7 +387,7 @@ class _StoreScreenState extends State<StoreScreen> {
             Expanded(
               child: Text(title,
                   style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w800, height: 1.45)),
+                      fontSize: 18, fontWeight: FontWeight.w800, height: 1.55)),
             ),
             if (trailing != null) trailing,
           ],
@@ -404,7 +405,7 @@ class _StoreScreenState extends State<StoreScreen> {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              height: 1.45,
+              height: 1.55,
               color: ok ? PandaColors.success : PandaColors.deep,
             )),
       );
@@ -437,7 +438,7 @@ class _StoreScreenState extends State<StoreScreen> {
                           color: Colors.white,
                           fontSize: 15.5,
                           fontWeight: FontWeight.w800,
-                          height: 1.45)),
+                          height: 1.55)),
                 ),
               ],
             ),
@@ -489,7 +490,7 @@ class _StoreScreenState extends State<StoreScreen> {
                         style: const TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w900,
-                            height: 1.4,
+                            height: 1.55,
                             color: Colors.white)),
                     const SizedBox(height: 3),
                     Text(
@@ -587,7 +588,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Text('متجر شريك على أطلس',
+                const Text('متجر شريك على أطـــلـــس',
                     style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w900,
@@ -648,7 +649,7 @@ class _StoreScreenState extends State<StoreScreen> {
                                     color: Colors.white,
                                     fontSize: 15.5,
                                     fontWeight: FontWeight.w800,
-                                    height: 1.45)),
+                                    height: 1.55)),
                           ),
                         ],
                       ),
@@ -720,7 +721,7 @@ class _StoreScreenState extends State<StoreScreen> {
                     style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        height: 1.45,
+                        height: 1.55,
                         color: on ? Colors.white : _g700)),
               ],
             ),
@@ -731,7 +732,7 @@ class _StoreScreenState extends State<StoreScreen> {
   Widget _trustChips() {
     final chips = <(IconData, String)>[
       (PhosphorIcons.sealCheck(PhosphorIconsStyle.fill), 'مورّد موثق'),
-      (PhosphorIcons.shieldCheck(), 'حماية طلب'),
+      (PhosphorIcons.shieldCheck(), tr('حماية طلب')),
       (PhosphorIcons.lightning(), 'شحن سريع'),
       (PhosphorIcons.stack(), 'طلبات جملة بشرائح كمية'),
       (PhosphorIcons.package(), 'عينات قبل الطلب الكبير'),
@@ -753,7 +754,7 @@ class _StoreScreenState extends State<StoreScreen> {
 
   Widget _filterChips() {
     final filters = <(String, String)>[
-      ('all', 'الكل'),
+      ('all', tr('الكل')),
       ('new', 'الأحدث'),
       ('top', 'الأعلى تقييماً'),
       ('photo', 'مع صور'),
@@ -810,7 +811,7 @@ class _StoreScreenState extends State<StoreScreen> {
                           style: const TextStyle(
                               fontSize: 44,
                               fontWeight: FontWeight.w900,
-                              height: 1.1,
+                              height: 1.55,
                               fontFeatures: [FontFeature.tabularFigures()])),
                       const SizedBox(height: 2),
                       _starsRow(5, size: 17),
@@ -843,7 +844,7 @@ class _StoreScreenState extends State<StoreScreen> {
                 for (final (label, value) in [
                   ('التعامل', '4.9'),
                   ('سرعة الرد', '4.7'),
-                  ('التغليف', '4.8'),
+                  (tr('التغليف'), '4.8'),
                   ('مطابقة الوصف', '4.8'),
                 ])
                   Container(
@@ -936,8 +937,7 @@ class _StoreScreenState extends State<StoreScreen> {
         children: [
           const _EmptyBox(
             title: 'ما فيش تقييمات توا',
-            body: 'المتجر جديد، وأول تقييم يجي من طلب مكتمل. '
-                'طلبك محمي بنفس حماية أي متجر.',
+            body: 'المتجر جديد، وأول تقييم يجي من طلب مكتمل.',
           ),
           Padding(
             padding: const EdgeInsets.only(top: 15),
@@ -1022,7 +1022,7 @@ class _StoreScreenState extends State<StoreScreen> {
                                   style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
-                                      height: 1.45,
+                                      height: 1.55,
                                       color: PandaColors.success)),
                             ],
                           ),
@@ -1246,6 +1246,7 @@ class _StoreScreenState extends State<StoreScreen> {
   // .sheet — glass white .88 blur 26, radius 28, inset 10, grab 44x5
   Future<void> _glassSheet(Widget child) => showModalBottomSheet<void>(
         context: context,
+        sheetAnimationStyle: AtlasMotion.sheetStyle,
         backgroundColor: Colors.transparent,
         isScrollControlled: true,
         builder: (sheet) => Padding(
@@ -1367,8 +1368,7 @@ class _StoreScreenState extends State<StoreScreen> {
           ),
         const SizedBox(height: 10),
         const Text(
-          'ولو تراجع أداء المتجر أو خالف القواعد، الشارة تنشال. الترتيب '
-          'الطبيعي بقواعد وحدة على الكل، وPANDA STORE بلا أولوية مخفية.',
+          'ولو تراجع أداء المتجر أو خالف القواعد، الشارة تنشال.',
           style: TextStyle(fontSize: 14.5, height: 1.85, color: _g700),
         ),
         const SizedBox(height: 16),
@@ -1451,8 +1451,7 @@ class _StoreScreenState extends State<StoreScreen> {
             onConfirmed: () {
               setState(() => r.reported = true);
               Navigator.of(sheet).pop();
-              _toast(
-                  'وصل بلاغك للإدارة (معاينة) — بنراجعوا التعليق، ولو مخالف ينشال.');
+              _toast('وصل بلاغك للإدارة — بنراجعوا التعليق، ولو مخالف ينشال.');
             },
           ),
           const SizedBox(height: 9),
@@ -1469,11 +1468,11 @@ class _StoreScreenState extends State<StoreScreen> {
                   borderRadius: BorderRadius.circular(PandaRadius.pill),
                   border: Border.all(color: PandaColors.border, width: 1.5),
                 ),
-                child: const Text('إلغاء',
+                child: Text(tr('إلغاء'),
                     style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
-                        height: 1.45)),
+                        height: 1.55)),
               ),
             ),
           ),
@@ -1642,7 +1641,7 @@ class _HoldButtonState extends State<_HoldButton>
                                         color: Colors.white,
                                         fontSize: 15.5,
                                         fontWeight: FontWeight.w800,
-                                        height: 1.45)),
+                                        height: 1.55)),
                               ),
                             ],
                           ),
@@ -1701,9 +1700,9 @@ class _RateStoreScreenState extends State<_RateStoreScreen> {
     'سعر مناسب',
     'تأخير في التجهيز',
   ];
-  static const _separate = [
+  static final _separate = [
     ('المنتج نفسه', 'مطابق للوصف والصور؟'),
-    ('التوصيل', 'وقت وحالة الطرد'),
+    (tr('التوصيل'), 'وقت وحالة الطرد'),
     ('الموظف اللي كلمك', 'أحمد الشريف'),
     ('مساعد AI', 'وضوحه ومساعدته'),
   ];
@@ -1788,8 +1787,8 @@ class _RateStoreScreenState extends State<_RateStoreScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _CircleButton(
-                  icon: PhosphorIcons.arrowRight(),
-                  tooltip: 'رجوع',
+                  icon: backArrowIcon(),
+                  tooltip: tr('رجوع'),
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(width: 12),
@@ -1797,11 +1796,11 @@ class _RateStoreScreenState extends State<_RateStoreScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_editing ? 'عدّل تقييمك للمتجر' : 'قيّم المتجر',
+                      Text(_editing ? 'عدّل تقييمك للمتجر' : tr('قيّم المتجر'),
                           style: const TextStyle(
                               fontSize: 23,
                               fontWeight: FontWeight.w800,
-                              height: 1.35)),
+                              height: 1.55)),
                       const SizedBox(height: 4),
                       Text(
                         _editing
@@ -1857,7 +1856,7 @@ class _RateStoreScreenState extends State<_RateStoreScreen> {
                             style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900,
-                                height: 1.45,
+                                height: 1.55,
                                 color: Colors.white)),
                         const SizedBox(height: 3),
                         Text(
@@ -1880,7 +1879,7 @@ class _RateStoreScreenState extends State<_RateStoreScreen> {
                         style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            height: 1.45,
+                            height: 1.55,
                             color: PandaColors.deep)),
                   ),
                 ],
@@ -2132,7 +2131,7 @@ class _RateStoreScreenState extends State<_RateStoreScreen> {
                       style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          height: 1.45)),
+                          height: 1.55)),
                 ],
               ),
             )),
@@ -2228,7 +2227,7 @@ class _RateStoreScreenState extends State<_RateStoreScreen> {
                               color: Colors.white,
                               fontSize: 15.5,
                               fontWeight: FontWeight.w800,
-                              height: 1.45),
+                              height: 1.55),
                         ),
                       ],
                     ),
@@ -2254,15 +2253,14 @@ class _RateStoreScreenState extends State<_RateStoreScreen> {
                       style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w800,
-                          height: 1.45)),
+                          height: 1.55)),
                 ),
               ),
             )),
             step(const Padding(
               padding: EdgeInsets.only(top: 10),
               child: Text(
-                'تقييم واحد لكل طلب مكتمل، وتقدر تعدّل تقييمك في أي وقت من '
-                'صفحة المتجر. هذي معاينة — تعليقك يظهر هنا في القائمة بس.',
+                'تقييم واحد لكل طلب مكتمل، وتقدر تعدّله من صفحة المتجر.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13.5, height: 1.85, color: _note),
               ),
@@ -2291,7 +2289,7 @@ class _RateStoreScreenState extends State<_RateStoreScreen> {
                 style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    height: 1.45,
+                    height: 1.55,
                     color: on ? Colors.white : _g700)),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../data/demo_data.dart';
@@ -10,15 +11,13 @@ import 'auth_flow.dart';
 import 'final_pages.dart';
 import 'gaps.dart';
 import 'orders_screen.dart';
-import 'rfq_screen.dart';
-import 'roles_screen.dart';
 
 /// حسابي — organized sections matching the approved ATLAS preview
 /// element-for-element (Hamza page-by-page, 100% target): gradient hero
 /// with avatar/VIP/edit + stats inside, auth entry, طلبي (6 states +
 /// last order), المدفوعات والمحفظة, عناويني وطلباتي الخاصة,
-/// الحماية والدعم, إعدادات الحساب, workspace switcher (Agent.md:
-/// one account, switcher only with >1 active workspace — التسوّق /
+/// الحماية والدعم, إعدادات الحساب, customer-only account (split architecture 2026-12-31:
+/// no workspace switcher, no store/courier/admin in this app)
 /// مهام التوصيل / store name; admin web separate, never in this list),
 /// then separated danger zone: logout + delete with consequences,
 /// reason chips, Hold 1.8s logout / 3.0s delete, audit log.
@@ -36,8 +35,7 @@ class AccountScreen extends StatefulWidget {
 
 class _AccountScreenState extends State<AccountScreen> {
   String _name = 'حمزة';
-  String _city = 'طرابلس';
-  int _workspace = 0; // 0 التسوّق, 1 مهام التوصيل, 2 store (demo)
+  String _city = tr('طرابلس');
   final List<String> _audit = [];
 
   void _push(Widget screen) => Navigator.of(context)
@@ -58,16 +56,7 @@ class _AccountScreenState extends State<AccountScreen> {
       _addressesGroup(context),
       _protectionGroup(context),
       _settingsGroup(context),
-      _workspaceSwitcher(context),
       _dangerZone(context),
-      const Padding(
-        padding: EdgeInsets.only(top: 2),
-        child: Text(
-          'بيانات معاينة للتصميم — ما فيش حذف ولا خروج حقيقي من هنا.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12.5, color: PandaColors.grey500),
-        ),
-      ),
     ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
@@ -81,13 +70,13 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Widget _header() {
-    return const Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('حسابي',
+        Text(tr('حسابي'),
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
         SizedBox(height: 2),
-        Text('طلباتك ومدفوعاتك وعناوينك ودعمك، كل قسم بروحه · بيانات معاينة',
+        Text('طلباتك ومدفوعاتك وعناوينك ودعمك',
             style: TextStyle(fontSize: 13, color: PandaColors.grey500)),
       ],
     );
@@ -145,7 +134,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         Text(_name,
                             style: const TextStyle(
                                 fontSize: 21,
-                                height: 1.3,
+                                height: 1.55,
                                 fontWeight: FontWeight.w900,
                                 color: Colors.white)),
                         Container(
@@ -166,7 +155,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                   size: 13,
                                   color: PandaColors.sky),
                               const SizedBox(width: 5),
-                              const Text('عضو VIP',
+                              Text(tr('عضو VIP'),
                                   style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
@@ -210,7 +199,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       Icon(PhosphorIcons.sparkle(PhosphorIconsStyle.duotone),
                           size: 15, color: PandaColors.sky),
                       const SizedBox(width: 6),
-                      const Text('تعديل',
+                      Text(tr('تعديل'),
                           style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
@@ -227,7 +216,7 @@ class _AccountScreenState extends State<AccountScreen> {
               _stat(
                 icon: PhosphorIcons.heart(PhosphorIconsStyle.fill),
                 value: '0',
-                label: 'المفضلة',
+                label: tr('المفضلة'),
                 onTap: () => _push(const FavouritesScreen()),
               ),
               const SizedBox(width: 8),
@@ -235,15 +224,15 @@ class _AccountScreenState extends State<AccountScreen> {
                 icon: PhosphorIcons.clockCounterClockwise(
                     PhosphorIconsStyle.duotone),
                 value: '3',
-                label: 'السجل',
+                label: tr('السجل'),
                 onTap: () => _push(const OrdersScreen()),
               ),
               const SizedBox(width: 8),
               _stat(
-                icon: PhosphorIcons.ticket(PhosphorIconsStyle.duotone),
-                value: '2',
-                label: 'الكوبونات',
-                onTap: () => _push(const CouponsScreen()),
+                icon: PhosphorIcons.wallet(PhosphorIconsStyle.duotone),
+                value: '0 د.ل',
+                label: tr('المحفظة'),
+                onTap: () => _push(const WalletScreen()),
               ),
             ],
           ),
@@ -276,7 +265,7 @@ class _AccountScreenState extends State<AccountScreen> {
               Text(value,
                   style: const TextStyle(
                       fontSize: 17,
-                      height: 1.35,
+                      height: 1.55,
                       fontWeight: FontWeight.w900,
                       color: Colors.white)),
               Text(label,
@@ -368,7 +357,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   Text(title,
                       style: const TextStyle(
                           fontSize: 14.5,
-                          height: 1.45,
+                          height: 1.55,
                           fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
                   Text(subtitle,
@@ -394,38 +383,23 @@ class _AccountScreenState extends State<AccountScreen> {
                         color: PandaColors.deep)),
               )
             else
-              Icon(PhosphorIcons.caretLeft(),
-                  size: 18, color: PandaColors.grey300),
+              Icon(forwardCaretIcon(), size: 18, color: PandaColors.grey300),
           ],
         ),
       ),
     );
   }
 
-  Widget _pill(String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-          color: PandaColors.softBlue,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(text,
-            style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: PandaColors.deep)),
-      );
-
   // ===== auth entry =====
   Widget _authGroup(BuildContext context) {
     return _group(
       headIcon: PhosphorIcons.lockKey(PhosphorIconsStyle.duotone),
-      title: 'الدخول وتسجيل الحساب',
-      headTrailing: _pill('معاينة'),
+      title: tr('الدخول وتسجيل الحساب'),
       children: [
         _row(
           first: true,
           icon: PhosphorIcons.userCircle(),
-          title: 'تسجيل الدخول',
+          title: tr('تسجيل الدخول'),
           subtitle:
               'برقم هاتفك الليبي ‎+218‎ ورمز تأكيد من 6 أرقام، بلا كلمة سر',
           onTap: () => _push(AuthScreen(
@@ -433,8 +407,8 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         _row(
           icon: PhosphorIcons.userPlus(),
-          title: 'إنشاء حساب جديد',
-          subtitle: 'الاسم ورقم الهاتف ورمز التأكيد — وتبدأ في مساحة التسوّق',
+          title: tr('إنشاء حساب جديد'),
+          subtitle: 'الاسم ورقم الهاتف ورمز التأكيد',
           onTap: () => _push(AuthScreen(
               signup: true, onDone: () => Navigator.of(context).pop())),
         ),
@@ -447,55 +421,55 @@ class _AccountScreenState extends State<AccountScreen> {
     final states = <(IconData, String, int, VoidCallback)>[
       (
         PhosphorIcons.creditCard(PhosphorIconsStyle.duotone),
-        'قيد الدفع',
+        tr('قيد الدفع'),
         0,
         () => _push(const OrdersScreen())
       ),
       (
         PhosphorIcons.package(PhosphorIconsStyle.duotone),
-        'قيد التجهيز',
+        tr('قيد التجهيز'),
         1,
         () => _push(const OrdersScreen())
       ),
       (
         PhosphorIcons.truck(PhosphorIconsStyle.fill),
-        'في الطريق',
+        tr('في الطريق'),
         1,
         () => _push(const OrdersScreen())
       ),
       (
         PhosphorIcons.checkCircle(PhosphorIconsStyle.duotone),
-        'تم الاستلام',
+        tr('تم الاستلام'),
         1,
         () => _push(const OrdersScreen())
       ),
       (
         PhosphorIcons.star(PhosphorIconsStyle.duotone),
-        'قيد التقييم',
+        tr('قيد التقييم'),
         1,
         () => _push(const OrdersScreen())
       ),
       (
         PhosphorIcons.arrowCounterClockwise(PhosphorIconsStyle.duotone),
-        'مسترجع',
+        tr('مسترجع'),
         0,
         () => _push(const OrdersScreen())
       ),
     ];
     return _group(
       headIcon: PhosphorIcons.package(PhosphorIconsStyle.duotone),
-      title: 'طلبي',
+      title: tr('طلبي'),
       headTrailing: InkWell(
         onTap: () => _push(const OrdersScreen()),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('كل الطلبات',
+            Text(tr('كل الطلبات'),
                 style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                     color: PandaColors.deep)),
-            Icon(PhosphorIcons.caretLeft(), size: 15, color: PandaColors.deep),
+            Icon(forwardCaretIcon(), size: 15, color: PandaColors.deep),
           ],
         ),
       ),
@@ -549,12 +523,12 @@ class _AccountScreenState extends State<AccountScreen> {
             children: [
               Row(
                 children: [
-                  const Expanded(
-                    child: Text('آخر طلبية · #A-1042',
+                  Expanded(
+                    child: Text(tr('آخر طلبية · #A-1042'),
                         style: TextStyle(
                             fontSize: 13.5, fontWeight: FontWeight.w900)),
                   ),
-                  Text('349 د.ل',
+                  Text('584 د.ل',
                       style: priceStyle(size: 16, color: PandaColors.deep)),
                 ],
               ),
@@ -583,14 +557,14 @@ class _AccountScreenState extends State<AccountScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('سماعات لاسلكية عازلة للضوضاء Pro',
+                        Text('سماعات + حقيبة من متجرين',
                             style: TextStyle(
                                 fontSize: 13.5,
                                 height: 1.55,
                                 fontWeight: FontWeight.w800)),
                         SizedBox(height: 2),
                         Text(
-                            'في الطريق إليك · المندوب استلم من المتجر ومتوجه ليك',
+                            'جولة مجمّعة · أنت الوقفة الجاية · كاش 584 د.ل · رمز 4821',
                             style: TextStyle(
                                 fontSize: 12,
                                 height: 1.6,
@@ -613,7 +587,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             borderRadius: BorderRadius.circular(999)),
                       ),
                       onPressed: () => _push(const OrdersScreen()),
-                      child: const Text('تتبع الطلبية',
+                      child: Text(tr('تتبع الطلبية'),
                           style: TextStyle(
                               fontSize: 13.5, fontWeight: FontWeight.w800)),
                     ),
@@ -628,10 +602,14 @@ class _AccountScreenState extends State<AccountScreen> {
                       ),
                       onPressed: () => _push(const InvoiceScreen(
                         orderId: '#A-1042',
-                        store: 'متجر النور للإلكترونيات',
-                        lines: [('سماعات لاسلكية عازلة للضوضاء Pro', 1, 349)],
+                        store: 'متجر النور + دار الأناقة',
+                        lines: [
+                          ('سماعات لاسلكية بعزل ضوضاء', 1, 349),
+                          ('حقيبة جلد طبيعي', 1, 220)
+                        ],
+                        delivery: 15,
                       )),
-                      child: const Text('الفاتورة',
+                      child: Text(tr('الفاتورة'),
                           style: TextStyle(
                               fontSize: 13.5, fontWeight: FontWeight.w800)),
                     ),
@@ -652,10 +630,10 @@ class _AccountScreenState extends State<AccountScreen> {
                   // One tap — reorder is ordinary (Hamza 2026-12-30).
                   onPressed: () => addToCartSheet(
                       context, DemoData.products.first,
-                      quantity: 1, color: 'أسود', total: 349),
+                      quantity: 1, color: tr('أسود'), total: 349),
                   icon: Icon(PhosphorIcons.arrowClockwise(),
                       size: 18, color: PandaColors.sky),
-                  label: const Text('إعادة الطلب',
+                  label: Text(tr('إعادة الطلب'),
                       style: TextStyle(
                           fontSize: 13.5, fontWeight: FontWeight.w800)),
                 ),
@@ -671,26 +649,26 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _paymentsGroup(BuildContext context) {
     return _group(
       headIcon: PhosphorIcons.wallet(PhosphorIconsStyle.duotone),
-      title: 'المدفوعات والمحفظة',
+      title: tr('المدفوعات والمحفظة'),
       children: [
         _row(
           first: true,
           icon: PhosphorIcons.listBullets(PhosphorIconsStyle.duotone),
-          title: 'الفواتير والإيصالات',
+          title: tr('الفواتير والإيصالات'),
           subtitle: '3 إيصالات للطلبات',
           onTap: () => _push(const InvoicesScreen()),
         ),
         _row(
           icon: PhosphorIcons.creditCard(PhosphorIconsStyle.duotone),
-          title: 'بطاقاتي ومحافظي',
-          subtitle: 'وسائل دفع تجريبية — النهائية بعد اختيار المزود',
+          title: tr('بطاقاتي ومحافظي'),
+          subtitle: 'دفع إلكتروني وكاش عند الاستلام',
           onTap: () => _push(const WalletsScreen()),
         ),
         _row(
           icon: PhosphorIcons.coins(PhosphorIconsStyle.duotone),
-          title: 'الكوبونات والرصيد والنقاط',
-          subtitle: 'بيانات تجربة: رصيد 125 د.ل · 240 نقطة · 2 كوبون',
-          onTap: () => _push(const CouponsScreen()),
+          title: 'محفظتي ومدفوعاتي',
+          subtitle: 'رصيدك وحركات الدفع والاسترجاع',
+          onTap: () => _push(const WalletScreen()),
         ),
       ],
     );
@@ -700,21 +678,14 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _addressesGroup(BuildContext context) {
     return _group(
       headIcon: PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
-      title: 'عناويني وطلباتي الخاصة',
+      title: tr('عناويني'),
       children: [
         _row(
           first: true,
           icon: PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
-          title: 'عنوان التوصيل',
+          title: tr('عنوان التوصيل'),
           subtitle: '2 عناوين محفوظة داخل ليبيا',
           onTap: () => _push(const AddressesScreen()),
-        ),
-        _row(
-          icon: PhosphorIcons.handshake(PhosphorIconsStyle.duotone),
-          title: 'انشر طلب سعر · عروض طلبك',
-          subtitle: '3 عروض جديدة · 1 محفوظة',
-          count: '3 جدد',
-          onTap: () => _push(const RfqScreen()),
         ),
         InkWell(
           borderRadius: BorderRadius.circular(17),
@@ -759,7 +730,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         _row(
           icon: PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
-          title: 'المتاجر اللي نتابعها',
+          title: tr('المتاجر اللي نتابعها'),
           subtitle: '0 متجر متابع',
           onTap: () => _push(const FollowedStoresScreen()),
         ),
@@ -771,27 +742,27 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _protectionGroup(BuildContext context) {
     return _group(
       headIcon: PhosphorIcons.shieldCheck(PhosphorIconsStyle.duotone),
-      title: 'الحماية والدعم',
+      title: tr('الحماية والدعم'),
       children: [
         _row(
           first: true,
           icon: PhosphorIcons.shieldCheck(PhosphorIconsStyle.duotone),
-          title: 'حماية طلبات ATLAS',
+          title: tr('حماية طلبات ATLAS'),
           subtitle: 'دفع آمن، استرجاع حقك، دعم وخصوصية البيانات',
           onTap: () => _push(const ProtectionScreen()),
         ),
         _row(
           icon: PhosphorIcons.lockKey(PhosphorIconsStyle.duotone),
-          title: 'الخصوصية والموقع',
+          title: tr('الخصوصية والموقع'),
           subtitle:
               'موقع المندوب بموافقته وبس أثناء التوصيل، وعنوانك للتوصيل بس',
           onTap: () => _push(const PrivacyScreen()),
         ),
         _row(
           icon: PhosphorIcons.headset(PhosphorIconsStyle.fill),
-          title: 'دعم ATLAS',
+          title: tr('دعم ATLAS'),
           subtitle: 'تذاكر دعم وردود على طلباتك ودفعك وإرجاعك',
-          onTap: () => _push(const SupportScreen()),
+          onTap: () => _push(SupportScreen()),
         ),
       ],
     );
@@ -801,134 +772,15 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _settingsGroup(BuildContext context) {
     return _group(
       headIcon: PhosphorIcons.gear(PhosphorIconsStyle.duotone),
-      title: 'إعدادات الحساب',
+      title: tr('إعدادات الحساب'),
       children: [
         _row(
           first: true,
           icon: PhosphorIcons.gear(PhosphorIconsStyle.duotone),
-          title: 'الإعدادات',
+          title: tr('الإعدادات'),
           subtitle: 'الحساب، المدينة، الإشعارات، الأمان والخصوصية',
           onTap: () => _push(const SettingsScreen()),
         ),
-        _row(
-          icon: PhosphorIcons.image(PhosphorIconsStyle.duotone),
-          title: 'الهوية والمطبوعات',
-          subtitle: 'صندوق التوصيل والستيكر والختم الرسمي',
-          onTap: () => _push(DemoListScreen(
-            title: 'الهوية والمطبوعات',
-            intro: 'مواد هوية ATLAS الرسمية للمتاجر — بيانات معاينة',
-            rows: [
-              (
-                PhosphorIcons.package(),
-                'صندوق التوصيل',
-                'صندوق بهوية ATLAS لكل طلبية'
-              ),
-              (
-                PhosphorIcons.ticket(),
-                'ستيكر الإغلاق',
-                'ستيكر يبين إن الطرد ما تفتحش'
-              ),
-              (
-                PhosphorIcons.shieldCheck(),
-                'الختم الرسمي',
-                'ختم المتجر الموثّق على الفاتورة'
-              ),
-            ],
-          )),
-        ),
-      ],
-    );
-  }
-
-  // ===== تبديل مساحة العمل (Agent.md) =====
-  Widget _workspaceSwitcher(BuildContext context) {
-    final spaces = <(IconData, String, String)>[
-      (
-        PhosphorIcons.shoppingBag(PhosphorIconsStyle.duotone),
-        'التسوّق',
-        'سلتك وعناوينك ومشترياتك الشخصية'
-      ),
-      (
-        PhosphorIcons.motorcycle(PhosphorIconsStyle.duotone),
-        'مهام التوصيل',
-        'المهام المعيّنة ليك كمندوب معتمد'
-      ),
-      (
-        PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
-        'متجر النور للإلكترونيات',
-        'مبيعات المتجر ومخزونه في مساحته'
-      ),
-    ];
-    return _group(
-      headIcon: PhosphorIcons.arrowsLeftRight(PhosphorIconsStyle.duotone),
-      title: 'تبديل مساحة العمل',
-      headTrailing: _pill('معاينة'),
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: Text(
-            'حساب واحد للتسوّق والعمل. المبدّل يظهر بس عند أكثر من مساحة '
-            'مفعّلة، والتطبيق يتذكّر آخر مساحة اخترتها ويرجع للتسوّق لو '
-            'انتهى وصولك ليها. التبديل في نفس جلسة الدخول، والخادم يتحقق '
-            'من صلاحيتك عند كل عملية. لوحة إدارة المنصة على الويب بحساب '
-            'إداري خاص، مش في هذي القائمة.',
-            style: TextStyle(
-                fontSize: 12.5, height: 1.7, color: PandaColors.grey500),
-          ),
-        ),
-        for (var i = 0; i < spaces.length; i++)
-          InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () {
-              setState(() => _workspace = i);
-              if (i > 0) _push(const RolesScreen());
-            },
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-              decoration: BoxDecoration(
-                color:
-                    _workspace == i ? PandaColors.ink : PandaColors.background,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                    color:
-                        _workspace == i ? PandaColors.ink : PandaColors.border),
-              ),
-              child: Row(
-                children: [
-                  Icon(spaces[i].$1,
-                      size: 22,
-                      color:
-                          _workspace == i ? PandaColors.sky : PandaColors.deep),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(spaces[i].$2,
-                            style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                                color: _workspace == i
-                                    ? Colors.white
-                                    : PandaColors.ink)),
-                        Text(spaces[i].$3,
-                            style: TextStyle(
-                                fontSize: 12,
-                                height: 1.6,
-                                color: _workspace == i
-                                    ? const Color(0xFFA9C2D4)
-                                    : PandaColors.grey500)),
-                      ],
-                    ),
-                  ),
-                  if (_workspace == i)
-                    Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
-                        size: 20, color: PandaColors.sky),
-                ],
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -951,7 +803,7 @@ class _AccountScreenState extends State<AccountScreen> {
               Icon(PhosphorIcons.warningCircle(PhosphorIconsStyle.duotone),
                   size: 21, color: PandaColors.badgeRed),
               const SizedBox(width: 8),
-              const Text('الخروج وحذف الحساب',
+              Text(tr('الخروج وحذف الحساب'),
                   style:
                       TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
             ],
@@ -979,7 +831,7 @@ class _AccountScreenState extends State<AccountScreen> {
               onPressed: () => _logoutSheet(context),
               icon: Icon(PhosphorIcons.arrowUUpRight(),
                   size: 20, color: PandaColors.deep),
-              label: const Text('تسجيل الخروج',
+              label: Text(tr('تسجيل الخروج'),
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
             ),
           ),
@@ -1009,7 +861,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 const SizedBox(height: 10),
                 for (final line in const [
                   'ينحذف حسابك وبياناتك وعناوينك ومفضلتك نهائياً، وما فيش استرجاع.',
-                  'تخسر رصيدك ونقاطك وكوبوناتك، وسجل طلباتك وفواتيرك.',
+                  'تخسر أي رصيد في محفظتك، وسجل طلباتك وفواتيرك.',
                   'لو عندك طلب جارٍ أو شكوى مفتوحة، كمّلها قبل الحذف.',
                 ])
                   Padding(
@@ -1046,7 +898,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                     onPressed: () => _deleteSheet(context),
                     icon: Icon(PhosphorIcons.trash(), size: 20),
-                    label: const Text('حذف حسابي',
+                    label: Text(tr('حذف حسابي'),
                         style: TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w900)),
                   ),
@@ -1079,7 +931,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 const SizedBox(height: 4),
                 const Text(
                   'الخروج وحذف الحساب يتأكدوا بالضغط المطوّل وينسجلوا هنا. '
-                  'سجل معاينة داخل هذي الجلسة بس.',
+                  'سجل إجراءات حسابك.',
                   style: TextStyle(
                       fontSize: 12, height: 1.7, color: PandaColors.grey500),
                 ),
@@ -1103,6 +955,7 @@ class _AccountScreenState extends State<AccountScreen> {
   void _sheet(BuildContext context, Widget child) {
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AtlasMotion.sheetStyle,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (_) => Padding(
@@ -1137,7 +990,7 @@ class _AccountScreenState extends State<AccountScreen> {
           const SizedBox(height: 8),
           const Text(
             'التأكيد بالضغط المطوّل 1.8 ثانية — سيّب صبعك بدري يلغي. '
-            'الإجراء ينسجل في سجل إجراءات الحساب (معاينة).',
+            'الإجراء ينسجل في سجل إجراءات الحساب.',
             style: TextStyle(fontSize: 12.5, color: PandaColors.grey500),
           ),
           const SizedBox(height: 16),
@@ -1151,23 +1004,23 @@ class _AccountScreenState extends State<AccountScreen> {
                         borderRadius: BorderRadius.circular(999)),
                   ),
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('إلغاء'),
+                  child: Text(tr('إلغاء')),
                 ),
               ),
               const SizedBox(width: 9),
               Expanded(
                 flex: 2,
                 child: HoldToConfirmButton(
-                  label: 'تسجيل الخروج',
+                  label: tr('تسجيل الخروج'),
                   icon: PhosphorIcons.arrowUUpRight(),
                   holdDuration: const Duration(milliseconds: 1800),
                   // TODO(codex): Supabase Auth sign-out + audit log.
                   onConfirmed: () {
                     Navigator.of(context).pop();
-                    setState(() => _audit.add(
-                        'تسجيل خروج — انأكد بالضغط المطوّل وانسجل (معاينة)'));
+                    setState(() =>
+                        _audit.add('تسجيل خروج — انأكد بالضغط المطوّل وانسجل'));
                     _toast(
-                        'تم تسجيل الخروج (معاينة) — حسابك وبياناتك محفوظين، والإجراء انسجل في سجل الحساب.');
+                        'تم تسجيل الخروج — حسابك وبياناتك محفوظين، والإجراء انسجل في سجل الحساب.');
                     _push(AuthScreen(
                         signup: false,
                         onDone: () => Navigator.of(context).pop()));
@@ -1185,6 +1038,7 @@ class _AccountScreenState extends State<AccountScreen> {
     String? reason;
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AtlasMotion.sheetStyle,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
@@ -1213,7 +1067,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 const SizedBox(height: 8),
                 for (final line in const [
                   'حسابك وبياناتك وعناوينك ومفضلتك ينحذفوا نهائياً.',
-                  'رصيدك (125 د.ل) ونقاطك (240) وكوبوناتك يضيعوا.',
+                  'أي رصيد في محفظتك يضيع وما يرجعش.',
                   'سجل طلباتك وفواتيرك ومحادثاتك ما عادش تقدر توصلهم.',
                 ])
                   Padding(
@@ -1296,16 +1150,15 @@ class _AccountScreenState extends State<AccountScreen> {
                       : () {
                           Navigator.of(sheetContext).pop();
                           setState(() => _audit.add(
-                              'طلب حذف حساب — انأكد بالضغط المطوّل 3 ثواني وانسجل (معاينة — ما انحذف شي فعلياً)'));
-                          _toast(
-                              'معاينة: انسجل طلب حذف الحساب في سجل الإجراءات — هنا يتنفذ الحذف النهائي في النسخة الحقيقية، وحسابك ما انحذفش.');
+                              'طلب حذف حساب — انأكد بالضغط المطوّل 3 ثواني وانسجل'));
+                          _toast('انسجل طلب حذف الحساب في سجل الإجراءات.');
                         },
                 ),
                 const SizedBox(height: 8),
                 const Text(
                   'اضغط مطولاً 3 ثواني وخلّي صبعك على الزر لين يكمل الشريط — '
                   'لو سيّبته بدري يلغي ويرجع من الصفر. الإجراء ينسجل في سجل '
-                  'إجراءات الحساب. هذي معاينة، ما يتنفذش حذف حقيقي.',
+                  'إجراءات الحساب.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12.5, color: PandaColors.grey500),
                 ),

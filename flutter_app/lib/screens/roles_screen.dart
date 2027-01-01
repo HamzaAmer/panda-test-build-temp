@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/panda_theme.dart';
@@ -61,7 +62,7 @@ class _RolesScreenState extends State<RolesScreen> {
               'تبديل أدوار للمعاينة والتجربة بس — مش صلاحيات حقيقية',
               style: TextStyle(
                   fontSize: 13,
-                  height: 1.35,
+                  height: 1.55,
                   fontWeight: FontWeight.w700,
                   color: Colors.white),
             ),
@@ -113,13 +114,13 @@ class _RolesScreenState extends State<RolesScreen> {
     final roles = <(int, String, IconData, IconData)>[
       (
         0,
-        'متجر',
+        tr('متجر'),
         PhosphorIcons.storefront(),
         PhosphorIcons.storefront(PhosphorIconsStyle.fill),
       ),
       (
         1,
-        'مندوب',
+        tr('مندوب'),
         PhosphorIcons.motorcycle(),
         PhosphorIcons.motorcycle(PhosphorIconsStyle.fill),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../data/demo_data.dart';
@@ -13,7 +14,7 @@ import 'gaps.dart';
 /// tracking page — real OpenStreetMap Tripoli map + route, courier
 /// contact unlocked only after confirm + pay + pickup, location
 /// privacy (stale state, never fake movement), kraft packaging strip
-/// with the أطلس logo, delivery code shown to the customer only.
+/// with the أطـــلـــس logo, delivery code shown to the customer only.
 /// No platform warehouses: the store prepares from its own stock and
 /// the courier picks up from the store straight to the customer.
 /// TODO(codex): orders + custody_events + live courier GPS with
@@ -27,16 +28,16 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
-  String _filter = 'الكل';
+  String _filter = tr('الكل');
 
   @override
   Widget build(BuildContext context) {
     final orders = <(String, String, String, String, VoidCallback)>[
       (
         'جارية',
-        'طلب #A-1042 — متجر النور',
-        'في الطريق إليك · سماعات لاسلكية',
-        'تتبع',
+        'طلب #A-1042 — سماعات + حقيبة من متجرين',
+        'جولة مجمّعة · أنت الوقفة الجاية · كاش 584 د.ل · رمز 4821',
+        tr('تتبع'),
         () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const TrackingScreen())),
       ),
@@ -44,12 +45,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
         'اكتملت',
         'طلب #P-0987 — متجر النور للإلكترونيات',
         'اكتمل طلبك · قيّم المتجر واكتب تعليقك عليه',
-        'قيّم المتجر',
+        tr('قيّم المتجر'),
         () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const RateStoreScreen())),
       ),
       (
-        'استرجاع',
+        tr('استرجاع'),
         'طلب #P-0910 — سوق المدينة',
         'اكتمل · عندك مشكلة؟ افتح شكوى',
         'شكوى',
@@ -58,11 +59,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
       ),
     ];
     final visible =
-        orders.where((o) => _filter == 'الكل' || o.$1 == _filter).toList();
+        orders.where((o) => _filter == tr('الكل') || o.$1 == _filter).toList();
     var i = 0;
     Widget stagger(Widget child) => StaggeredEntrance(index: i++, child: child);
     return Scaffold(
-      appBar: AppBar(title: const Text('طلباتي')),
+      appBar: AppBar(title: Text(tr('طلباتي'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -70,7 +71,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               style: TextStyle(color: PandaColors.grey500, fontSize: 13.5))),
           const SizedBox(height: 14),
           stagger(Wrap(spacing: 8, children: [
-            for (final f in ['الكل', 'جارية', 'اكتملت', 'استرجاع'])
+            for (final f in [tr('الكل'), 'جارية', 'اكتملت', tr('استرجاع')])
               ChoiceChip(
                 label: Text(f),
                 selected: _filter == f,
@@ -110,7 +111,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     color: PandaColors.deep),
                 title:
                     const Text('إلغاء أو إرجاع أو استرجاع — القواعد والخطوات'),
-                trailing: Icon(PhosphorIcons.caretLeft()),
+                trailing: Icon(forwardCaretIcon()),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => const ReturnsScreen())),
               ),
@@ -118,18 +119,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ListTile(
                 leading: Icon(PhosphorIcons.repeat(), color: PandaColors.deep),
                 title: const Text('إعادة طلب سابقة'),
-                trailing: Icon(PhosphorIcons.caretLeft()),
+                trailing: Icon(forwardCaretIcon()),
                 onTap: () => addToCartSheet(context, reorderProduct,
-                    quantity: 1, color: 'أسود', total: 349),
+                    quantity: 1, color: tr('أسود'), total: 349),
               ),
             ]),
           )),
           const SizedBox(height: 14),
-          stagger(const Text(
-            'يوصلك إشعار عند كل حالة: تأكيد الطلب، الدفع، تجهيز المتجر، '
-            'تعيين المندوب، استلامه، خروجه للتوصيل، قربه منك، وصوله، والتسليم.',
-            style: TextStyle(color: PandaColors.grey500, fontSize: 13),
-          )),
+          stagger(const Text('يوصلك إشعار عند كل حالة: تأكيد الطلب، الدفع، تجهيز المتجر، تعيين المندوب، استلامه، خروجه للتوصيل، قربه منك، وصوله، والتسليم.',
+              style: TextStyle(color: PandaColors.grey500, fontSize: 13))),
         ],
       ),
     );
@@ -165,7 +163,7 @@ class _TrackingBodyState extends State<TrackingBody> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         stagger(const Text(
-            'المندوب في الطريق إليك · الوقت المتوقع يتحدث على الخريطة.',
+            'جولة مجمّعة من متجرين · المندوب متجه إليك · أنت الوقفة الجاية.',
             style: TextStyle(color: PandaColors.grey500, fontSize: 13.5))),
         const SizedBox(height: 12),
         if (_pickedUp && !_noCourier)
@@ -183,29 +181,28 @@ class _TrackingBodyState extends State<TrackingBody> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('المندوب استلم طلبيتك من المتجر ومتوجه بها ليك',
+                      Text('المندوب استلم من المتجرين ومتجه ليك',
                           style: TextStyle(fontWeight: FontWeight.w800)),
                       SizedBox(height: 4),
-                      Text('يوسف استلمها من متجر النور بعد تأكيد طلبك '
-                          'ودفعك، وتقدر تراسله أو تكلمه طول من هنا.'),
+                      Text('يوسف استلم السماعات من متجر النور والحقيبة من دار الأناقة في جولة مجمّعة، وتقدر تراسله أو تكلمه طول من هنا.'),
                     ]),
               ),
-              const Chip(
-                  label: Text('جديد'),
+              Chip(
+                  label: Text(tr('جديد')),
                   backgroundColor: PandaColors.sky,
                   visualDensity: VisualDensity.compact),
             ]),
           )),
         const SizedBox(height: 12),
-        // Kraft packaging strip: أطلس logo on kraft, as approved.
+        // Kraft packaging strip: أطـــلـــس logo on kraft, as approved.
         stagger(Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: const Color(0xFFC8A165), // kraft
+            color: PandaColors.kraft,
             borderRadius: BorderRadius.circular(PandaRadius.card),
           ),
           child: Row(children: [
-            const Text('أطلس',
+            Text(tr('أطـــلـــس'),
                 style: TextStyle(
                     fontSize: 30,
                     fontWeight: FontWeight.w900,
@@ -215,13 +212,11 @@ class _TrackingBodyState extends State<TrackingBody> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('طلبك يوصلك بتغليف أطلس',
+                    Text('طلبك يوصلك بتغليف أطـــلـــس',
                         style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: PandaColors.ink)),
-                    Text(
-                        'شعار أطلس على بوكس الكرافت وشريط التغليف — '
-                        'تأكد إن الشريط سليم قبل ما تستلم.',
+                    Text('شعار أطـــلـــس على بوكس الكرافت وشريط التغليف — تأكد إن الشريط سليم قبل ما تستلم.',
                         style: TextStyle(color: PandaColors.ink)),
                   ]),
             ),
@@ -245,9 +240,7 @@ class _TrackingBodyState extends State<TrackingBody> {
                       Text('توقف تحديث موقع المندوب',
                           style: TextStyle(fontWeight: FontWeight.w800)),
                       SizedBox(height: 4),
-                      Text('آخر تحديث قبل لحظات. العلامة عند آخر موقع '
-                          'معروف، وما نحرّكوهاش من عندنا — أول ما يرجع '
-                          'المندوب متاحاً يكمل التحديث.'),
+                      Text('العلامة عند آخر موقع معروف، مع وقت آخر تحديث.'),
                     ]),
               ),
             ]),
@@ -321,7 +314,7 @@ class _TrackingBodyState extends State<TrackingBody> {
                             openCall(context, 'يوسف بن عمر', 'مندوب التوصيل')
                         : null,
                     icon: Icon(PhosphorIcons.phone()),
-                    label: const Text('اتصل'),
+                    label: Text(tr('اتصل')),
                   ),
                 ),
               ]),
@@ -335,15 +328,6 @@ class _TrackingBodyState extends State<TrackingBody> {
           ),
         )),
         const SizedBox(height: 12),
-        stagger(const Text(
-          'خريطة حقيقية لشوارع طرابلس: البلاطات من OpenStreetMap والمسار '
-          'محسوب بـ OSRM، APIs مجانية بلا مفتاح من قائمتك — وحركة المندوب '
-          'وبياناته هنا للمعاينة. حرّك الخريطة وكبّرها، واضغط على علامة '
-          'المندوب. موقع المندوب يظهر بموافقته وهو متاح وفي توصيل جارٍ '
-          'بس — لو سكّر التطبيق نهائياً أو طلع غير متاح يوقف التحديث '
-          'فوراً وتشوف آخر موقع معروف ووقت آخر تحديث، بلا حركة وهمية.',
-          style: TextStyle(color: PandaColors.grey500, fontSize: 12.5),
-        )),
         const SizedBox(height: 14),
         stagger(Card(
           child: ListTile(
@@ -351,9 +335,7 @@ class _TrackingBodyState extends State<TrackingBody> {
                 color: PandaColors.deep, size: 30),
             title: const Text('تعيّن مندوبك: يوسف بن عمر',
                 style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('أقرب مندوب متاح لمتجر النور، وافق على '
-                'مشاركة موقعه أثناء التوصيل. المتجر يجهّز من مخزونه '
-                'والمندوب يستلم منه طول — بلا مخازن منصة.'),
+            subtitle: const Text('استلم من متجر النور ودار الأناقة في مشوار واحد، ووافق على مشاركة موقعه أثناء التوصيل.'),
             trailing: const Chip(label: Text('تعيّن')),
           ),
         )),
@@ -400,11 +382,8 @@ class _TrackingBodyState extends State<TrackingBody> {
                     const Text('ما لقيناش مندوب قريب توا',
                         style: TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
-                    const Text('طلبك جاهز عند متجر النور ومحفوظ عنده، '
-                        'ونكملوا البحث عن مندوب متاح قريب ونعلموك أول ما '
-                        'يتعيّن. لو ما تبيش تستنى، تقدر تلغي توا '
-                        'ويسترجعلك مبلغك كامل لأن المندوب ما استلمش '
-                        'الطرد بعد.'),
+                    const Text(
+                        'نكملوا البحث عن مندوب متاح ونعلموك أول ما يتعيّن. تقدر تلغي توا ويسترجعلك مبلغك كامل.'),
                     const SizedBox(height: 12),
                     Row(children: [
                       Expanded(
@@ -428,61 +407,15 @@ class _TrackingBodyState extends State<TrackingBody> {
           )),
         ],
         const SizedBox(height: 14),
-        stagger(const Text(
-            'موعد التوصيل المتوقع: اليوم بين 6 و9 مساءً · يوصلك إشعار عند '
-            'كل خطوة من التأكيد لين التسليم.')),
-        const SizedBox(height: 14),
-        stagger(Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: PandaColors.grey100,
-            borderRadius: BorderRadius.circular(PandaRadius.card),
-          ),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('خطوة للمعاينة بس — الزبون ما يشوفهاش',
-                style: TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 6),
-            const Text('الطلب مؤكد ومدفوع والمندوب استلم من المتجر. ارجع '
-                'بالمحاكاة لما قبل الاستلام باش تشوف أزرار التواصل '
-                'مقفولة، وبعدها عاود الاستلام وشوف الإشعار يوصل '
-                'ويتفتح التواصل.'),
-            const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              OutlinedButton(
-                onPressed: () => setState(() {
-                  _pickedUp = !_pickedUp;
-                  _stale = false;
-                }),
-                child: Text(_pickedUp
-                    ? 'ارجع لما قبل استلام المندوب'
-                    : 'حاكي استلام المندوب'),
-              ),
-              OutlinedButton(
-                onPressed:
-                    _pickedUp ? () => setState(() => _stale = !_stale) : null,
-                child: const Text('حاكي إغلاق المندوب للتطبيق نهائياً'),
-              ),
-              OutlinedButton(
-                onPressed: () => setState(() => _noCourier = !_noCourier),
-                child: const Text('حاكي ما فيش مندوب قريب'),
-              ),
-            ]),
-            const SizedBox(height: 8),
-            const Text('محاكاة الخصوصية: سكّر تطبيق المندوب نهائياً وشوف '
-                'علامته توقف عند آخر موقع معروف مع وقت آخر تحديث — '
-                'التتبع يوقف فوراً وما فيش حركة وهمية.'),
-          ]),
-        )),
+        stagger(const Text('نافذة التوصيل المجمّع: بكرة بين 5 و8 مساءً برسوم واحدة 15 د.ل · يوصلك إشعار عند كل خطوة، والخريطة الحية تفتح لما المندوب يتجه إليك.')),
         const SizedBox(height: 14),
         stagger(Card(
           child: ListTile(
             leading: Icon(PhosphorIcons.key(PhosphorIconsStyle.duotone),
                 color: PandaColors.deep, size: 30),
-            title: const Text('رمز تأكيد الاستلام: 4821',
+            title: const Text('رمز التسليم: 4821 · كاش عند الاستلام: جهّز 584 د.ل للمندوب',
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-            subtitle: const Text('المندوب بيتصل بيك من داخل التطبيق عند '
-                'الوصول، ورمز تأكيد الاستلام يظهر ليك انت بس.'),
+            subtitle: const Text('نفس المبلغ ظاهر عنده في تطبيقه «حصّل 584 د.ل»، ورمز التسليم 4821 واحد عندك وعنده — أعطيه له عند الاستلام بس.'),
           ),
         )),
         const SizedBox(height: 14),
@@ -494,37 +427,37 @@ class _TrackingBodyState extends State<TrackingBody> {
                 (
                   PhosphorIcons.receipt(),
                   'استلمنا طلبك',
-                  'تأكد الطلب والدفع داخل التطبيق',
+                  'تأكد الطلب · كاش عند الاستلام 584 د.ل · رمز التسليم 4821',
                   true
                 ),
                 (
                   PhosphorIcons.storefront(),
-                  'المتجر جهّز وغلّف الطلب',
-                  'متجر النور جهّز المنتج من مخزونه هو وغلّفه',
+                  'المتجران جهّزا وغلّفا',
+                  'النور جهّز السماعات ودار الأناقة جهّزت الحقيبة، كل واحد من مخزونه',
                   true
                 ),
                 (
                   PhosphorIcons.package(),
-                  'المندوب استلم من المتجر',
-                  'استلم الطرد وصوّره وأكّده برمز المتجر، ووصلك إشعار بذلك',
+                  'المندوب استلم من المتجرين',
+                  'استلم الطردين في جولة مجمّعة وصوّرهما، ووصلك إشعار بذلك',
                   _pickedUp && !_noCourier
                 ),
                 (
                   PhosphorIcons.moped(),
                   'في الطريق إليك',
-                  'المندوب طلع من متجر النور طول لعنوانك، وتقدر تراسله وتكلمه',
+                  'أنت الوقفة الجاية في الجولة — الخريطة الحية مفتوحة وتقدر تراسله وتكلمه',
                   _pickedUp && !_noCourier
                 ),
                 (
                   PhosphorIcons.house(),
                   'وصل وتم التسليم',
-                  'أعطِ المندوب رمز التأكيد',
+                  'ادفع كاش 584 د.ل وأعطِ المندوب رمز التسليم 4821',
                   false
                 ),
                 (
                   PhosphorIcons.star(),
                   'اكتمل الطلب',
-                  'قيّم تجربتك بعد الاستلام',
+                  'قيّم طلبك بعد الاستلام',
                   false
                 ),
               ])
@@ -561,7 +494,7 @@ class _TrackingBodyState extends State<TrackingBody> {
             label: const Text('عندي مشكلة في الطلب'),
           ),
           FilledButton.icon(
-            onPressed: () => openChat(context, 'دعم ATLAS'),
+            onPressed: () => openChat(context, tr('دعم ATLAS')),
             icon: Icon(PhosphorIcons.chatCircle()),
             label: const Text('كلّم دعم ATLAS'),
           ),

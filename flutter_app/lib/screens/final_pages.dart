@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/panda_theme.dart';
@@ -93,22 +94,15 @@ class AtlasNotificationsScreen extends StatefulWidget {
 }
 
 class _AtlasNotificationsScreenState extends State<AtlasNotificationsScreen> {
-  String _filter = 'الكل';
+  String _filter = tr('الكل');
   bool _allRead = false;
   // (category, icon, title, body, isNew)
   static final _items = <(String, IconData, String, String, bool)>[
     (
       'حالات الطلب',
       PhosphorIcons.moped(PhosphorIconsStyle.duotone),
-      'المندوب استلم طلبيتك من المتجر ومتوجه بها ليك',
-      'يوسف استلم طلب #A-1042 من متجر النور · تقدر تراسله وتكلمه توا من التتبع',
-      true
-    ),
-    (
-      'العروض',
-      PhosphorIcons.handshake(PhosphorIconsStyle.duotone),
-      'وصلك عرض جديد على طاولة المكتب',
-      'عندك توا 4 عروض تقارن بينها',
+      'المندوب استلم من المتجرين ومتجه ليك',
+      'يوسف استلم السماعات والحقيبة في جولة مجمّعة · أنت الوقفة الجاية · تقدر تراسله وتكلمه من التتبع',
       true
     ),
     (
@@ -135,8 +129,8 @@ class _AtlasNotificationsScreenState extends State<AtlasNotificationsScreen> {
     (
       'الدفع والاسترجاع',
       PhosphorIcons.ticket(PhosphorIconsStyle.duotone),
-      'كوبونك التجريبي يقرب ينتهي',
-      'قيمة تجريبية — استعمله قبل نهاية الأسبوع',
+      'كوبونك يقرب ينتهي',
+      'استعمله قبل نهاية الأسبوع',
       false
     ),
   ];
@@ -144,28 +138,28 @@ class _AtlasNotificationsScreenState extends State<AtlasNotificationsScreen> {
     (
       PhosphorIcons.checkSquare(PhosphorIconsStyle.duotone),
       'تأكد طلبك',
-      'استلمنا طلبك من متجر النور وفاتورتك جاهزة',
+      'سماعات + حقيبة من متجرين · توصيل مجمّع بكرة 5–8 برسوم واحدة · رمز التسليم 4821',
       '4:02 م',
       true
     ),
     (
       PhosphorIcons.creditCard(PhosphorIconsStyle.duotone),
       'تم الدفع بنجاح',
-      'انخصم 364 د.ل ببطاقة معاملات — المنتج والتوصيل موضحين في الفاتورة',
+      'المبلغ اللي بتدفعه للمندوب عند الاستلام 584 د.ل — ونفسه ظاهر عنده «حصّل 584 د.ل»',
       '4:02 م',
       true
     ),
     (
       PhosphorIcons.package(PhosphorIconsStyle.duotone),
       'المتجر يجهّز طلبك',
-      'متجر النور يجهّز ويغلّف من مخزونه هو',
+      'النور ودار الأناقة يجهّزان ويغلّفان، كل واحد من مخزونه',
       '4:05 م',
       true
     ),
     (
       PhosphorIcons.userCircle(PhosphorIconsStyle.duotone),
       'تعيّن مندوبك',
-      'يوسف بن عمر أقرب مندوب متاح لمتجر النور',
+      'يوسف بن عمر بيستلم من المتجرين في جولة مجمّعة وحدة',
       '4:09 م',
       true
     ),
@@ -179,14 +173,14 @@ class _AtlasNotificationsScreenState extends State<AtlasNotificationsScreen> {
     (
       PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
       'المندوب قرب منك',
-      'باقي حوالي 5 دقائق — جهّز رمز تأكيد الاستلام',
+      'باقي حوالي 5 دقائق',
       'قريباً',
       false
     ),
     (
       PhosphorIcons.house(PhosphorIconsStyle.duotone),
       'وصل المندوب عند بابك',
-      'أعطيه رمز تأكيد الاستلام اللي يظهر ليك انت بس',
+      'أعطيه رمز تأكيد الاستلام',
       'بعد الوصول',
       false
     ),
@@ -202,20 +196,24 @@ class _AtlasNotificationsScreenState extends State<AtlasNotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final visible =
-        _items.where((i) => _filter == 'الكل' || i.$1 == _filter).toList();
+        _items.where((i) => _filter == tr('الكل') || i.$1 == _filter).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('الإشعارات')),
+      appBar: AppBar(title: Text(tr('الإشعارات'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        _head(context, 'الإشعارات',
-            'إشعار عند كل حالة في طلبك: التأكيد، الدفع، التجهيز، تعيين المندوب، الاستلام، التوصيل، الوصول والتسليم.'),
+        _head(context, tr('الإشعارات'), 'إشعار عند كل خطوة في طلبك.'),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final f in ['الكل', 'حالات الطلب', 'الدفع والاسترجاع', 'العروض'])
+          for (final f in [
+            tr('الكل'),
+            'حالات الطلب',
+            'الدفع والاسترجاع',
+            'العروض'
+          ])
             ChoiceChip(
                 label: Text(f),
                 selected: _filter == f,
                 onSelected: (_) => setState(() => _filter = f)),
         ]),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         if (visible.isEmpty)
           EmptyState(
               icon: PhosphorIcons.bell(),
@@ -224,18 +222,18 @@ class _AtlasNotificationsScreenState extends State<AtlasNotificationsScreen> {
         else
           for (final (_, icon, title, body, isNew) in visible)
             _infoCard(icon, title, body,
-                trailing: (isNew && !_allRead) ? _pill('جديد') : null,
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const OrdersScreen()))),
-        const SizedBox(height: 6),
+                trailing: (isNew && !_allRead) ? _pill(tr('جديد')) : null,
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => OrdersScreen()))),
+        SizedBox(height: 6),
         Row(children: [
           Icon(PhosphorIcons.listBullets(PhosphorIconsStyle.duotone),
               color: PandaColors.deep),
-          const SizedBox(width: 8),
-          const Text('حالات طلبك #A-1042 بالترتيب',
+          SizedBox(width: 8),
+          Text('حالات طلبك #A-1042 بالترتيب',
               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
         ]),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         for (final (icon, title, body, time, done) in _steps)
           _infoCard(icon, title, body,
               trailing: Text(time,
@@ -248,9 +246,9 @@ class _AtlasNotificationsScreenState extends State<AtlasNotificationsScreen> {
           icon: PhosphorIcons.check(PhosphorIconsStyle.fill),
           onPressed: _allRead ? null : () => setState(() => _allRead = true),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         _note(PhosphorIcons.info(PhosphorIconsStyle.fill),
-            'إشعارات فشل الدفع والإلغاء والاسترجاع توصلك هنا زادة، وتقدر تتحكم في إشعارات العروض من الإعدادات — إشعارات حالة الطلب تقعد ديما.'),
+            'تقدر تتحكم في إشعارات العروض من الإعدادات.'),
       ]),
     );
   }
@@ -261,8 +259,8 @@ class _AtlasNotificationsScreenState extends State<AtlasNotificationsScreen> {
 // ---------------------------------------------------------------------------
 
 class AtlasSupportScreen extends StatefulWidget {
-  const AtlasSupportScreen({super.key, this.roleLabel = 'دعم ATLAS'});
-  final String roleLabel;
+  AtlasSupportScreen({super.key, this.roleLabel});
+  final String? roleLabel;
   @override
   State<AtlasSupportScreen> createState() => _AtlasSupportScreenState();
 }
@@ -330,21 +328,18 @@ class _AtlasSupportScreenState extends State<AtlasSupportScreen> {
             'رقم الطلب (اختياري)',
             'سؤال على طلب #P-0910',
             [
+              ('وين طلبي؟', 'تابع طلبك من «طلباتي > تتبع».'),
               (
-                'وين طلبي؟',
-                'تابع طلبك لحظة بلحظة من «طلباتي > تتبع»: خريطة المندوب وموعد الوصول ورمز الاستلام. لو توقف تحديث موقع المندوب، بنبينولك آخر موقع معروف ووقت آخر تحديث بصراحة.'
-              ),
-              (
-                'فشل الدفع',
-                'لو فشل الدفع ما يتأكدش الطلب وما ينخصمش مبلغ، ولو صار خصم بالغلط يرجع تلقائياً. جرّب وسيلة ليبية ثانية: معاملات، سداد، إدفعلي أو موبي كاش.'
+                tr('فشل الدفع'),
+                'لو فشل الدفع ما يتأكدش الطلب وما ينخصمش مبلغ. عاود المحاولة أو اختر الكاش عند الاستلام.'
               ),
               (
                 'إلغاء وإرجاع',
-                'قبل التجهيز الإلغاء فوري والاسترجاع كامل. في الطريق ما يتلغيش، وبعد الاستلام تقدر ترجّع بحالته، والمختلف أو التالف استرجاعه كامل على المتجر. افتح «إلغاء وإرجاع» من طلباتي.'
+                'افتح «إلغاء وإرجاع» من طلباتي وشوف حقك حسب حالة الطلب.'
               ),
               (
                 'مشكلة مع المندوب',
-                'راسل المندوب أو اتصل بيه داخل التطبيق بعد استلامه الطلبية، وأرقامكم مخفية عن بعض. لو المشكلة أكبر، افتح تذكرة هنا برقم الطلب.'
+                'راسل المندوب أو اتصل بيه داخل التطبيق، أو افتح تذكرة برقم الطلب.'
               ),
             ]
           ),
@@ -364,8 +359,7 @@ class _AtlasSupportScreenState extends State<AtlasSupportScreen> {
                 const Icon(Icons.circle, size: 12, color: Color(0xFF22A06B)),
             title: const Text('الدعم متاح توا',
                 style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text(
-                'الرد المعتاد خلال دقائق في أوقات العمل، والتذاكر العاجلة على طلب جارٍ تتقدم.'),
+            subtitle: const Text('الرد المعتاد خلال دقائق في أوقات العمل.'),
             trailing: _pill('متصل', ok: true),
           ),
         ),
@@ -430,8 +424,7 @@ class _AtlasSupportScreenState extends State<AtlasSupportScreen> {
               ));
               _msg.clear();
             });
-            _toast(context,
-                'انبعثت تذكرة الدعم (معاينة) — ردنا يوصلك هنا وبإشعار، ورقمك ما يظهرش لحد.');
+            _toast(context, 'انبعثت تذكرة الدعم — ردنا يوصلك هنا وبإشعار.');
           },
         ),
         const SizedBox(height: 16),
@@ -451,7 +444,7 @@ class _AtlasSupportScreenState extends State<AtlasSupportScreen> {
             trailing: _pill('بانتظارك')),
         const SizedBox(height: 4),
         _note(PhosphorIcons.shieldCheck(PhosphorIconsStyle.fill),
-            'الدعم داخل التطبيق بس: ما تشاركش رمز التأكيد ولا بيانات بطاقتك مع حد، وفريق ATLAS ما يطلبهمش منك أبداً.'),
+            'ما تشاركش رمز التأكيد ولا بيانات بطاقتك مع حد.'),
       ]),
     );
   }
@@ -467,12 +460,11 @@ class ProtectionScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('حماية طلبك')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          _head(context, 'حماية طلبك',
-              'حقك محفوظ من الدفع لين الاستلام — بكلام واضح، بلا مصطلحات داخلية. بيانات معاينة.'),
+          _head(context, 'حماية طلبك', 'حقك محفوظ من الدفع لين الاستلام.'),
           _infoCard(
               PhosphorIcons.creditCard(PhosphorIconsStyle.duotone),
               'ادفع داخل التطبيق بس',
-              'بطاقتك أو محفظتك هنا، وفاتورتك توصلك واضحة لكل طلبية. الدفع برا التطبيق ما نقدروش نحموك فيه.'),
+              'الدفع إلكترونياً أو كاش عند الاستلام، وفاتورتك توصلك لكل طلبية. الدفع برا التطبيق ما نقدروش نحموك فيه.'),
           _infoCard(
               PhosphorIcons.chatCircle(PhosphorIconsStyle.duotone),
               'كلّم المتجر داخل التطبيق',
@@ -480,7 +472,7 @@ class ProtectionScreen extends StatelessWidget {
           _infoCard(
               PhosphorIcons.storefront(PhosphorIconsStyle.duotone),
               'المتجر يجهّز من مخزونه',
-              'كل متجر مسؤول على بضاعته وتغليفه، والمندوب يستلم منه ويوصّل ليك طول وتتابع خطوة بخطوة.'),
+              'كل متجر مسؤول على بضاعته وتغليفه، والمندوب يستلم منه ويوصّل ليك.'),
           _infoCard(
               PhosphorIcons.warningCircle(PhosphorIconsStyle.duotone),
               'صارت مشكلة؟ افتح شكوى',
@@ -505,7 +497,7 @@ class ProtectionScreen extends StatelessWidget {
             ),
           ),
           _note(PhosphorIcons.info(PhosphorIconsStyle.fill),
-              'مهل الإبلاغ والاسترجاع النهائية تُعلن في الشروط قبل الإطلاق، وما فيش أي مبلغ يتحرك برا التطبيق.'),
+              'مهل الإبلاغ والاسترجاع في شروط الاستخدام.'),
         ]),
       );
 }
@@ -529,9 +521,9 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('شكوى واسترجاع')),
+        appBar: AppBar(title: Text(tr('شكوى واسترجاع'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          _head(context, 'شكوى واسترجاع',
+          _head(context, tr('شكوى واسترجاع'),
               'قوللنا شن صار، وبنراجعوا بالأدلة ونردوا عليك داخل التطبيق.'),
           if (_sent)
             Card(
@@ -545,8 +537,7 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                       style:
                           TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 6),
-                  const Text(
-                      'فريق ATLAS يراجع الأدلة ويرد عليك هنا وبإشعار — بيانات معاينة',
+                  const Text('فريق ATLAS يراجع الأدلة ويرد عليك هنا وبإشعار',
                       textAlign: TextAlign.center),
                 ]),
               ),
@@ -603,7 +594,7 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
           ],
           const SizedBox(height: 14),
           _note(PhosphorIcons.shieldCheck(PhosphorIconsStyle.fill),
-              'حماية طلب: لو ثبت إن المنتج غير اللي طلبته، يرجع المنتج لمتجره نفسه ويرجعلك حقك في محفظتك. مهلة الإبلاغ النهائية تُعلن في الشروط قبل الإطلاق.'),
+              'مهلة الإبلاغ في شروط الاستخدام.'),
         ]),
       );
 }
@@ -616,9 +607,9 @@ class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('محفظتي')),
+        appBar: AppBar(title: Text(tr('محفظتي'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          _head(context, 'محفظتي'),
+          _head(context, tr('محفظتي')),
           Card(
             color: PandaColors.ink,
             child: Padding(
@@ -629,17 +620,16 @@ class WalletScreen extends StatelessWidget {
                     const Text('الرصيد المتاح',
                         style: TextStyle(color: Colors.white70, fontSize: 13)),
                     const SizedBox(height: 6),
-                    const Text('125 د.ل',
+                    const Text('0 د.ل',
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 34,
                             fontWeight: FontWeight.w900)),
                     const SizedBox(height: 4),
-                    const Text('يُستخدم في طلباتك الجاية داخل التطبيق',
+                    const Text('أي مبلغ مسترجع يظهر هنا ويُستخدم في طلباتك الجاية',
                         style:
                             TextStyle(color: Colors.white70, fontSize: 12.5)),
                     const SizedBox(height: 8),
-                    _pill('بيانات تجربة — القيمة مش ثابتة'),
                   ]),
             ),
           ),
@@ -654,19 +644,20 @@ class WalletScreen extends StatelessWidget {
           const SizedBox(height: 10),
           _infoCard(
               PhosphorIcons.arrowCounterClockwise(PhosphorIconsStyle.duotone),
-              'استرجاع طلب #P-0910',
-              'رجعلك حقك بعد مراجعة الشكوى',
-              trailing: const Text('+85 د.ل',
+              'طلب #A-1042 — كاش عند الاستلام',
+              'المبلغ اللي بتدفعه للمندوب عند الاستلام · رمز التسليم 4821',
+              trailing: const Text('584 د.ل',
                   style: TextStyle(
                       fontWeight: FontWeight.w900,
                       color: PandaColors.success))),
           _infoCard(PhosphorIcons.creditCard(PhosphorIconsStyle.duotone),
-              'دفع طلب #A-1042', 'بطاقة معاملات',
-              trailing: const Text('−349 د.ل',
+              'استرجاع طلب #P-0910',
+              'رجعلك حقك بعد مراجعة الشكوى',
+              trailing: const Text('+85 د.ل',
                   style: TextStyle(fontWeight: FontWeight.w900))),
           const SizedBox(height: 4),
           _note(PhosphorIcons.info(PhosphorIconsStyle.fill),
-              'كل حركة موضحة بسببها، وفاتورة كل طلبية توصلك منفصلة.'),
+              'الكاش يندفع للمندوب عند بابك ونفس المبلغ ظاهر عنده «حصّل 584 د.ل». كل حركة موضحة بسببها، وفاتورة طلبك توصلك واضحة.'),
         ]),
       );
 }
@@ -682,22 +673,22 @@ class AddressesScreen extends StatefulWidget {
 }
 
 class _AddressesScreenState extends State<AddressesScreen> {
-  String _primary = 'البيت';
+  String _primary = tr('البيت');
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('عناويني')),
+        appBar: AppBar(title: Text(tr('عناويني'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          _head(context, 'عناويني',
+          _head(context, tr('عناويني'),
               'عناوين محفوظة بدبوس على الخريطة، توصلك طلباتك عليها بدقة.'),
           for (final (icon, name, addr) in [
             (
               PhosphorIcons.house(PhosphorIconsStyle.duotone),
-              'البيت',
+              tr('البيت'),
               'حي الأندلس، طرابلس · دبوس محفوظ على الخريطة'
             ),
             (
               PhosphorIcons.briefcase(PhosphorIconsStyle.duotone),
-              'العمل',
+              tr('العمل'),
               'شارع الجمهورية، طرابلس · دبوس محفوظ على الخريطة'
             ),
           ])
@@ -717,7 +708,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
           ),
           const SizedBox(height: 12),
           _note(PhosphorIcons.lockKey(PhosphorIconsStyle.duotone),
-              'عنوانك للتوصيل بس: المندوب يشوف المنطقة قبل استلام الطرد، والعنوان الدقيق والدبوس بعد الاستلام، وينخفي بعد التسليم.'),
+              'عنوانك للتوصيل بس.'),
         ]),
       );
 }
@@ -750,16 +741,15 @@ class _AtlasAddressPinScreenState extends State<AtlasAddressPinScreen> {
           Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: () => _toast(context,
-                    'الخريطة ما تحمّلتش؟ اكتب المنطقة والشارع وأقرب علامة تحت، والمندوب يتواصل معاك داخل التطبيق عند الوصول. (معاينة)'),
+                onPressed: () =>
+                    _toast(context, 'اكتب المنطقة والشارع وأقرب علامة تحت.'),
                 icon: Icon(PhosphorIcons.warningCircle()),
                 label: const Text('الخريطة ما تحمّلتش'),
               ),
             ),
             const SizedBox(width: 8),
             OutlinedButton.icon(
-              onPressed: () =>
-                  _toast(context, 'الدبوس رجع لوسط الخريطة (معاينة).'),
+              onPressed: () => _toast(context, 'الدبوس رجع لوسط الخريطة.'),
               icon: Icon(PhosphorIcons.crosshair()),
               label: const Text('وسط الخريطة'),
             ),
@@ -776,7 +766,7 @@ class _AtlasAddressPinScreenState extends State<AtlasAddressPinScreen> {
                 icon: Icon(PhosphorIcons.minus())),
           ]),
           _note(PhosphorIcons.mapPin(PhosphorIconsStyle.fill),
-              'الدبوس على حي الأندلس، طرابلس. المندوب يشوف المنطقة بس قبل استلام الطرد، والدبوس الدقيق بعد الاستلام وينخفي بعد التسليم.'),
+              'المندوب يشوف المنطقة قبل الاستلام، والعنوان الدقيق بعده بس.'),
           const SizedBox(height: 14),
           demoField(_label, 'اسم العنوان',
               hint: 'مثال: البيت، العمل، بيت الوالدة'),
@@ -791,7 +781,7 @@ class _AtlasAddressPinScreenState extends State<AtlasAddressPinScreen> {
               leading: Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
                   color: PandaColors.success),
               title: Text(
-                  'انحفظ عنوان «${_label.text.isEmpty ? 'البيت' : _label.text}» بالدبوس (معاينة) وصار عنوان التوصيل المختار.'),
+                  'انحفظ عنوان «${_label.text.isEmpty ? tr('البيت') : _label.text}» بالدبوس وصار عنوان التوصيل المختار.'),
             ))
           else
             PandaTapButton(
@@ -801,7 +791,7 @@ class _AtlasAddressPinScreenState extends State<AtlasAddressPinScreen> {
             ),
           const SizedBox(height: 12),
           _note(PhosphorIcons.info(PhosphorIconsStyle.fill),
-              'عنوانك للتوصيل بس وما نتتبعوش حركتك. رسوم التوصيل والوقت المتوقع يبانوا في إتمام الطلب قبل ما تدفع.'),
+              'رسوم التوصيل والوقت المتوقع يبانوا قبل ما تدفع.'),
         ]),
       );
 }
@@ -817,27 +807,53 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _on = <String>{'إشعارات الطلبات والعروض', 'تنبيه نقص السعر'};
+  final _on = <String>{tr('إشعارات الطلبات والعروض'), tr('تنبيه نقص السعر')};
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الإعدادات')),
+        appBar: AppBar(title: Text(tr('الإعدادات'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          _head(context, 'الإعدادات'),
+          _head(context, tr('الإعدادات')),
+          Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(tr('اللغة'),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w800, fontSize: 16)),
+                        const SizedBox(height: 4),
+                        Text(tr('اختر لغة التطبيق')),
+                        const SizedBox(height: 12),
+                        SegmentedButton<String>(
+                            segments: [
+                              ButtonSegment(
+                                  value: 'ar', label: Text(tr('العربية'))),
+                              ButtonSegment(
+                                  value: 'en', label: Text(tr('الإنجليزية')))
+                            ],
+                            selected: {
+                              atlasLanguage.value
+                            },
+                            onSelectionChanged: (s) =>
+                                setState(() => atlasLanguage.value = s.first)),
+                      ]))),
           for (final (icon, title, sub) in [
             (
               PhosphorIcons.bell(PhosphorIconsStyle.duotone),
-              'إشعارات الطلبات والعروض',
-              'تنبيه عند كل خطوة في طلبك'
+              tr('إشعارات الطلبات والعروض'),
+              tr('تنبيه عند كل خطوة في طلبك')
             ),
             (
               PhosphorIcons.tag(PhosphorIconsStyle.duotone),
-              'تنبيه نقص السعر',
-              'لمنتجات مفضلتك'
+              tr('تنبيه نقص السعر'),
+              tr('لمنتجات مفضلتك')
             ),
             (
               PhosphorIcons.chatCircle(PhosphorIconsStyle.duotone),
-              'ترجمة رسائل المتاجر',
-              'مع إظهار النص الأصلي دائماً'
+              tr('ترجمة رسائل المتاجر'),
+              tr('مع إظهار النص الأصلي دائماً')
             ),
           ])
             Card(
@@ -854,9 +870,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           _infoCard(
               PhosphorIcons.lockKey(PhosphorIconsStyle.duotone),
-              'الخصوصية والموقع',
+              tr('الخصوصية والموقع'),
               'شنو نجمعوا، من يشوف موقع المندوب، وإمتى يوقف التتبع',
-              trailing: Icon(PhosphorIcons.caretLeft()),
+              trailing: Icon(forwardCaretIcon()),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const AtlasPrivacyScreen()))),
           Card(
@@ -864,12 +880,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: ListTile(
               leading: Icon(PhosphorIcons.trash(PhosphorIconsStyle.duotone),
                   color: PandaColors.badgeRed, size: 28),
-              title: const Text('حذف الحساب',
+              title: Text(tr('حذف الحساب'),
                   style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: PandaColors.badgeRed)),
-              subtitle: const Text('حذف نهائي لبياناتك وطلباتك السابقة'),
-              trailing: Icon(PhosphorIcons.caretLeft()),
+              subtitle: Text(tr('حذف نهائي لبياناتك وطلباتك السابقة')),
+              trailing: Icon(forwardCaretIcon()),
               onTap: () => demoSheet(
                   context,
                   Column(
@@ -877,7 +893,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         sheetTitle(context, 'حذف الحساب نهائياً',
-                            'ينحذف حسابك وبياناتك وعناوينك ومفضلتك نهائياً، وما فيش استرجاع. تخسر رصيدك ونقاطك وكوبوناتك، وسجل طلباتك وفواتيرك. لو عندك طلب جارٍ أو شكوى مفتوحة، كمّلها قبل الحذف. بيانات معاينة — ما فيش حذف حقيقي من هنا.'),
+                            'ينحذف حسابك وبياناتك وعناوينك ومفضلتك نهائياً، وما فيش استرجاع. تخسر أي رصيد في محفظتك، وسجل طلباتك وفواتيرك. لو عندك طلب جارٍ أو شكوى مفتوحة، كمّلها قبل الحذف.'),
                         HoldToConfirmButton(
                           label: 'حذف حسابي — اضغط مطولاً',
                           icon: PhosphorIcons.trash(),
@@ -885,15 +901,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           backgroundColor: PandaColors.badgeRed,
                           onConfirmed: () {
                             Navigator.of(context).pop();
-                            _toast(context,
-                                'معاينة: ما انحذف شي. الحذف الحقيقي من حسابك بعد تأكيدك.');
+                            _toast(context, 'انسجل طلب حذف الحساب.');
                           },
                         ),
                         SizedBox(
                             width: double.infinity,
                             child: TextButton(
                                 onPressed: () => Navigator.of(context).pop(),
-                                child: const Text('إلغاء'))),
+                                child: Text(tr('إلغاء')))),
                       ])),
             ),
           ),
@@ -909,40 +924,37 @@ class AtlasPrivacyScreen extends StatelessWidget {
   const AtlasPrivacyScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الخصوصية والموقع')),
+        appBar: AppBar(title: Text(tr('الخصوصية والموقع'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          _head(context, 'الخصوصية والموقع',
-              'بكلام واضح: شنو يتتبع، إمتى، من يشوفه، وإمتى يوقف فوراً. بيانات معاينة.'),
+          _head(context, tr('الخصوصية والموقع'), 'شنو يتتبع، إمتى، ومن يشوفه.'),
           _infoCard(
               PhosphorIcons.mapPin(PhosphorIconsStyle.duotone),
               'موقع المندوب بموافقته الصريحة بس',
-              'قبل أول مرة يكون فيها المندوب «متاح» لازم يوافق بنفسه على مشاركة موقعه، بعد ما يقرأ علاش وإمتى ومن يشوفه. بلا موافقة ما يقدرش يكون متاح ولا يستلم مهام، ويقدر يلغي الموافقة في أي وقت من «أرباحي».'),
+              'المندوب يوافق بنفسه قبل مشاركة موقعه، ويقدر يلغي الموافقة في أي وقت.'),
           _infoCard(
               PhosphorIcons.clock(PhosphorIconsStyle.duotone),
               'التتبع بس وهو متاح وفي توصيل جارٍ',
-              'موقع المندوب يتتبع بس لما يكون «متاح» وعنده مهمة توصيل جارية، وعنده مؤشر واضح «موقعك يتبع توا» طول المهمة. برا الوردية ما فيش تتبع.'),
-          _infoCard(
-              PhosphorIcons.eye(PhosphorIconsStyle.duotone),
-              'من يشوف موقع المندوب؟',
-              'زبون هذا الطلب بس، أثناء توصيل طلبه وبعد استلام المندوب للطلبية من المتجر، والمنصة للتشغيل والسلامة ومراجعة الشكاوى. المتاجر والزبائن الثانيين ما يشوفوش موقعه.'),
+              'موقع المندوب يتتبع بس وهو متاح وفي توصيل جارٍ.'),
+          _infoCard(PhosphorIcons.eye(PhosphorIconsStyle.duotone),
+              'من يشوف موقع المندوب؟', 'زبون هذا الطلب بس، أثناء توصيل طلبه.'),
           _infoCard(
               PhosphorIcons.x(PhosphorIconsStyle.duotone),
               'يوقف فوراً لما يطلع من التطبيق',
-              'لو المندوب سكّر التطبيق نهائياً، أو طلع غير متاح، أو كمّل ورديته، أو ألغى موافقته — التتبع يوقف في نفس اللحظة. الزبون وقتها يشوف «توقف تحديث موقع المندوب» وآخر موقع معروف ووقت آخر تحديث، بلا أي حركة وهمية على الخريطة.'),
+              'لو سكّر المندوب التطبيق أو طلع غير متاح، يوقف التحديث وتشوف آخر موقع معروف ووقت آخر تحديث.'),
           _infoCard(
               PhosphorIcons.house(PhosphorIconsStyle.duotone),
               'موقع الزبون: عنوان التوصيل بس',
-              'ما نتتبعوش حركة الزبون. المندوب يشوف منطقة التوصيل بس قبل استلام الطرد، والعنوان الدقيق يبان له بعد تأكيد الاستلام من المتجر، وينخفي بعد التسليم.'),
+              'ما نتتبعوش حركتك. العنوان الدقيق يبان للمندوب بعد استلامه الطرد بس.'),
           _infoCard(
               PhosphorIcons.listBullets(PhosphorIconsStyle.duotone),
               'قداش يقعد سجل الموقع؟',
-              'نقاط مسار كل مهمة تنحفظ مع سجلها 30 يوماً بعد التسليم للمراجعة والشكاوى، وبعدها تنحذف تلقائياً. موقعك ما ينباع ولا ينشارك للإعلانات.'),
+              'سجل المسار ينحفظ 30 يوماً للمراجعة والشكاوى، وبعدها ينحذف. موقعك ما ينباع ولا ينشارك للإعلانات.'),
           _infoCard(
               PhosphorIcons.phone(PhosphorIconsStyle.duotone),
               'أرقام الهاتف مخفية',
-              'المراسلة والمكالمة بين الزبون والمندوب والمتجر داخل التطبيق بس، والأرقام ما تظهرش لبعضكم.'),
+              'المراسلة والمكالمة داخل التطبيق بس، والأرقام ما تظهرش.'),
           _note(PhosphorIcons.info(PhosphorIconsStyle.fill),
-              'هذي قواعد المعاينة للخصوصية والموقع — النص النهائي لسياسة الخصوصية يُعلن قبل الإطلاق، وما يتغيرش عليك بلا إشعار واضح.'),
+              'أي تغيير في سياسة الخصوصية يوصلك بإشعار واضح.'),
         ]),
       );
 }
@@ -963,7 +975,11 @@ class _RateStoreScreenState extends State<RateStoreScreen> {
   final _comment = TextEditingController();
   bool _photo = false;
   bool _separateOpen = false;
-  final _separate = <String, int>{'المنتج': 0, 'التوصيل': 0, 'اللي كلمك': 0};
+  final _separate = <String, int>{
+    'المنتج': 0,
+    tr('التوصيل'): 0,
+    'اللي كلمك': 0
+  };
   bool _published = false;
   String? _error;
 
@@ -981,9 +997,9 @@ class _RateStoreScreenState extends State<RateStoreScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('قيّم المتجر')),
+        appBar: AppBar(title: Text(tr('قيّم المتجر'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          _head(context, 'قيّم المتجر',
+          _head(context, tr('قيّم المتجر'),
               'طلبك #P-0987 اكتمل — رأيك يساعد زبائن غيرك يختاروا صح.'),
           Card(
             child: ListTile(
@@ -1074,7 +1090,7 @@ class _RateStoreScreenState extends State<RateStoreScreen> {
                     'هذي ما تخلطش مع تقييم المتجر: المنتج والتوصيل واللي كلمك، كل واحد بروحه.'),
                 trailing: Icon(_separateOpen
                     ? PhosphorIcons.caretDown()
-                    : PhosphorIcons.caretLeft()),
+                    : forwardCaretIcon()),
                 onTap: () => setState(() => _separateOpen = !_separateOpen),
               ),
               if (_separateOpen)
@@ -1100,7 +1116,7 @@ class _RateStoreScreenState extends State<RateStoreScreen> {
                 child: ListTile(
               leading: Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
                   color: PandaColors.success),
-              title: const Text('اننشر تقييمك للمتجر (معاينة)'),
+              title: const Text('اننشر تقييمك للمتجر'),
             ))
           else
             PandaTapButton(
@@ -1121,7 +1137,7 @@ class _RateStoreScreenState extends State<RateStoreScreen> {
                 child: const Text('مش توا')),
           ),
           _note(PhosphorIcons.info(PhosphorIconsStyle.fill),
-              'تقييم واحد لكل طلب مكتمل، وتقدر تعدّل تقييمك في أي وقت من صفحة المتجر. هذي معاينة — تعليقك يظهر هنا في القائمة بس.'),
+              'تقييم واحد لكل طلب مكتمل، وتقدر تعدّله من صفحة المتجر.'),
         ]),
       );
 }
@@ -1138,7 +1154,7 @@ class ReturnsScreen extends StatefulWidget {
 
 class _ReturnsScreenState extends State<ReturnsScreen> {
   String _state = 'في الطريق إليك';
-  String _order = 'طلب #A-1042 — متجر النور · 364 د.ل';
+  String _order = 'طلب #A-1042 — سماعات + حقيبة من متجرين · كاش 584 د.ل';
   String _reason = 'غيّرت رأيي';
   bool _photo = false;
   bool _submitted = false;
@@ -1202,10 +1218,10 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   Widget build(BuildContext context) {
     final r = _rules[_state]!;
     return Scaffold(
-      appBar: AppBar(title: const Text('إلغاء وإرجاع واسترجاع')),
+      appBar: AppBar(title: Text(tr('إلغاء وإرجاع واسترجاع'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        _head(context, 'إلغاء وإرجاع واسترجاع',
-            'القواعد واضحة حسب حالة طلبك — اختر الحالة وشوف حقك والخطوات قبل ما تأكد.'),
+        _head(context, tr('إلغاء وإرجاع واسترجاع'),
+            'اختر حالة طلبك وشوف حقك قبل ما تأكد.'),
         const Text('طلبك في أي حالة؟',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
         const SizedBox(height: 8),
@@ -1232,7 +1248,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
               const SizedBox(height: 8),
               _sumRow('اللي يرجعلك', r.$3),
               _sumRow('رسوم الإرجاع', r.$4),
-              _sumRow('المنتج يرجع لـ', 'متجره نفسه — المنصة بلا مخازن'),
+              _sumRow('المنتج يرجع لـ', 'متجره نفسه'),
               _sumRow('الاسترجاع يوصل خلال', r.$5),
             ]),
           ),
@@ -1245,7 +1261,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
               labelText: 'الطلب', border: OutlineInputBorder()),
           items: [
             for (final o in [
-              'طلب #A-1042 — متجر النور · 364 د.ل',
+              'طلب #A-1042 — سماعات + حقيبة من متجرين · كاش 584 د.ل',
               'طلب #P-0987 — متجر النور · 349 د.ل',
               'طلب #P-0910 — سوق المدينة · 85 د.ل'
             ])
@@ -1290,8 +1306,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
           icon: PhosphorIcons.arrowCounterClockwise(),
           onConfirmed: () {
             setState(() => _submitted = true);
-            _toast(context,
-                'استلمنا طلبك (معاينة): ${r.$1}. يوصلك إشعار عند كل خطوة.');
+            _toast(context, 'استلمنا طلبك: ${r.$1}. يوصلك إشعار عند كل خطوة.');
           },
         ),
         if (_submitted) ...[
@@ -1315,7 +1330,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
                         'المراجعة واستلام المنتج',
                         _state == 'قبل التجهيز'
                             ? 'الإلغاء فوري لأن المتجر ما بداش التجهيز'
-                            : 'المتجر يراجع، وأي مرتجع يستلمه المندوب ويرجعه للمتجر نفسه — بلا مخازن منصة'),
+                            : 'المتجر يراجع، والمرتجع يرجع للمتجر نفسه'),
                     _infoCard(PhosphorIcons.wallet(PhosphorIconsStyle.duotone),
                         'يرجعلك مبلغك', 'اللي يرجعلك: ${r.$3} · ${r.$5}'),
                   ]),
@@ -1324,7 +1339,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
         ],
         const SizedBox(height: 14),
         _note(PhosphorIcons.info(PhosphorIconsStyle.fill),
-            'مهل الإرجاع النهائية وأنواع المنتجات المستثناة تُعلن في الشروط قبل الإطلاق. الكلام والدفع والاسترجاع داخل التطبيق بس — أي اتفاق برا المنصة ما تضمنوش.'),
+            'مهل الإرجاع والمنتجات المستثناة في شروط الاستخدام.'),
       ]),
     );
   }
@@ -1344,9 +1359,9 @@ class _ScreenStatesScreenState extends State<ScreenStatesScreen> {
   bool _retried = false;
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('حالات الشاشات')),
+        appBar: AppBar(title: Text(tr('حالات الشاشات'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          _head(context, 'حالات الشاشات',
+          _head(context, tr('حالات الشاشات'),
               'كل شاشة في ATLAS عندها حالاتها: تحميل وفراغ وخطأ — بكلام واضح.'),
           const Text('أثناء التحميل',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
@@ -1378,7 +1393,7 @@ class _ScreenStatesScreenState extends State<ScreenStatesScreen> {
                 const SizedBox(height: 6),
                 Text(
                     _retried
-                        ? 'عاودنا المحاولة — بيانات معاينة، طلباتك محفوظة.'
+                        ? 'عاودنا المحاولة، طلباتك محفوظة.'
                         : 'ما قدرناش نجيبوا البيانات توا. تأكد من النت وجرّب مرة ثانية — طلباتك محفوظة.',
                     textAlign: TextAlign.center),
                 const SizedBox(height: 12),
