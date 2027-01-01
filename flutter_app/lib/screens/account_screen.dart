@@ -481,13 +481,15 @@ class _AccountScreenState extends State<AccountScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(0, 8, 0, 10),
-          child: GridView.count(
-            crossAxisCount: 3,
+          child: GridView(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 6,
+              crossAxisSpacing: 4,
+              mainAxisExtent: 86,
+            ),
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 6,
-            crossAxisSpacing: 4,
-            mainAxisExtent: 86,
             children: [
               for (final (icon, label, count, onTap) in states)
                 InkWell(
