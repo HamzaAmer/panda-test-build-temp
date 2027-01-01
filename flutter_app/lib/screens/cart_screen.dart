@@ -337,8 +337,8 @@ class _CartScreenState extends State<CartScreen> {
                     color: on ? PandaColors.deep : Colors.transparent,
                     shape: BoxShape.circle),
                 child: on
-                    ? Icon(PhosphorIcons.check(PhosphorIconsStyle.bold),
-                        size: 13, color: Colors.white)
+                    ? const AtlasCheckIcon(
+                        size: 13, color: Colors.white, bold: true)
                     : null),
           ]),
         ),

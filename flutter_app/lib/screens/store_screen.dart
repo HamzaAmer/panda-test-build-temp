@@ -520,8 +520,10 @@ class _StoreScreenState extends State<StoreScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
-                        size: 16, color: PandaColors.sky),
+                    atlasMirrorCheck(Icon(
+                        PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
+                        size: 16,
+                        color: PandaColors.sky)),
                     const SizedBox(width: 6),
                     const Text('متجر موثّق — شنو يعني؟',
                         style: TextStyle(
@@ -2130,8 +2132,10 @@ class _RateStoreScreenState extends State<_RateStoreScreen> {
               padding: const EdgeInsets.fromLTRB(0, 4, 0, 13),
               child: Row(
                 children: [
-                  Icon(PhosphorIcons.checkSquare(PhosphorIconsStyle.duotone),
-                      size: 20, color: PandaColors.deep),
+                  atlasMirrorCheck(Icon(
+                      PhosphorIcons.checkSquare(PhosphorIconsStyle.duotone),
+                      size: 20,
+                      color: PandaColors.deep)),
                   const SizedBox(width: 8),
                   const Text('تقييمات منفصلة (اختياري)',
                       style: TextStyle(

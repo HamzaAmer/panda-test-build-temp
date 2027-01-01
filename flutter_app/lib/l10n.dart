@@ -15,8 +15,40 @@ IconData forwardCaretIcon() =>
 IconData backCaretIcon() =>
     isEnglish ? PhosphorIcons.caretLeft() : PhosphorIcons.caretRight();
 
-/// Check marks sit at the reading-start side via leading/trailing + Directionality;
-/// the glyph itself is not mirrored (standard in both languages).
+/// Arabic check direction (Hamza, 2027-01-01): in Arabic the check
+/// glyph itself mirrors — short arm on the right, long arm rising to
+/// the left. English keeps the standard glyph. Use everywhere a check
+/// is drawn in the customer app instead of a raw check icon.
+class AtlasCheckIcon extends StatelessWidget {
+  const AtlasCheckIcon(
+      {super.key, this.size = 20, this.color, this.bold = false});
+  final double size;
+  final Color? color;
+  final bool bold;
+  @override
+  Widget build(BuildContext context) {
+    final icon = Icon(
+        PhosphorIcons.check(
+            bold ? PhosphorIconsStyle.bold : PhosphorIconsStyle.fill),
+        size: size,
+        color: color);
+    return isEnglish
+        ? icon
+        : Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()..scaleByDouble(-1.0, 1.0, 1.0, 1.0),
+            child: icon);
+  }
+}
+
+/// Mirrors any check-bearing glyph (sealCheck / checkCircle) the same
+/// Arabic way; English unchanged.
+Widget atlasMirrorCheck(Widget child) => isEnglish
+    ? child
+    : Transform(
+        alignment: Alignment.center,
+        transform: Matrix4.identity()..scaleByDouble(-1.0, 1.0, 1.0, 1.0),
+        child: child);
 const _en = <String, String>{
   'ألعاب': 'Games',
   'عناية': 'Care',
@@ -110,6 +142,8 @@ const _en = <String, String>{
   'حذف نهائي لبياناتك وطلباتك السابقة':
       'Permanently delete your data and past orders',
   'عروض خاطفة': 'Flash offers',
+  'وصل جديد من متاجر موثقة': 'New from verified stores',
+  'وصل جديد': 'Just arrived',
   'ينتهي قريباً': 'Ending soon',
   'الأكثر مبيعاً': 'Best sellers',
   'أكبر خصم': 'Biggest discount',

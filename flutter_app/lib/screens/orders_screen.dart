@@ -13,8 +13,8 @@ import 'gaps.dart';
 /// by element: orders list with state filters, then the customer-only
 /// tracking page — real OpenStreetMap Tripoli map + route, courier
 /// contact unlocked only after confirm + pay + pickup, location
-/// privacy (stale state, never fake movement), kraft packaging strip
-/// with the أطـــلـــس logo, delivery code shown to the customer only.
+/// privacy (stale state, never fake movement), delivery code shown
+/// to the customer only. No packaging wording reaches the customer.
 /// No platform warehouses: the store prepares from its own stock and
 /// the courier picks up from the store straight to the customer.
 /// TODO(codex): orders + custody_events + live courier GPS with
@@ -140,8 +140,16 @@ class TrackingScreen extends StatelessWidget {
   const TrackingScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('تتبع الطلب #A-1042')),
-        body: const TrackingBody(),
+        appBar: AppBar(
+          // Explicit back (device: it was missing). Arabic back = right.
+          leading: IconButton(
+            icon: Icon(backArrowIcon()),
+            tooltip: tr('رجوع'),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          title: const Text('تتبع الطلب #A-1042'),
+        ),
+        body: const SafeArea(child: TrackingBody()),
       );
 }
 
@@ -161,7 +169,7 @@ class _TrackingBodyState extends State<TrackingBody> {
     var i = 0;
     Widget stagger(Widget child) => StaggeredEntrance(index: i++, child: child);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
       children: [
         stagger(const Text(
             'جولة مجمّعة من متجرين · المندوب متجه إليك · أنت الوقفة الجاية.',
@@ -189,14 +197,9 @@ class _TrackingBodyState extends State<TrackingBody> {
                           'يوسف استلم السماعات من متجر النور والحقيبة من دار الأناقة في جولة مجمّعة، وتقدر تراسله أو تكلمه طول من هنا.'),
                     ]),
               ),
-              Chip(
-                  label: Text(tr('جديد')),
-                  backgroundColor: PandaColors.sky,
-                  visualDensity: VisualDensity.compact),
             ]),
           )),
         const SizedBox(height: 12),
-
         stagger(Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -229,10 +232,24 @@ class _TrackingBodyState extends State<TrackingBody> {
               Expanded(child: _TourStat('4821', 'رمز التسليم')),
             ]),
             const SizedBox(height: 14),
-            const Text(
-                '✓ متجر النور  —  ✓ دار الأناقة  —  ✓ زبونان  —  أنت الآن',
-                style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w700)),
+            Wrap(
+              spacing: 14,
+              runSpacing: 6,
+              children: [
+                for (final s in ['متجر النور', 'دار الأناقة', 'زبونان'])
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    const AtlasCheckIcon(
+                        size: 15, color: PandaColors.sky, bold: true),
+                    const SizedBox(width: 5),
+                    Text(s,
+                        style: const TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.w700)),
+                  ]),
+                const Text('أنت الآن',
+                    style: TextStyle(
+                        color: PandaColors.sky, fontWeight: FontWeight.w900)),
+              ],
+            ),
             const SizedBox(height: 12),
             const Text(
                 'كاش عند الاستلام: جهّز 584 د.ل للمندوب. نفس المبلغ ظاهر عنده في تطبيقه «حصّل 584 د.ل»، ورمز التسليم 4821 واحد عندك وعنده — أعطيه له عند الاستلام بس.',
@@ -240,35 +257,6 @@ class _TrackingBodyState extends State<TrackingBody> {
           ]),
         )),
         const SizedBox(height: 12),
-        // Kraft packaging strip: أطـــلـــس logo on kraft, as approved.
-        stagger(Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: PandaColors.kraft,
-            borderRadius: BorderRadius.circular(PandaRadius.card),
-          ),
-          child: Row(children: [
-            Text(tr('أطـــلـــس'),
-                style: TextStyle(
-                    fontSize: 27,
-                    fontWeight: FontWeight.w900,
-                    color: PandaColors.ink)),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('طلبك يوصلك بتغليف أطـــلـــس',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: PandaColors.ink)),
-                    Text(
-                        'شعار أطـــلـــس على بوكس الكرافت وشريط التغليف — تأكد إن الشريط سليم قبل ما تستلم.',
-                        style: TextStyle(color: PandaColors.ink)),
-                  ]),
-            ),
-          ]),
-        )),
         if (_stale) ...[
           const SizedBox(height: 12),
           stagger(Container(
@@ -483,8 +471,8 @@ class _TrackingBodyState extends State<TrackingBody> {
                 ),
                 (
                   PhosphorIcons.storefront(),
-                  'المتجران جهّزا وغلّفا',
-                  'النور جهّز السماعات ودار الأناقة جهّزت الحقيبة، كل واحد من مخزونه',
+                  'المتجران جهّزا طلبك',
+                  'النور جهّز السماعات ودار الأناقة جهّزت الحقيبة من مخزون كل متجر',
                   true
                 ),
                 (

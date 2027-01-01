@@ -43,6 +43,11 @@ class OtpSlots {
   /// clears (demo code, resend) stay in sync through the listeners.
   final List<String> _previous;
 
+  /// Slot the user explicitly selected (tap / focus / advance).
+  /// A delete arriving for any other slot is ignored and restored:
+  /// backspace must never walk back on its own (Hamza, device).
+  int _selected = 0;
+
   String get code => controllers.map((c) => c.text).join();
 
   void dispose() {
@@ -61,6 +66,7 @@ class OtpSlots {
 
   void _focusChanged(int i) {
     if (!focusNodes[i].hasFocus) return;
+    _selected = i;
     onFocusChanged?.call(i);
     // Selecting the digit is what makes backspace delete it in place
     // and typing replace it, wherever the tap landed in the slot.
@@ -69,6 +75,9 @@ class OtpSlots {
 
   /// Wire to each slot field's onTap.
   void handleTap(int i) {
+    _selected = i;
+    focusNodes[i].requestFocus();
+    _select(i);
     onFocusChanged?.call(i);
     _selectSoon(i);
   }
@@ -101,7 +110,8 @@ class OtpSlots {
     if (event is! KeyUpEvent &&
         (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
             event.logicalKey == LogicalKeyboardKey.arrowRight)) {
-      final rtl = Directionality.of(focusNodes[i].context!) == TextDirection.rtl;
+      final rtl =
+          Directionality.of(focusNodes[i].context!) == TextDirection.rtl;
       final forward = (event.logicalKey == LogicalKeyboardKey.arrowLeft) == rtl;
       final target = (i + (forward ? 1 : -1)).clamp(0, length - 1);
       focusNodes[target].requestFocus();
@@ -123,6 +133,14 @@ class OtpSlots {
 
   /// Wire to each slot field's onChanged.
   void handleChanged(int i, String value) {
+    if (value.isEmpty && i != _selected && _previous[i].isNotEmpty) {
+      // Delete hit a slot the user did not select: restore it and
+      // keep focus on the selected slot. No automatic step back.
+      _set(i, _previous[i]);
+      focusNodes[_selected].requestFocus();
+      _selectSoon(_selected);
+      return;
+    }
     final digits = value
         .replaceAllMapped(
             RegExp(r'[٠-٩]'), (m) => '${m.group(0)!.codeUnitAt(0) - 0x660}')
@@ -153,6 +171,7 @@ class OtpSlots {
       _set(i, digit);
       if (digit.isNotEmpty) {
         if (i < length - 1) {
+          _selected = i + 1;
           focusNodes[i + 1].requestFocus();
         } else {
           _selectSoon(i);

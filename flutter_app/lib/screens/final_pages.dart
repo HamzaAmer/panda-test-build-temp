@@ -626,7 +626,8 @@ class WalletScreen extends StatelessWidget {
                             fontSize: 34,
                             fontWeight: FontWeight.w900)),
                     const SizedBox(height: 4),
-                    const Text('أي مبلغ مسترجع يظهر هنا ويُستخدم في طلباتك الجاية',
+                    const Text(
+                        'أي مبلغ مسترجع يظهر هنا ويُستخدم في طلباتك الجاية',
                         style:
                             TextStyle(color: Colors.white70, fontSize: 12.5)),
                     const SizedBox(height: 8),
@@ -651,8 +652,7 @@ class WalletScreen extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                       color: PandaColors.success))),
           _infoCard(PhosphorIcons.creditCard(PhosphorIconsStyle.duotone),
-              'استرجاع طلب #P-0910',
-              'رجعلك حقك بعد مراجعة الشكوى',
+              'استرجاع طلب #P-0910', 'رجعلك حقك بعد مراجعة الشكوى',
               trailing: const Text('+85 د.ل',
                   style: TextStyle(fontWeight: FontWeight.w900))),
           const SizedBox(height: 4),
@@ -778,8 +778,9 @@ class _AtlasAddressPinScreenState extends State<AtlasAddressPinScreen> {
           if (_saved)
             Card(
                 child: ListTile(
-              leading: Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
-                  color: PandaColors.success),
+              leading: atlasMirrorCheck(Icon(
+                  PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
+                  color: PandaColors.success)),
               title: Text(
                   'انحفظ عنوان «${_label.text.isEmpty ? tr('البيت') : _label.text}» بالدبوس وصار عنوان التوصيل المختار.'),
             ))
@@ -1114,8 +1115,9 @@ class _RateStoreScreenState extends State<RateStoreScreen> {
           if (_published)
             Card(
                 child: ListTile(
-              leading: Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
-                  color: PandaColors.success),
+              leading: atlasMirrorCheck(Icon(
+                  PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
+                  color: PandaColors.success)),
               title: const Text('اننشر تقييمك للمتجر'),
             ))
           else

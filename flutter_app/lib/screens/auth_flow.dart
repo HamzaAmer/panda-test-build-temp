@@ -706,24 +706,11 @@ class _AuthScreenState extends State<AuthScreen>
     });
   }
 
-  /// Demo chip tap: fill 123456 and let auto-verify run.
-  void _fillDemo() {
-    for (var i = 0; i < 6; i++) {
-      _otp[i].text = _demoCode[i];
-    }
-    _otpFocus[5].requestFocus();
-    setState(() {
-      _otpBoxesError = false;
-      _setOtpState(null);
-    });
-    _maybeAutoVerify();
-  }
-
   void _termsSheet({required bool terms}) {
     final items = terms
         ? [
             'الكلام والدفع داخل التطبيق بس — برا التطبيق ما نقدروش نحموك.',
-            'كل متجر مسؤول على بضاعته وتغليفه من مخزونه هو، والمندوب يستلم منه ويوصّل ليك.',
+            'كل متجر مسؤول على بضاعته من مخزونه هو، والمندوب يستلم منه ويوصّل ليك.',
             'حسابك للتسوّق وطلباتك وعناوينك ومفضلتك.',
             'رمز التأكيد ليك انت بس — دعم ATLAS ما يطلبه منك أبداً.',
           ]
@@ -948,13 +935,15 @@ class _AuthScreenState extends State<AuthScreen>
                   ),
                 ),
                 const SizedBox(height: 30),
-                if (signup) ...[
+                if (!_sent && signup) ...[
                   _label(tr('الاسم')),
                   _nameField(),
                   const SizedBox(height: 22),
                 ],
-                _label(tr('رقم الهاتف')),
-                _phoneField(),
+                if (!_sent) ...[
+                  _label(tr('رقم الهاتف')),
+                  _phoneField(),
+                ],
                 if (signup)
                   AnimatedSize(
                     duration: const Duration(milliseconds: 300),
@@ -1153,7 +1142,8 @@ class _AuthScreenState extends State<AuthScreen>
                 ),
               ),
               child: _terms
-                  ? const Icon(Icons.check, size: 17, color: Color(0xFF06222F))
+                  ? const AtlasCheckIcon(
+                      size: 17, color: Color(0xFF06222F), bold: true)
                   : null,
             ),
           ),
@@ -1257,11 +1247,9 @@ class _AuthScreenState extends State<AuthScreen>
                 : tr('ابعث الرمز');
     final icon = busy
         ? _spinner(fg)
-        : Icon(
-            _sent ? PhosphorIcons.check() : PhosphorIcons.paperPlaneTilt(),
-            size: 19,
-            color: fg,
-          );
+        : _sent
+            ? AtlasCheckIcon(size: 19, color: fg, bold: true)
+            : Icon(PhosphorIcons.paperPlaneTilt(), size: 19, color: fg);
     return Semantics(
       button: true,
       label: label,
@@ -1404,44 +1392,6 @@ class _AuthScreenState extends State<AuthScreen>
                     ],
                   );
                 },
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          // Demo code, explicit (tap fills it and auto-verifies).
-          Center(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(PandaRadius.pill),
-              onTap: (_busy || _locked) ? null : _fillDemo,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFC24B).withValues(alpha: 0.1),
-                  border: Border.all(
-                      color: const Color(0xFFFFC24B).withValues(alpha: 0.55)),
-                  borderRadius: BorderRadius.circular(PandaRadius.pill),
-                ),
-                child: Text.rich(
-                  TextSpan(
-                    text: tr('رمز التأكيد: '),
-                    children: const [
-                      TextSpan(
-                        text: '123456',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 3,
-                          color: Color(0xFFFFC24B),
-                        ),
-                      ),
-                    ],
-                  ),
-                  style: const TextStyle(
-                    fontFamily: 'Thmanyah',
-                    fontSize: 13.5,
-                    color: Color(0xFFFFE9BC),
-                  ),
-                ),
               ),
             ),
           ),

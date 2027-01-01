@@ -134,17 +134,12 @@ const _compare = <_Compare>[
   _Compare('سوق المدينة', 'س', 329, 'توصيل 15 د.ل · يوصل خلال 3 أيام', '4.6',
       'موثّق منذ يناير 2025 · 940 طلب مكتمل · تسليم في الوقت 93%',
       best: true),
-  _Compare(
-      'متجر النور للإلكترونيات',
-      'ن',
-      349,
-      'توصيل مجاني · يوصل خلال يومين',
-      '4.8',
-      'موثّق منذ مارس 2025 · 1,284 طلب مكتمل · تسليم في الوقت 96%'),
+  _Compare('متجر النور للإلكترونيات', 'ن', 349, 'توصيل مجاني · يوصل خلال يومين',
+      '4.8', 'موثّق منذ مارس 2025 · 1,284 طلب مكتمل · تسليم في الوقت 96%'),
   _Compare('بيت النور', 'ب', 365, 'توصيل 10 د.ل · يوصل خلال 4 أيام', '4.6',
       'متجر جديد موثّق · 64 طلب مكتمل · تسليم في الوقت 78%'),
-  _Compare('دار الأناقة', 'د', 379, 'توصيل مجاني · يوصل خلال يومين',
-      '4.7', 'موثّقة منذ يونيو 2025 · 860 طلب مكتمل · تسليم في الوقت 91%'),
+  _Compare('دار الأناقة', 'د', 379, 'توصيل مجاني · يوصل خلال يومين', '4.7',
+      'موثّقة منذ يونيو 2025 · 860 طلب مكتمل · تسليم في الوقت 91%'),
 ];
 
 Store _storeFor(_Compare c) => Store(
@@ -595,8 +590,10 @@ class _CardState extends State<_Card> {
                         const Text(' · ',
                             style: TextStyle(
                                 fontSize: 12.5, color: _g500, height: 1.55)),
-                        Icon(PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
-                            size: 13, color: PandaColors.success),
+                        atlasMirrorCheck(Icon(
+                            PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
+                            size: 13,
+                            color: PandaColors.success)),
                         const Text(' موثّق',
                             style: TextStyle(
                                 fontSize: 12.5, color: _g500, height: 1.55)),
@@ -1412,8 +1409,10 @@ class SimilarScreen extends StatelessWidget {
                           Text(c.store,
                               style: const TextStyle(
                                   fontSize: 14, fontWeight: FontWeight.w800)),
-                          Icon(PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
-                              size: 16, color: PandaColors.success),
+                          atlasMirrorCheck(Icon(
+                              PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
+                              size: 16,
+                              color: PandaColors.success)),
                           if (c.best)
                             Container(
                               padding: const EdgeInsets.symmetric(

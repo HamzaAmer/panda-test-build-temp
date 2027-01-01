@@ -654,8 +654,10 @@ Future<void> ratingFormSheet(BuildContext context, {String subject = 'طلبك'}
     StatefulBuilder(builder: (sheet, setSheet) {
       if (published) {
         return Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
-              size: 56, color: PandaColors.success),
+          atlasMirrorCheck(Icon(
+              PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
+              size: 56,
+              color: PandaColors.success)),
           const SizedBox(height: 12),
           sheetTitle(
               sheet, 'اننشر تقييمك', 'شكراً — تقييمك يساعد زبائن ثانيين.'),
@@ -1287,8 +1289,9 @@ class _StoreWalletScreenState extends State<StoreWalletScreen> {
           if (_requested)
             Card(
                 child: ListTile(
-              leading: Icon(PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
-                  color: PandaColors.success),
+              leading: atlasMirrorCheck(Icon(
+                  PhosphorIcons.checkCircle(PhosphorIconsStyle.fill),
+                  color: PandaColors.success)),
               title: Text('انبعت طلب السحب'),
               subtitle: Text('بلا تحويل حقيقي بعد'),
             ))
@@ -1806,8 +1809,7 @@ class _AdminComplaintsScreenState extends State<AdminComplaintsScreen> {
                   ),
                 ),
               ),
-              _adminPill(
-                  decided ? 'نقص العدد بعد قرارك' : '4 شكاوى', 'warn'),
+              _adminPill(decided ? 'نقص العدد بعد قرارك' : '4 شكاوى', 'warn'),
             ],
           ),
           const SizedBox(height: 13),

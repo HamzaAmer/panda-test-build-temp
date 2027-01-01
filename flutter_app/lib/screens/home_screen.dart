@@ -8,9 +8,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../data/demo_data.dart';
 import '../theme/panda_theme.dart';
 import '../widgets/motion.dart';
-import 'additions.dart';
-import 'categories_screen.dart';
 import 'final_pages.dart';
+import 'orders_screen.dart';
 import 'product_screen.dart';
 import 'search_screen.dart';
 import 'store_screen.dart';
@@ -457,11 +456,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   index: 4,
                   child: _sectionHead(
                       context,
-                      PhosphorIcons.squaresFour(PhosphorIconsStyle.duotone),
-                      tr('الفئات'),
+                      PhosphorIcons.sparkle(PhosphorIconsStyle.duotone),
+                      tr('وصل جديد من متاجر موثقة'),
                       action: tr('شوف الكل'),
-                      onAction: _openCategories)),
-              _Rise(index: 5, child: _homeCategories(context)),
+                      onAction: () => _search(''))),
+              _Rise(index: 5, child: _newArrivals(context)),
               _Rise(
                   index: 6,
                   child: _sectionHead(
@@ -491,9 +490,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     );
   }
-
-  void _openCategories() => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => const CategoriesScreen()));
 
   Widget _addressBar(BuildContext context) {
     return Padding(
@@ -549,59 +545,97 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _homeCategories(BuildContext context) {
-    const cats = [
-      ('هواتف', 'cat-phones.jpg'),
-      ('صوتيات', 'cat-audio.jpg'),
-      ('ملابس', 'cat-clothes.jpg'),
-      ('حقائب', 'cat-bags.jpg'),
-      ('البيت', 'cat-home.jpg'),
-      ('عناية', 'cat-beauty.jpg'),
-      ('ألعاب', 'cat-games.jpg'),
-    ];
-    Widget tile(String label, Widget visual) => _tap(
-          radius: BorderRadius.circular(16),
-          onTap: _openCategories,
-          child: Column(children: [
-            visual,
-            const SizedBox(height: 6),
-            Text(tr(label),
-                maxLines: 1,
-                style: const TextStyle(
-                    fontSize: 12,
-                    height: 1.55,
-                    fontWeight: FontWeight.w800,
-                    color: _g700)),
-          ]),
-        );
-    return GridView.count(
-      crossAxisCount: 4,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 14,
-      crossAxisSpacing: 8,
-      childAspectRatio: .82,
-      children: [
-        for (final c in cats)
-          tile(
-              c.$1,
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset('assets/images/${c.$2}',
-                    width: 60, height: 60, fit: BoxFit.cover),
-              )),
-        tile(
-            'كل الفئات',
-            Container(
-              width: 60,
-              height: 60,
+  /// وصل جديد من متاجر موثقة — replaces the old home categories grid
+  /// (categories have their own tab; Hamza, 2027-01-01). Newest
+  /// products first, verified-store check in Arabic direction.
+  Widget _newArrivals(BuildContext context) {
+    final fresh = [
+      ..._products.where((p) => p.isNew),
+      ..._products.where((p) => !p.isNew),
+    ].take(6).toList();
+    return SizedBox(
+      height: 196,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: fresh.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, i) {
+          final p = fresh[i];
+          return _tap(
+            radius: BorderRadius.circular(18),
+            onTap: () => _openProduct(p),
+            child: Container(
+              width: 148,
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                  color: PandaColors.ink,
-                  borderRadius: BorderRadius.circular(16)),
-              child: Icon(PhosphorIcons.squaresFour(PhosphorIconsStyle.duotone),
-                  size: 24, color: PandaColors.sky),
-            )),
-      ],
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: _shadow1,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(13),
+                      child: Image.asset('assets/images/${p.image}',
+                          width: 128, height: 82, fit: BoxFit.cover),
+                    ),
+                    PositionedDirectional(
+                      start: 6,
+                      top: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                            color: PandaColors.sky,
+                            borderRadius: BorderRadius.circular(999)),
+                        child: Text(tr('وصل جديد'),
+                            style: const TextStyle(
+                                fontSize: 10.5,
+                                height: 1.55,
+                                fontWeight: FontWeight.w900,
+                                color: PandaColors.ink)),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text(p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12.5,
+                          height: 1.55,
+                          fontWeight: FontWeight.w800,
+                          color: _g700)),
+                  const SizedBox(height: 2),
+                  Row(children: [
+                    atlasMirrorCheck(Icon(
+                        PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
+                        size: 14,
+                        color: PandaColors.deep)),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(p.store,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 11.5, height: 1.55, color: _g500)),
+                    ),
+                  ]),
+                  const SizedBox(height: 2),
+                  Text('${p.price} د.ل',
+                      style: const TextStyle(
+                          fontSize: 14,
+                          height: 1.55,
+                          fontWeight: FontWeight.w900,
+                          color: PandaColors.ink)),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -1225,12 +1259,8 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.only(top: 12),
       child: _tap(
         radius: BorderRadius.circular(PandaRadius.md),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => const Scaffold(
-                body: SafeArea(
-                    child: SingleChildScrollView(
-                        padding: EdgeInsets.all(16),
-                        child: CustomerTrackingSection()))))),
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const TrackingScreen())),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
@@ -1342,11 +1372,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                         fontWeight: FontWeight.w800)),
                               ),
                               const SizedBox(width: 5),
-                              Icon(
+                              atlasMirrorCheck(Icon(
                                   PhosphorIcons.sealCheck(
                                       PhosphorIconsStyle.fill),
                                   size: 16,
-                                  color: PandaColors.success),
+                                  color: PandaColors.success)),
                             ]),
                             const SizedBox(height: 3),
                             Text(_stores[i].meta,
@@ -1768,8 +1798,10 @@ class _HomeCardState extends State<_HomeCard> {
                       const Text(' · ',
                           style: TextStyle(
                               fontSize: 12.5, height: 1.55, color: _g500)),
-                      Icon(PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
-                          size: 13, color: PandaColors.success),
+                      atlasMirrorCheck(Icon(
+                          PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
+                          size: 13,
+                          color: PandaColors.success)),
                       const SizedBox(width: 4),
                       const Text('موثّق',
                           style: TextStyle(
